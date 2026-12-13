@@ -1,0 +1,89 @@
+"""Shared HTTP and Server-Sent Events client for Symphony VP."""
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+from urllib.parse import quote
+
+import aiohttp
+
+
+class SymphonyApiError(RuntimeError):
+    """Raised when Symphony VP returns an invalid or unsuccessful response."""
+
+
+class SymphonyApiClient:
+    """Own the device's HTTP session and expose its documented API."""
+
+    def __init__(self, host: str, port: int = 80, timeout: float = 10.0) -> None:
+        if not isinstance(host, str) or not host.strip():
+            raise ValueError("Symphony VP host must not be empty")
+        if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+            raise ValueError("Symphony VP port must be between 1 and 65535")
+        self.base_url = f"http://{host.strip()}:{port}"
+        self._timeout = aiohttp.ClientTimeout(total=timeout)
+        self._session: aiohttp.ClientSession | None = None
+        self._lock = asyncio.Lock()
+
+    async def open(self) -> None:
+        async with self._lock:
+            if self._session is None or self._session.closed:
+                self._session = aiohttp.ClientSession(timeout=self._timeout)
+
+    async def close(self) -> None:
+        async with self._lock:
+            if self._session and not self._session.closed:
+                await self._session.close()
+            self._session = None
+
+    async def get(self, path: str) -> Any:
+        if not path.startswith("/api/") or ".." in path.split("/"):
+            raise ValueError("Path must be a Symphony VP API endpoint")
+        await self.open()
+        assert self._session is not None
+        try:
+            async with self._session.get(self.base_url + path) as response:
+                body = await response.text()
+                if response.status != 200:
+                    raise SymphonyApiError(f"Symphony VP returned HTTP {response.status}: {body[:300]}")
+                try:
+                    return json.loads(body)
+                except json.JSONDecodeError as err:
+                    raise SymphonyApiError("Symphony VP returned invalid JSON") from err
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise SymphonyApiError(f"Unable to communicate with Symphony VP: {err}") from err
+
+    async def live_status(self) -> AsyncIterator[dict[str, Any]]:
+        """Yield complete status snapshots from the documented /api/live SSE feed."""
+        await self.open()
+        assert self._session is not None
+        timeout = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=45)
+        try:
+            async with self._session.get(
+                self.base_url + "/api/live",
+                headers={"Accept": "text/event-stream"},
+                timeout=timeout,
+            ) as response:
+                if response.status != 200:
+                    body = await response.text()
+                    raise SymphonyApiError(f"Symphony VP live feed returned HTTP {response.status}: {body[:300]}")
+                data_lines: list[str] = []
+                async for raw_line in response.content:
+                    line = raw_line.decode("utf-8", errors="replace").strip()
+                    if not line:
+                        if data_lines:
+                            payload = json.loads("\n".join(data_lines))
+                            if isinstance(payload, dict):
+                                yield payload
+                            data_lines.clear()
+                    elif line.startswith("data:"):
+                        data_lines.append(line[5:].lstrip())
+        except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError) as err:
+            raise SymphonyApiError(f"Symphony VP live feed disconnected or returned invalid data: {err}") from err
+
+    async def __aenter__(self) -> "SymphonyApiClient":
+        await self.open()
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        await self.close()
