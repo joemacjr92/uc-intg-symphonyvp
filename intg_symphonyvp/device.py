@@ -142,6 +142,22 @@ class SymphonyVPDevice(PollingDevice):
             _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
             return False
 
+    async def start_compare(self) -> bool:
+        """Start Symphony's documented 30-second temporary bypass comparison."""
+        if not self.is_connected:
+            return False
+        try:
+            await self._client.request("POST", "/api/compare", {"seconds": 30})
+            status = await self._client.get("/api/status")
+            if not isinstance(status, dict):
+                raise ValueError("Invalid status response after starting Compare")
+            self._status = status
+            self.push_update()
+            return True
+        except Exception:
+            _LOG.exception("[%s] Unable to start Compare mode", self.name)
+            return False
+
     async def poll_device(self) -> None:
         """Keep one SSE stream open; framework handles stream failure/reconnect."""
         async for payload in self._client.live_status():
