@@ -91,6 +91,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_choice_entity_writes_schema_value(self):
         entity = SymphonyTuneSelect(self.config, self.device, SCHEMA["profile"][0])
+        entity.update = lambda _attributes: None
         await entity.sync_state()
         result = await entity._handle_command(entity, SelectCommands.SELECT_OPTION,
                                               {"option": "BT.2390"})
