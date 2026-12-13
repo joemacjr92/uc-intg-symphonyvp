@@ -98,7 +98,10 @@ class SymphonyTuneSelect(SelectEntity):
         self.subscribe_to_device(device)
 
     def _choices(self) -> list[tuple[Any, str]]:
-        return [(pair[0], str(pair[1])) for pair in self._entry.get("choices", [])
+        choices = self._entry.get("choices")
+        if not isinstance(choices, list) and isinstance(self._entry.get("stops"), list):
+            choices = [[value, f"{value:,} nits"] for value in self._entry["stops"]]
+        return [(pair[0], str(pair[1])) for pair in choices or []
                 if isinstance(pair, (list, tuple)) and len(pair) == 2]
 
     async def sync_state(self) -> None:
@@ -198,18 +201,80 @@ class SymphonyTuneNumber(NumberEntity):
         return StatusCodes.OK if ok else StatusCodes.SERVER_ERROR
 
 
+class SymphonyProcessorSelect(SelectEntity):
+    """Curated schema-driven choice control for Symphony processor settings."""
+
+    def __init__(self, config: SymphonyVPConfig, device: SymphonyVPDevice,
+                 entry: dict[str, Any]) -> None:
+        self._device, self._entry = device, entry
+        self._option_values: dict[str, Any] = {}
+        key = entry["key"]
+        super().__init__(
+            f"select.{config.identifier}.processor_{key}",
+            f"{config.name} {entry.get('label', key)}",
+            {SelectAttributes.STATE: SelectStates.UNKNOWN, SelectAttributes.OPTIONS: [],
+             SelectAttributes.CURRENT_OPTION: ""},
+            cmd_handler=self._handle_command,
+        )
+        self.subscribe_to_device(device)
+
+    async def sync_state(self) -> None:
+        if not self._device.is_connected:
+            self.update({SelectAttributes.STATE: SelectStates.UNAVAILABLE,
+                         SelectAttributes.OPTIONS: [], SelectAttributes.CURRENT_OPTION: ""})
+            return
+        settings = self._device.settings.get("processor", {})
+        if not isinstance(settings, dict) or not _visible(self._entry, settings):
+            self.update({SelectAttributes.STATE: SelectStates.UNAVAILABLE,
+                         SelectAttributes.OPTIONS: [], SelectAttributes.CURRENT_OPTION: ""})
+            return
+        self._option_values = {}
+        for pair in self._entry.get("choices", []):
+            if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                value, label = pair
+                option = str(label)
+                if option in self._option_values:
+                    option = f"{label} [{value}]"
+                self._option_values[option] = value
+        current_value = settings.get(self._entry["key"])
+        current = next((o for o, v in self._option_values.items() if v == current_value), "")
+        self.update({SelectAttributes.STATE: SelectStates.ON,
+                     SelectAttributes.OPTIONS: list(self._option_values),
+                     SelectAttributes.CURRENT_OPTION: current})
+
+    async def _handle_command(self, _entity: Any, cmd_id: str,
+                              params: dict[str, Any] | None) -> StatusCodes:
+        if cmd_id != SelectCommands.SELECT_OPTION:
+            return StatusCodes.NOT_IMPLEMENTED
+        option = params.get("option") if isinstance(params, dict) else None
+        if option not in self._option_values:
+            return StatusCodes.BAD_REQUEST
+        ok = await self._device.set_processor_value(self._entry["key"], self._option_values[option])
+        return StatusCodes.OK if ok else StatusCodes.SERVER_ERROR
+
+
 def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[Any]:
     """Create controls directly from the schema fetched during device connection."""
     entities: list[Any] = [SymphonyProfileSelect(config, device)]
+    # The full schema remains cached; only everyday controls are exposed on the remote.
+    remote_profile_keys = {"display_peak", "curve", "brightness", "dark_boost", "mode",
+                           "fixed_source_peak", "output_mode"}
     for entry in device.schema.get("profile", []):
-        if not isinstance(entry, dict) or not isinstance(entry.get("key"), str):
+        if not isinstance(entry, dict) or entry.get("key") not in remote_profile_keys:
             continue
-        if entry.get("type") == "choice" and isinstance(entry.get("choices"), list):
+        if entry.get("type") == "choice" and (
+            isinstance(entry.get("choices"), list) or isinstance(entry.get("stops"), list)
+        ):
             entities.append(SymphonyTuneSelect(config, device, entry))
         elif (entry.get("type") == "number"
               and all(isinstance(entry.get(k), (int, float)) and not isinstance(entry.get(k), bool)
                       for k in ("min", "max"))
               and entry["max"] > entry["min"]):
             entities.append(SymphonyTuneNumber(config, device, entry))
+    remote_processor_keys = {"processing", "lookahead_unit", "lookahead_ms", "lookahead"}
+    for entry in device.schema.get("processor", []):
+        if (isinstance(entry, dict) and entry.get("key") in remote_processor_keys
+                and entry.get("type") == "choice" and isinstance(entry.get("choices"), list)):
+            entities.append(SymphonyProcessorSelect(config, device, entry))
     _LOG.info("Created %d Symphony profile/tune controls for %s", len(entities), config.name)
     return entities
