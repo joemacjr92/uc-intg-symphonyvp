@@ -1,10 +1,11 @@
 """Tests for schema-driven Symphony profile and tune entities."""
+import copy
 import unittest
 from unittest.mock import patch
 
 from ucapi import StatusCodes
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
-from ucapi.number import Commands as NumberCommands
+from ucapi.number import Commands as NumberCommands, States as NumberStates
 from ucapi_framework import NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
@@ -36,7 +37,9 @@ SETTINGS = {
 class FakeDevice:
     is_connected = True
     schema = SCHEMA
-    settings = SETTINGS
+
+    def __init__(self):
+        self.settings = copy.deepcopy(SETTINGS)
 
     @property
     def profiles(self):
@@ -69,7 +72,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
 
     def test_factory_builds_controls_from_schema(self):
         entities = create_tune_entities(self.config, self.device)
-        self.assertEqual(len(entities), 4)  # profile select + 1 choice + 2 numbers
+        self.assertEqual(len(entities), 4)
         self.assertIsInstance(entities[0], SymphonyProfileSelect)
         self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
         self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 2)
@@ -80,33 +83,29 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         entity.update = updates.append
         await entity.sync_state()
         self.assertEqual(updates[-1][SelectAttributes.STATE], SelectStates.ON)
-        self.assertEqual(updates[-1][SelectAttributes.OPTIONS],
-                         ["Cinema (p1)", "Cinema (p2)"])
+        self.assertEqual(updates[-1][SelectAttributes.OPTIONS], ["Cinema (p1)", "Cinema (p2)"])
         result = await entity._handle_command(entity, SelectCommands.SELECT_OPTION,
                                               {"option": "Cinema (p2)"})
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.settings["active_profile"], "p2")
 
     async def test_choice_entity_writes_schema_value(self):
-        entry = SCHEMA["profile"][0]
-        entity = SymphonyTuneSelect(self.config, self.device, entry)
+        entity = SymphonyTuneSelect(self.config, self.device, SCHEMA["profile"][0])
+        await entity.sync_state()
         result = await entity._handle_command(entity, SelectCommands.SELECT_OPTION,
                                               {"option": "BT.2390"})
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.active_profile["curve"], "bt2390")
 
     async def test_number_entity_applies_schema_step(self):
-        entry = SCHEMA["profile"][1]
-        entity = SymphonyTuneNumber(self.config, self.device, entry)
-        result = await entity._handle_command(entity, NumberCommands.SET_VALUE,
-                                              {"value": 0.62})
+        entity = SymphonyTuneNumber(self.config, self.device, SCHEMA["profile"][1])
+        result = await entity._handle_command(entity, NumberCommands.SET_VALUE, {"value": 0.62})
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.active_profile["brightness"], 0.5)
 
     async def test_number_entity_rejects_out_of_range_value(self):
         entity = SymphonyTuneNumber(self.config, self.device, SCHEMA["profile"][1])
-        result = await entity._handle_command(entity, NumberCommands.SET_VALUE,
-                                              {"value": 3})
+        result = await entity._handle_command(entity, NumberCommands.SET_VALUE, {"value": 3})
         self.assertEqual(result, StatusCodes.BAD_REQUEST)
 
     async def test_when_dependency_controls_availability(self):
@@ -114,10 +113,10 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         updates = []
         entity.set_attributes = lambda **kwargs: updates.append(kwargs)
         await entity.sync_state()
-        self.assertEqual(updates[-1]["state"], "ON")
+        self.assertEqual(updates[-1]["state"], NumberStates.ON)
         self.device.active_profile["curve"] = "bt2390"
         await entity.sync_state()
-        self.assertEqual(updates[-1]["state"], "UNAVAILABLE")
+        self.assertEqual(updates[-1]["state"], NumberStates.UNAVAILABLE)
 
     def test_when_supports_scalar_and_list_values(self):
         self.assertTrue(_visible({"when": {"curve": "spline"}}, self.device.active_profile))
