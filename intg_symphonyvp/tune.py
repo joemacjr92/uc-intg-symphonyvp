@@ -6,7 +6,8 @@ from typing import Any
 from ucapi import StatusCodes
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
 from ucapi.number import Attributes as NumberAttributes, Commands as NumberCommands, DisplayMode, Features, Options, States as NumberStates
-from ucapi_framework import NumberEntity, SelectEntity
+from ucapi.button import Attributes as ButtonAttributes, Commands as ButtonCommands, States as ButtonStates
+from ucapi_framework import ButtonEntity, NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
@@ -253,9 +254,32 @@ class SymphonyProcessorSelect(SelectEntity):
         return StatusCodes.OK if ok else StatusCodes.SERVER_ERROR
 
 
+class SymphonyCompareButton(ButtonEntity):
+    """Temporarily bypass tone mapping for a visual A/B comparison."""
+
+    def __init__(self, config: SymphonyVPConfig, device: SymphonyVPDevice) -> None:
+        self._device = device
+        super().__init__(
+            f"button.{config.identifier}.compare",
+            f"{config.name} Compare (30 s)",
+            cmd_handler=self._handle_command,
+        )
+        self.subscribe_to_device(device)
+
+    async def sync_state(self) -> None:
+        state = ButtonStates.AVAILABLE if self._device.is_connected else ButtonStates.UNAVAILABLE
+        self.update({ButtonAttributes.STATE: state})
+
+    async def _handle_command(self, _entity: Any, cmd_id: str,
+                              _params: dict[str, Any] | None = None) -> StatusCodes:
+        if cmd_id != ButtonCommands.PUSH:
+            return StatusCodes.NOT_IMPLEMENTED
+        return StatusCodes.OK if await self._device.start_compare() else StatusCodes.SERVER_ERROR
+
+
 def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[Any]:
     """Create controls directly from the schema fetched during device connection."""
-    entities: list[Any] = [SymphonyProfileSelect(config, device)]
+    entities: list[Any] = [SymphonyProfileSelect(config, device), SymphonyCompareButton(config, device)]
     # The full schema remains cached; only everyday controls are exposed on the remote.
     remote_profile_keys = {"display_peak", "curve", "brightness", "dark_boost", "mode",
                            "fixed_source_peak", "output_mode"}
