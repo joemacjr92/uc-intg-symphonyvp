@@ -6,6 +6,7 @@ from unittest.mock import patch
 from ucapi import StatusCodes
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
 from ucapi.number import Commands as NumberCommands, States as NumberStates
+from ucapi_framework import ButtonEntity
 from ucapi_framework import NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
@@ -63,6 +64,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.patches = [
             patch.object(SelectEntity, "subscribe_to_device", lambda *_: None),
             patch.object(NumberEntity, "subscribe_to_device", lambda *_: None),
+            patch.object(ButtonEntity, "subscribe_to_device", lambda *_: None),
         ]
         for p in self.patches:
             p.start()
@@ -75,7 +77,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(entities), 4)
         self.assertIsInstance(entities[0], SymphonyProfileSelect)
         self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
-        self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 2)
+        self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 1)
 
     async def test_profile_selector_disambiguates_duplicate_names(self):
         entity = SymphonyProfileSelect(self.config, self.device)
