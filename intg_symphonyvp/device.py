@@ -123,6 +123,25 @@ class SymphonyVPDevice(PollingDevice):
             _LOG.exception("[%s] Unable to update profile setting %s", self.name, key)
             return False
 
+    async def set_processor_value(self, key: str, value: Any) -> bool:
+        """Update one documented processor setting through PATCH /api/processor."""
+        if not self.is_connected:
+            return False
+        entry = next((e for e in self._schema.get("processor", [])
+                      if isinstance(e, dict) and e.get("key") == key), None)
+        if not isinstance(entry, dict) or entry.get("type") not in ("choice", "number"):
+            return False
+        try:
+            result = await self._client.request("PATCH", "/api/processor", {key: value})
+            if not isinstance(result, dict) or not isinstance(result.get("processor"), dict):
+                raise ValueError("Invalid settings response after processor update")
+            self._settings = result
+            self.push_update()
+            return True
+        except Exception:
+            _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
+            return False
+
     async def poll_device(self) -> None:
         """Keep one SSE stream open; framework handles stream failure/reconnect."""
         async for payload in self._client.live_status():
