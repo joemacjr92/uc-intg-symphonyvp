@@ -1,0 +1,130 @@
+"""Tests for schema-driven Symphony profile and tune entities."""
+import unittest
+from unittest.mock import patch
+
+from ucapi import StatusCodes
+from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
+from ucapi.number import Commands as NumberCommands
+from ucapi_framework import NumberEntity, SelectEntity
+
+from intg_symphonyvp.config import SymphonyVPConfig
+from intg_symphonyvp.tune import (
+    SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect,
+    _visible, create_tune_entities,
+)
+
+
+SCHEMA = {
+    "profile": [
+        {"key": "curve", "label": "Curve", "type": "choice",
+         "choices": [["spline", "Spline"], ["bt2390", "BT.2390"]], "default": "spline"},
+        {"key": "brightness", "label": "Brightness", "type": "number",
+         "min": -2, "max": 2, "step": 0.25, "unit": "EV", "default": 0},
+        {"key": "conditional", "label": "Conditional", "type": "number",
+         "min": 0, "max": 10, "step": 1, "when": {"curve": ["spline"]}},
+    ],
+}
+SETTINGS = {
+    "active_profile": "p1",
+    "profiles": [
+        {"id": "p1", "name": "Cinema", "curve": "spline", "brightness": 0.5, "conditional": 3},
+        {"id": "p2", "name": "Cinema", "curve": "bt2390", "brightness": 0, "conditional": 0},
+    ],
+}
+
+
+class FakeDevice:
+    is_connected = True
+    schema = SCHEMA
+    settings = SETTINGS
+
+    @property
+    def profiles(self):
+        return list(self.settings["profiles"])
+
+    @property
+    def active_profile(self):
+        return next(p for p in self.profiles if p["id"] == self.settings["active_profile"])
+
+    async def set_active_profile(self, profile_id):
+        self.settings["active_profile"] = profile_id
+        return True
+
+    async def set_profile_value(self, key, value):
+        self.active_profile[key] = value
+        return True
+
+
+class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.patches = [
+            patch.object(SelectEntity, "subscribe_to_device", lambda *_: None),
+            patch.object(NumberEntity, "subscribe_to_device", lambda *_: None),
+        ]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+        self.config = SymphonyVPConfig("test", "Test VP", "vp.local")
+        self.device = FakeDevice()
+
+    def test_factory_builds_controls_from_schema(self):
+        entities = create_tune_entities(self.config, self.device)
+        self.assertEqual(len(entities), 4)  # profile select + 1 choice + 2 numbers
+        self.assertIsInstance(entities[0], SymphonyProfileSelect)
+        self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
+        self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 2)
+
+    async def test_profile_selector_disambiguates_duplicate_names(self):
+        entity = SymphonyProfileSelect(self.config, self.device)
+        updates = []
+        entity.update = updates.append
+        await entity.sync_state()
+        self.assertEqual(updates[-1][SelectAttributes.STATE], SelectStates.ON)
+        self.assertEqual(updates[-1][SelectAttributes.OPTIONS],
+                         ["Cinema (p1)", "Cinema (p2)"])
+        result = await entity._handle_command(entity, SelectCommands.SELECT_OPTION,
+                                              {"option": "Cinema (p2)"})
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.settings["active_profile"], "p2")
+
+    async def test_choice_entity_writes_schema_value(self):
+        entry = SCHEMA["profile"][0]
+        entity = SymphonyTuneSelect(self.config, self.device, entry)
+        result = await entity._handle_command(entity, SelectCommands.SELECT_OPTION,
+                                              {"option": "BT.2390"})
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.active_profile["curve"], "bt2390")
+
+    async def test_number_entity_applies_schema_step(self):
+        entry = SCHEMA["profile"][1]
+        entity = SymphonyTuneNumber(self.config, self.device, entry)
+        result = await entity._handle_command(entity, NumberCommands.SET_VALUE,
+                                              {"value": 0.62})
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.active_profile["brightness"], 0.5)
+
+    async def test_number_entity_rejects_out_of_range_value(self):
+        entity = SymphonyTuneNumber(self.config, self.device, SCHEMA["profile"][1])
+        result = await entity._handle_command(entity, NumberCommands.SET_VALUE,
+                                              {"value": 3})
+        self.assertEqual(result, StatusCodes.BAD_REQUEST)
+
+    async def test_when_dependency_controls_availability(self):
+        entity = SymphonyTuneNumber(self.config, self.device, SCHEMA["profile"][2])
+        updates = []
+        entity.set_attributes = lambda **kwargs: updates.append(kwargs)
+        await entity.sync_state()
+        self.assertEqual(updates[-1]["state"], "ON")
+        self.device.active_profile["curve"] = "bt2390"
+        await entity.sync_state()
+        self.assertEqual(updates[-1]["state"], "UNAVAILABLE")
+
+    def test_when_supports_scalar_and_list_values(self):
+        self.assertTrue(_visible({"when": {"curve": "spline"}}, self.device.active_profile))
+        self.assertFalse(_visible({"when": {"curve": "bt2390"}}, self.device.active_profile))
+        self.assertTrue(_visible({"when": {"curve": ["spline", "bt2390"]}},
+                                 self.device.active_profile))
+
+
+if __name__ == "__main__":
+    unittest.main()
