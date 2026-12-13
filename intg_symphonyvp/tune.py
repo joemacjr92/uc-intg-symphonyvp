@@ -286,9 +286,8 @@ def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> 
     for entry in device.schema.get("profile", []):
         if not isinstance(entry, dict) or entry.get("key") not in remote_profile_keys:
             continue
-        if entry.get("type") == "choice" and (
-            isinstance(entry.get("choices"), list) or isinstance(entry.get("stops"), list)
-        ):
+        if (entry.get("type") == "choice" and isinstance(entry.get("choices"), list)
+                or entry.get("key") == "display_peak" and isinstance(entry.get("stops"), list)):
             entities.append(SymphonyTuneSelect(config, device, entry))
         elif (entry.get("type") == "number"
               and all(isinstance(entry.get(k), (int, float)) and not isinstance(entry.get(k), bool)
