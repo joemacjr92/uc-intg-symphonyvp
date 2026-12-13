@@ -146,8 +146,6 @@ class SymphonyTuneNumber(NumberEntity):
         opts = {Options.MIN: self._minimum, Options.MAX: self._maximum,
                 Options.STEP: self._step, Options.DECIMALS: self._decimals,
                 Options.READABLE: True, Options.DISPLAY_MODE: DisplayMode.SLIDER}
-        if entry.get("unit"):
-            opts[Options.CUSTOM_UNIT] = entry["unit"]
         super().__init__(
             identifier=f"number.{config.identifier}.tune_{key}",
             name=f"{config.name} {entry.get('label', key)}",
