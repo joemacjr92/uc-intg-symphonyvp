@@ -11,7 +11,7 @@ from ucapi_framework import NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.tune import (
-    SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect,
+    SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect, SymphonyProcessorSelect,
     _visible, create_tune_entities,
 )
 
@@ -78,6 +78,14 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(entities[0], SymphonyProfileSelect)
         self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
         self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 1)
+
+    def test_display_peak_uses_schema_stops(self):
+        entry = {"key": "display_peak", "type": "number", "stops": [20, 30, 48, 100, 200]}
+        entity = SymphonyTuneSelect(self.config, self.device, entry)
+        self.assertEqual(entity._choices(), [
+            (20, "20 nits"), (30, "30 nits"), (48, "48 nits"),
+            (100, "100 nits"), (200, "200 nits"),
+        ])
 
     async def test_profile_selector_disambiguates_duplicate_names(self):
         entity = SymphonyProfileSelect(self.config, self.device)
