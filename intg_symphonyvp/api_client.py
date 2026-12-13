@@ -3,7 +3,6 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from typing import Any
-from urllib.parse import quote
 
 import aiohttp
 
@@ -78,6 +77,10 @@ class SymphonyApiClient:
                             data_lines.clear()
                     elif line.startswith("data:"):
                         data_lines.append(line[5:].lstrip())
+                if data_lines:
+                    payload = json.loads("\n".join(data_lines))
+                    if isinstance(payload, dict):
+                        yield payload
         except (aiohttp.ClientError, asyncio.TimeoutError, json.JSONDecodeError) as err:
             raise SymphonyApiError(f"Symphony VP live feed disconnected or returned invalid data: {err}") from err
 
