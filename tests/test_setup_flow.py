@@ -59,3 +59,31 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
             result = await flow.query_device({"host": "vp.local", "port": "8080.5"})
         self.assertNotIsInstance(result, SymphonyVPConfig)
         probe.assert_not_awaited()
+
+
+    async def test_host_is_normalized_before_probe_and_persistence(self):
+        flow = self.make_flow()
+        with patch("intg_symphonyvp.setup_flow.probe_symphonyvp", new=AsyncMock(return_value=None)) as probe:
+            result = await flow.query_device({
+                "host": "  http://vp.local///  ", "port": "8080"
+            })
+        self.assertIsInstance(result, SymphonyVPConfig)
+        self.assertEqual(result.host, "vp.local")
+        probe.assert_awaited_once_with("vp.local", 8080)
+
+    async def test_invalid_hosts_are_rejected_before_probe(self):
+        flow = self.make_flow()
+        invalid_hosts = (
+            "https://vp.local",
+            "ftp://vp.local",
+            "vp.local/path",
+            "vp.local:8080",
+            "bad host",
+            "999.1.1.1",
+        )
+        for host in invalid_hosts:
+            with self.subTest(host=host):
+                with patch("intg_symphonyvp.setup_flow.probe_symphonyvp", new=AsyncMock()) as probe:
+                    result = await flow.query_device({"host": host})
+                self.assertNotIsInstance(result, SymphonyVPConfig)
+                probe.assert_not_awaited()
