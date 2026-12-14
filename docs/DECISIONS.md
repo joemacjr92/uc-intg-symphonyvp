@@ -41,8 +41,9 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Use only documented Symphony VP HTTP API endpoints and schema-valid values.
 - Use one shared `aiohttp` session per device.
 - Load `/api/status`, `/api/schema`, and `/api/settings` during connection setup; setup probe uses documented `/api/info`.
-- Use `GET /api/live` Server-Sent Events for ongoing telemetry. The release plan proposes a low-rate (approximately five-second) `/api/settings` refresh because profile/settings changes made directly on the processor are not present in the telemetry stream. This is a planned, narrowly scoped exception to the previous no-polling decision, not yet implemented.
-- Keep SSE as the high-rate telemetry source; do not add a second independent long-lived Symphony API connection.
+- Use `GET /api/live` Server-Sent Events as the high-rate telemetry source.
+- Run a separate low-rate `GET /api/settings` refresh every approximately five seconds while the device is live. `/api/live` does not carry profile/settings changes made directly on the processor, so this is a narrow exception to the no-frequent-polling decision. It uses the existing shared API client/session; it does not create a second long-lived connection.
+- Settings refreshes run sequentially (no overlapping requests), serialize with control writes, publish only changed settings, retain last-known-good settings on transient errors, and are cancelled when the device goes offline or disconnects. Refresh failures are logged; the live device remains available using cached settings.
 - Profile selection and profile-setting writes must use the documented API paths and payloads.
 - Processor changes use `PATCH /api/processor`.
 - Compare uses `POST /api/compare` with the documented 30-second duration.
@@ -127,3 +128,14 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Override `connect()` with a per-device `asyncio.Lock` held across `super().connect()`. This retains the framework's sequential idempotence behavior while serializing concurrent initial attempts.
 - The lock is managed with `async with`, so failures and cancellation release it for subsequent attempts.
 - Regression tests verify two concurrent calls produce one discovery sequence and one SSE stream, and that both a failed setup and a cancelled setup permit a later successful connection.
+
+
+## Priority 2.1 external settings synchronization
+
+- A dedicated per-device asyncio task refreshes `GET /api/settings` every five seconds while the live connection is active. The existing `/api/live` SSE stream remains the sole high-rate telemetry source.
+- The refresh uses the existing `SymphonyApiClient` and its shared HTTP session; it does not create another session or long-lived stream.
+- One request runs at a time. The refresh operation shares the device write lock with profile and processor writes so a stale read cannot overwrite a just-completed control response.
+- Validate the response before replacing cached settings. Invalid responses and transport/HTTP failures are logged and leave the last-known-good settings untouched; the next interval retries.
+- Publish entity/dashboard updates only when the settings payload changes.
+- Cancel and await the refresh task on SSE loss and explicit disconnect before closing the shared API client.
+- Automated regression coverage exercises external profile switching, transient refresh failure, recovery, single-flight behavior, and task cleanup. CI status is recorded in `TESTING.md`.
