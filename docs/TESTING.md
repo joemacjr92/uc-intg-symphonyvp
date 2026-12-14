@@ -63,12 +63,12 @@ These are release blockers. Implement each with focused regression tests before 
 
 ### 4. Refresh settings changed outside the integration
 
-- [ ] Treat `/api/live` as telemetry only; it does not carry profile/settings changes.
-- [ ] Refresh `/api/settings` on a roughly five-second cadence so profile changes made on the processor are reflected on the Remote.
-- [ ] Keep the settings refresh task separate from the SSE telemetry stream, with explicit timeout/error handling and cancellation on disconnect/shutdown.
-- [ ] Avoid overlapping refresh requests; retain last-known-good settings on transient failures and expose appropriate availability/error state.
-- [ ] Add tests for an external profile change, failed refresh, recovery, and task cleanup.
-- [ ] Update the earlier no-frequent-polling decision narrowly: retain SSE for high-rate telemetry, but accept a low-rate settings refresh because the stream does not publish settings changes.
+- [x] Treat `/api/live` as telemetry only; it does not carry profile/settings changes.
+- [x] Refresh `/api/settings` on a roughly five-second cadence so profile changes made on the processor are reflected on the Remote.
+- [x] Keep the settings refresh task separate from the SSE telemetry stream, using the existing shared API client/session, with request timeout/error handling and cancellation on offline/disconnect.
+- [x] Avoid overlapping refresh requests; serialize refresh with control writes, validate responses, and retain last-known-good settings on transient failures. The device remains available with cached settings while refresh retries are logged.
+- [x] Add regression tests for an external profile change, failed refresh, recovery, single-flight behavior, and task cleanup. CI execution is pending.
+- [x] Update the earlier no-frequent-polling decision narrowly: retain SSE for high-rate telemetry, but accept a low-rate settings refresh because the stream does not publish settings changes.
 
 ### 5. Dashboard heartbeat and update-rate control
 
@@ -214,3 +214,21 @@ The first run after adding the Priority 1.3 tests exposed a timing assumption in
 
 See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. The next engineering priority is Priority 2.1: synchronize settings changed outside the integration, while retaining SSE as the high-rate telemetry path. Do not begin that implementation until the user explicitly directs it.
 
+
+
+## Implementation log — Priority 2.1 (14 December 2026)
+
+**External settings synchronization — implementation and regression tests added; CI validation pending.**
+
+Runtime changes are isolated to `feature-validation` and mirrored byte-for-byte to `tests-and-docs`:
+
+- A dedicated per-device task refreshes `GET /api/settings` every five seconds while the processor is live. The high-rate `/api/live` SSE path remains unchanged.
+- The task uses the existing shared API client/session and awaits each request before starting the next, so refreshes cannot overlap.
+- Refresh and all control writes share the per-device write lock. This prevents an in-flight settings read from overwriting a newer profile or processor write response.
+- A response is validated before replacing cached settings. HTTP/transport/validation failures are logged and retain last-known-good settings; the task retries on the next interval.
+- Entity/dashboard updates are published only when the settings payload changes.
+- The task is cancelled and awaited on SSE loss and explicit disconnect before the shared API session is closed.
+
+Regression coverage added in `tests/test_device.py` for externally changed active profiles, transient HTTP failure with last-known-good retention, recovery after failure, no overlapping refresh requests, and task cleanup. CI results and exact tested commit will be recorded after the workflows complete.
+
+Simulator and physical Remote validation remain separate outstanding release gates.
