@@ -87,7 +87,7 @@ These are release blockers. Implement each with focused regression tests before 
 
 - [x] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL logs a warning and suppresses only the Web View entity, leaving native sensors/controls registration independent.
 - [x] Call `unregister_device()` when a configured device is actually removed; regression tests verify route/state cleanup and subscriber closure while ordinary disconnect preserves registration.
-- [x] Add regression tests for invalid/valid URL overrides, P3.2 device-removal cleanup, and dashboard bind-failure isolation. Multiple-device HTTP/SSE isolation remains outstanding.
+- [x] Add regression tests for invalid/valid URL overrides, P3.2 device-removal cleanup, dashboard bind-failure isolation, and two-device HTTP/SSE routing, telemetry isolation, and removal lifecycle.
 - [x] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
 - [x] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
 - [x] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
@@ -406,11 +406,11 @@ The idle-curve fix is now closed: implementation, regression coverage, CI, ARM64
 
 ## Next implementation priorities
 
-Continue with the remaining Priority 3 work. Configurable dashboard HTTP port/persistence and bind-failure isolation are implemented and automated-CI tested. Do not repeat the completed idle-curve visual check or the P1/P2 physical tests the user deferred/skipped.
+Priority 3 dashboard resilience is now implemented and automated-CI tested, including multi-device isolation. The next planned implementation work is Priority 4 setup/API validation. Do not repeat the completed idle-curve visual check or the P1/P2 physical tests the user deferred/skipped.
 
-1. **Multiple-device dashboard routing and SSE isolation.** Add tests with at least two configured devices. Verify each HTTP dashboard route and SSE subscription uses only its own device's status/connection events; removing one device must not affect the other; disconnect/reconnect must preserve the remaining registrations.
+1. **Priority 4 — setup and API validation.** Normalize host input (whitespace, optional HTTP scheme, trailing slash), handle bare IPv6 literals, and require the setup probe to report `api_version == 1`. Add focused tests for valid and invalid host forms and API-version mismatch. Inspect the existing setup/API flow and present a narrow plan before coding.
 
-After the multi-device work, reassess any remaining P3–P5 items from the live repository and current validation plan. Keep automated CI, simulator, physical Remote, ARM64 package, and production observations distinct. Do not merge to main, tag, release, or change branch policy without explicit approval.
+Simulator and physical Remote validation remain separate release gates only where explicitly retained in the current plan; do not reopen deferred/skipped checks. Keep automated CI, simulator, physical Remote, ARM64 package, and production observations distinct. Do not merge to main, tag, release, or change branch policy without explicit approval.
 
 
 ## Dashboard bind-failure isolation — P3 implementation and CI evidence (14 December 2026)
@@ -427,3 +427,19 @@ After the multi-device work, reassess any remaining P3–P5 items from the live 
 - Tests workflow #213 (run ID 49346498187) passed on exact commit 78e5777558205a9a95bb0291c5571b88c1122951: compilation succeeded and all 63 unit tests passed.
 - ARM64 Test Bundle was not dispatched. Simulator, physical Remote, and live Symphony VP validation were not performed for this change.
 - Multiple-device HTTP/SSE isolation remains the next P3 task.
+
+
+## Implementation log — Priority 3 multi-device dashboard isolation (14 December 2026)
+
+**Implemented, regression-tested, and CI-passing.**
+
+- Dashboard HTTP routes continue to resolve the requested device ID against the per-device registry. Two-device tests verify independent dashboard pages/assets and distinct initial SSE connection/status state.
+- Telemetry tests publish to each device independently and assert that neither device's subscriber receives the other device's update.
+- Removal tests verify that removing device A closes A's SSE stream and removes A's route/registry entry while device B's route, subscriber, and telemetry continue to operate.
+- Existing driver-removal coverage verifies ordinary disconnect does not unregister dashboard state. A lifecycle test verifies disconnected/connected status updates reuse the same subscriber without increasing its queue registration count.
+- A deliberately delayed `StreamResponse.prepare()` test reproduced a race where a device could be unregistered before its SSE queue was added. The handler now re-checks that the exact device instance remains registered immediately after response preparation; if not, it closes the response without creating a subscriber.
+- Runtime source commit: `bd820d241380c494f3d6d33ebf21c2a8c959a621` on `feature-validation`.
+- The changed runtime file `intg_symphonyvp/web_control/__init__.py` is mirrored byte-for-byte on `tests-and-docs` (blob `9a2776e5153d5fda875ce62df34a12cd2c73feec`). The other runtime files were not changed.
+- Tests workflow #228 (run ID `49350780551`) passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
+- ARM64 Test Bundle was not dispatched. No simulator, physical Remote, or live Symphony VP validation was performed for this task.
+- P3 multi-device dashboard isolation is closed for automated regression coverage. Do not infer physical/live-device validation from CI.
