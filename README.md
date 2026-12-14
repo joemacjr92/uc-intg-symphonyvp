@@ -91,7 +91,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
 
-See [docs/TESTING.md](docs/TESTING.md) for the hardening checklist and [docs/DECISIONS.md](docs/DECISIONS.md) for the branch and engineering decisions.
+See [docs/TESTING.md](docs/TESTING.md) for the hardening checklist, [docs/DECISIONS.md](docs/DECISIONS.md) for branch and engineering decisions, and [docs/HANDOFF.md](docs/HANDOFF.md) for the current development checkpoint and next-chat instructions.
 
 ## Development checks
 
@@ -108,8 +108,8 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is currently synchronized exactly to `main`.
-- `tests-and-docs` holds tests, workflows, development documentation, and the standalone Web Control prototype.
+- `feature-validation` is the active runtime validation branch and is ahead of `main` with the Priority 1.1–1.3 hardening changes.
+- `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
 - Do not modify the external Symphony VP firmware/API repository or open upstream PRs without an explicit plan.
