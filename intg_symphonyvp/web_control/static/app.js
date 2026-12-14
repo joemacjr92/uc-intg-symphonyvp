@@ -1,6 +1,6 @@
 (() => {
   const $ = id => document.getElementById(id);
-  let lastPayloadAt = 0, lastCurve = null, lastDisplayPeak = null, activeStyle = 'symphony';
+  let lastStreamActivityAt = 0, lastCurve = null, lastDisplayPeak = null, activeStyle = 'symphony';
   const fmt = (v, digits=1) => Number.isFinite(Number(v)) ? Number(v).toFixed(digits).replace(/\.0$/,'') : '—';
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
   function find(obj, keys, seen = new Set()) {
@@ -74,7 +74,7 @@
   }
   function renderCurve(){$('curvePanel').classList.toggle('tess',activeStyle==='tesseract');$('markers').innerHTML='';$('curveFill').setAttribute('d','');setAxes(activeStyle,lastDisplayPeak);if(lastCurve)drawCurve(lastCurve,lastDisplayPeak);$('symphonyTab').classList.toggle('active',activeStyle==='symphony');$('tesseractTab').classList.toggle('active',activeStyle==='tesseract');}
   function handle(data){
-    let d;try{d=JSON.parse(data)}catch{return;}lastPayloadAt=Date.now();
+    let d;try{d=JSON.parse(data)}catch{return;}lastStreamActivityAt=Date.now();
     const input=find(d,['present']),version=find(d,['version']);if(version!==undefined)$('version').textContent='· v'+version;
     const engine=find(d,['engine_running']);const hasInput=input===true||find(d,['frame_peak_nits','frame_avg_nits','smoothed_peak_nits'])!==undefined;
     $('inputState').textContent=hasInput?'SOURCE ACTIVE':'NO INPUT / IDLE';
@@ -93,7 +93,8 @@
   renderCurve();
   const base=window.location.pathname.replace(/\/?$/, '/');
   const es=new EventSource(base+'api/live');es.onmessage=e=>handle(e.data);
-  es.addEventListener('bridge',e=>{let s={};try{s=JSON.parse(e.data)}catch{}if(s.state==='connected'){$('dot').className='dot live';$('connectionText').textContent='CONNECTED';}else if(s.state){$('dot').className='dot error';$('connectionText').textContent=s.state.toUpperCase();}});
+  es.addEventListener('bridge',e=>{lastStreamActivityAt=Date.now();let s={};try{s=JSON.parse(e.data)}catch{}if(s.state==='connected'){$('dot').className='dot live';$('connectionText').textContent='CONNECTED';}else if(s.state){$('dot').className='dot error';$('connectionText').textContent=s.state.toUpperCase();}});
+  es.addEventListener('heartbeat',()=>{lastStreamActivityAt=Date.now();});
   es.onerror=()=>{$('dot').className='dot error';$('connectionText').textContent='RECONNECTING';};
-  setInterval(()=>{if(lastPayloadAt&&Date.now()-lastPayloadAt>5000){$('dot').className='dot error';$('connectionText').textContent='STALE DATA';}},2000);
+  setInterval(()=>{if(lastStreamActivityAt&&Date.now()-lastStreamActivityAt>5000){$('dot').className='dot error';$('connectionText').textContent='STALE DATA';}},2000);
 })();

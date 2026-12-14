@@ -126,17 +126,21 @@ class WebControlServer:
             if device.status is not None:
                 await response.write(f"data: {json.dumps(device.status, separators=(',', ':'))}\n\n".encode())
             while True:
-                payload = await queue.get()
+                try:
+                    payload = await asyncio.wait_for(queue.get(), timeout=2.0)
+                except asyncio.TimeoutError:
+                    await response.write(b"event: heartbeat\\ndata: {}\\n\\n")
+                    continue
                 if payload is None:
                     break
                 await response.write(
-                    f"event: bridge\ndata: {json.dumps({'state': 'connected' if payload['connected'] else 'disconnected'})}\n\n".encode()
+                    f"event: bridge\\ndata: {json.dumps({'state': 'connected' if payload['connected'] else 'disconnected'})}\\n\\n".encode()
                 )
                 if payload["status"] is not None:
                     await response.write(
-                        f"data: {json.dumps(payload['status'], separators=(',', ':'))}\n\n".encode()
+                        f"data: {json.dumps(payload['status'], separators=(',', ':'))}\\n\\n".encode()
                     )
-        except (ConnectionResetError, asyncio.CancelledError):
+        except (ConnectionResetError, asyncio.CancelledError, OSError):
             pass
         finally:
             self._queues.get(device_id, set()).discard(queue)
