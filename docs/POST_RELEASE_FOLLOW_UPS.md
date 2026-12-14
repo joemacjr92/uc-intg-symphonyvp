@@ -32,7 +32,7 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 ## 2. Serialize disconnect with the initial connection attempt
 
 **Priority:** High — connection lifecycle correctness  
-**Status:** Runtime implementation, deterministic regression test, and CI complete (Tests #324, 81 tests). Live-device validation remains a separate check.
+**Status:** Runtime implementation, deterministic disconnect-race test, explicit reconnect-after-disconnect test, and CI complete (Tests #326, 82 tests). Live-device validation remains a separate check.
 
 ### Finding
 
@@ -48,7 +48,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 - [x] Serialize the entire `disconnect()` teardown under the existing `_connect_lock`, so a delayed connection cannot create workers after teardown.
 - [x] Add a deterministic event/barrier regression test that holds initial discovery open, requests disconnect, releases discovery, and verifies no late live state or orphaned settings/poll worker.
 - [x] Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation/retry, and reconnect after a completed disconnect.
-- [x] Confirm Tests workflow #324 passed compilation and all 81 tests on exact source/test commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
+- [x] Confirm Tests workflow #326 passed compilation and all 82 tests on exact source/test commit `a7826ba49a6aa049358532460a1a0957d4d58ba6`, including explicit reconnect after completed disconnect.
 
 **Acceptance criteria:** A disconnect requested during a slow initial connection cannot be undone by that stale connection attempt; normal reconnect remains possible and all lifecycle tests pass.
 

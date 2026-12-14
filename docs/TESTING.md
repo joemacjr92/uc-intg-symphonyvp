@@ -613,4 +613,4 @@ The existing per-device `_connect_lock` now serializes the full `disconnect()` t
 
 A deterministic event/barrier regression test blocks initial discovery, requests disconnect, releases discovery, and verifies that disconnect completes with `is_connected == False`, no live status, no settings worker, and no poll task. It also verifies that the settings worker created by the delayed connection is fully stopped and that no late state reappears.
 
-Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. Tests workflow #324 (run ID `49415289100`) passed compilation and all 81 tests on exact commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`. No ARM64 workflow was dispatched.
+Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. A separate test verifies a completed disconnect can be followed by a fresh connection and a single new SSE stream. Tests workflow #326 (run ID `49415580732`) passed compilation and all 82 tests on exact commit `a7826ba49a6aa049358532460a1a0957d4d58ba6`. No ARM64 workflow was dispatched.

@@ -940,10 +940,11 @@ This is now the next implementation focus. Use the previously reviewed lifecycle
 ## Item 2 — disconnect race
 
 - Runtime commit: `16a8fb4c362ee973ee3e270efb59263f34dcaac7`.
-- Test/docs mirror commit: `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
+- Test/docs commit containing the deterministic race test: `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
+- Follow-up reconnect regression test commit: `a7826ba49a6aa049358532460a1a0957d4d58ba6`.
 - Runtime change: `disconnect()` acquires the existing `_connect_lock` before any worker teardown and holds it through framework poll cancellation, state clearing, and API-client close.
-- A deterministic delayed-discovery barrier test in `tests/test_device.py` verifies disconnect waits for connect, cleans up the settings worker created by the delayed connection, and leaves no live status or poll task.
-- Tests workflow #324 (run ID `49415289100`) passed compilation and all **81 tests** on exact source/test commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
+- A deterministic delayed-discovery barrier test in `tests/test_device.py` verifies disconnect waits for connect, cleans up the settings worker created by the delayed connection, and leaves no live status or poll task. A separate test verifies reconnect after a completed disconnect.
+- Tests workflow #326 (run ID `49415580732`) passed compilation and all **82 tests** on exact source/test commit `a7826ba49a6aa049358532460a1a0957d4d58ba6`.
 
 ## Next steps
 
@@ -960,8 +961,8 @@ Both implementation items and their automated validation are now complete. Revie
 ## Final branch checkpoint after items 4 and 2 — 14 December 2026
 
 - `feature-validation`: `16a8fb4c362ee973ee3e270efb59263f34dcaac7` — runtime implementation for Compare toggle and disconnect serialization; public README Compare wording updated.
-- `tests-and-docs`: `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294` — tests, development documentation, and byte-identical runtime mirror.
+- `tests-and-docs`: `a7826ba49a6aa049358532460a1a0957d4d58ba6` — tests, development documentation, and byte-identical runtime mirror.
 - `main`: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd` — unchanged.
 - All 18 runtime paths are byte-identical between `feature-validation` and `tests-and-docs`. The main branch's runtime remains at the pre-corrective baseline.
-- Tests #323 passed 80 tests for item 4; Tests #324 passed 81 tests for items 4 and 2 together.
+- Tests #323 passed 80 tests for item 4; Tests #324 passed 81 tests after the initial item 2 race test; Tests #326 passed 82 tests including reconnect-after-disconnect coverage.
 - No ARM64 workflow dispatch, merge, tag, Release publication, or external Symphony VP repository change occurred.
