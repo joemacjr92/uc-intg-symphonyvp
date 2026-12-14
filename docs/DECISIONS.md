@@ -212,3 +212,22 @@ The user completed live outage and offline-startup checks against the physical U
 - No runtime code change was required or made for these tests.
 
 Immediately before these documentation-only commits, the live branch heads were `main` `bca18c93835ae10347004800aa4bdb09a85c8777`, `feature-validation` `47824a07bc3b04a5d0816bcab18865f09ea22887`, and `tests-and-docs` `f7c39ff0d7cd856a60b8b227b6f00e740ed58b4`. The documentation commits advanced only `tests-and-docs`; `main` and `feature-validation` remain untouched.
+
+
+## Validation closure — 14 December 2026 (user-directed scope)
+
+The user has concluded the current physical validation effort. Do not continue the deferred tests as a release prerequisite unless the user explicitly reopens them. If a related defect appears in production, investigate and address it then.
+
+### Physical Remote / live Symphony VP results
+
+- **P1.1 offline startup and recovery: PASS.** With Symphony VP unreachable at integration startup, cached-schema entities registered. Their initial `UNKNOWN` state was expected UC behavior. The dashboard loaded empty because telemetry snapshots are not persisted. Restoring network access populated sensors and controls automatically without restart or Remote reload.
+- **P1.1 established-connection outage/recovery: PASS.** During a network block, entities became `UNAVAILABLE`, the dashboard remained accessible with its last received telemetry, and restoring access recovered values/dashboard in approximately five seconds without restart or Remote reload.
+- **P2.1 external settings synchronization: PASS.** Changing the active profile through the Symphony VP web UI was reflected on the physical Remote in approximately 2–3 seconds, without manual refresh or integration restart. This is within the configured approximately five-second settings refresh interval.
+- **P1.3 connection idempotence: physical test SKIPPED.** Automated concurrency, failure-retry, and cancellation-retry tests remain the validation evidence; no physical pass is claimed.
+- **P1.2 rapid brightness increments: DEFERRED to production.** Automated regression coverage exists; no physical test is claimed.
+- **P2.2 dashboard heartbeat/event-aware updates: DEFERRED to production.** Automated regression coverage exists; no physical test is claimed.
+- **Unfolded Circle simulator validation: NOT PERFORMED / DEFERRED.**
+
+These statuses describe validation scope, not implementation status. Priorities 1.1–1.3 and 2.1–2.2 remain implemented and automated-CI tested. Do not represent deferred/skipped physical tests as passes. The user has explicitly chosen to address any corresponding production issues if they arise.
+
+No runtime code change, merge to `main`, tag, release, force-push, branch-policy change, or external Symphony VP repository change is authorized by this validation closure.
