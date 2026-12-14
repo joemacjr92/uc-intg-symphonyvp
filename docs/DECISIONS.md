@@ -198,3 +198,17 @@ Priorities 1.1–1.3 and 2.1–2.2 are implemented and automated-CI tested. Simu
 - ARM64 Test Bundle #88 (ID `49322124501`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - P2.2 is implemented and automated-CI tested. Simulator, physical Remote, and live Symphony VP validation remain outstanding.
 - No changes were made to `main`; no merge, tag, release, force-push, or external Symphony VP repository change was made.
+
+
+## Live validation update — 14 December 2026
+
+The user completed live outage and offline-startup checks against the physical Unfolded Circle Remote and the live Symphony VP at `10.0.0.56:19082`.
+
+- **Established connection lost:** PASS. Blocking the Symphony VP network path left the integration running and the Remote entities registered. The entities changed to `UNAVAILABLE`; the read-only dashboard remained reachable and showed the last telemetry received. Restoring network access led to automatic recovery in approximately five seconds, with native values and dashboard updates resuming without an integration restart or Remote reload.
+- **Offline integration startup:** PASS. With Symphony VP still unreachable, the integration was stopped and restarted. The integration and dashboard server started, cached-schema entities registered, and the Remote displayed them as `UNKNOWN` until a real status was received. After network access was restored, all native sensors and profile/tuning controls populated automatically without another restart.
+- **UC state convention:** Initial `UNKNOWN` is accepted and expected when the integration has no status yet; it is not a defect and does not require a code change. `UNAVAILABLE` is the expected state when an established connection is lost.
+- **Dashboard startup:** The dashboard being available but empty on offline startup is expected: telemetry is held in memory and no persisted last-status snapshot is currently provided. Do not add persistence or alter this behavior unless separately requested.
+- These are live-device/physical-Remote observations reported by the user. They do not validate concurrent control writes, duplicate-connect race behavior, external settings synchronization, or idle-heartbeat/update-coalescing behavior.
+- No runtime code change was required or made for these tests.
+
+At this checkpoint, the live branch heads are `main` `bca18c93835ae10347004800aa4bdb09a85c8777`, `feature-validation` `47824a07bc3b04a5d0816bcab18865f09ea22887`, and `tests-and-docs` `f7c39ff0d7cd856a60b8b227b6f00e740ed58b4d`. The documentation update itself will advance only `tests-and-docs`. Keep `main` untouched.
