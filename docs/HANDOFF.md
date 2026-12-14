@@ -128,3 +128,62 @@ python -m unittest discover -s tests -v
 - Tests #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 - The immediate next work is simulator/physical Remote validation of P1/P2.1/P2.2, unless a new engineering priority is explicitly selected.
 - Keep `main` untouched. No merge, tag, release, force-push, or external Symphony VP repository change was made.
+
+
+---
+
+# Handoff update — 14 December 2026 (live offline/recovery validation)
+
+This section supersedes earlier statements in this file that all physical/live validation of offline recovery remains outstanding.
+
+## Live branch checkpoint
+
+| Branch | Head | Purpose |
+|---|---|---|
+| `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
+| `feature-validation` | `47824a07bc3b04a5d0816bcab18865f09ea22887` | Runtime through Priority 2.2 |
+| `tests-and-docs` | `f7c39ff0d7cd856a60b8b227b6f00e740ed58b4d` | Mirrored runtime, tests, workflows, and docs; this documentation update advances this branch |
+
+No runtime code was changed. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change was made.
+
+## Newly completed live validation
+
+The user tested with the physical Unfolded Circle Remote and live Symphony VP at `10.0.0.56:19082`.
+
+1. **Established connection outage/recovery — PASS**
+   - Network access to Symphony VP was blocked while the integration and Remote remained running.
+   - Integration remained running; entities stayed registered and changed to `UNAVAILABLE`.
+   - Dashboard remained reachable and displayed the last telemetry received.
+   - Restoring access caused automatic recovery in approximately five seconds; entity values and dashboard updates resumed without restart or Remote reload.
+
+2. **Integration startup while Symphony VP is offline — PASS**
+   - With the Symphony network path still blocked, the integration was stopped and restarted.
+   - Driver and dashboard server started, cached-schema entities registered on the Remote, and the dashboard loaded but had no telemetry.
+   - Entities initially displayed `UNKNOWN`. This is accepted UC behavior when no status is known yet, not a defect.
+   - After network access was restored, all sensors and profile/tuning controls populated automatically without restarting or resubscribing.
+
+3. **Dashboard empty on offline startup — expected**
+   - The dashboard has no persisted last-known telemetry snapshot. Its availability with an empty view during offline startup is expected and is not a defect.
+   - Do not add telemetry persistence or change initial entity state without a separate request.
+
+These tests provide live-device/physical-Remote evidence for P1.1 recovery and established-connection outage recovery. They do not validate the other concurrency, settings-refresh, or dashboard timing behaviors.
+
+## Remaining validation priorities
+
+Continue validation before proposing more runtime work:
+
+1. **P1.3 — connection idempotence:** exercise repeated/concurrent connection triggers if the simulator/test setup permits, and confirm no duplicate SSE stream or duplicate discovery sequence. Automated tests already cover the race, failure retry, and cancellation retry.
+2. **P2.1 — external settings synchronization:** change the active profile directly on Symphony VP (outside the integration) and confirm the Remote selector and related tuning state update within the approximately five-second refresh interval.
+3. **P1.2 — concurrent writes:** exercise rapid repeated brightness increments and confirm no increments are lost. The deterministic five-way +0.25 regression is already CI-covered.
+4. **P2.2 — dashboard/native update behavior:** leave the dashboard idle and verify it does not report stale while SSE heartbeats continue; during playback, confirm input/output and processing transitions remain immediate while routine telemetry remains responsive.
+
+Simulator validation remains outstanding. Keep implementation, CI, simulator, physical Remote, and live-device evidence separate.
+
+## Next-chat instructions
+
+Start by reading `docs/DECISIONS.md`, `docs/TESTING.md`, and this handoff from `tests-and-docs`. Then inspect live branch heads and latest workflow runs; do not assume the SHAs above are still current. Do not make runtime changes as a default next step—the immediate task is to continue the remaining live validation, beginning with P1.3 and then P2.1. If a test exposes a real defect, report the exact observation and propose a narrow fix before changing code.
+
+Preserve all branch boundaries:
+- Runtime implementation only on `feature-validation`.
+- Tests, CI, and development documentation only on `tests-and-docs`, with runtime files mirrored byte-for-byte when runtime changes are authorized.
+- Never modify or merge into `main`, tag, release, force-push, or modify the external Symphony VP project without explicit approval.
