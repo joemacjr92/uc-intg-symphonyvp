@@ -21,6 +21,12 @@ The integration exposes thirty-one sensors from Symphony VP's live status data.
 | Input EOTF | Input transfer function / HDR format information |
 | Dolby Vision Input | Dolby Vision input state |
 | Low Latency Dolby Vision | Low Latency Dolby Vision input state |
+| Input Colour Format | Incoming video colour format |
+| Input Bit Depth | Incoming signal bit depth |
+| Input MaxCLL | Content maximum light level metadata, in nits |
+| Input MaxFALL | Content maximum frame-average light level metadata, in nits |
+| Mastering Display Peak | Mastering display maximum luminance metadata, in nits |
+| Mastering Display Black | Mastering display minimum luminance metadata, in nits |
 | Output Mode | Current output mode |
 | Output Signal | Output signal format |
 | Output Colorimetry | Output colourimetry information |
@@ -30,6 +36,11 @@ The integration exposes thirty-one sensors from Symphony VP's live status data.
 | Smoothed Peak | Smoothed peak brightness, in nits |
 | Average Brightness | Average frame brightness, in nits |
 | Output Gamut | Active output gamut |
+| Source Peak | Source peak brightness used by the engine, in nits |
+| Look-ahead Delay | Engine look-ahead delay, in milliseconds |
+| Missed Measurements | Number of missed engine measurements |
+| Scene Cuts | Scene cuts detected by the engine |
+| Detected Aspect Ratio | Detected picture aspect ratio |
 | Picture Delay | Reported picture delay, in milliseconds |
 | Audio Delay | Reported audio delay, in milliseconds |
 | Audio State | Audio processing state |
@@ -136,6 +147,18 @@ The integration's configuration and connection lifecycle are managed by the Unfo
 The integration tests the connection before saving the device configuration. If the connection test fails, check the address, port, network routing and firewall rules.
 
 After setup, the integration loads the processor's status, schema and profiles, then creates the available sensors, profile controls, processor controls and Web View entity.
+
+### Dashboard HTTP Port setup
+
+The Symphony VP setup form includes **Dashboard HTTP Port** alongside the processor connection details. This configures the HTTP listening port for the integration's embedded dashboard; it is separate from the Symphony VP processor's own **HTTP Port**.
+
+- Default: **9990**.
+- Valid values: whole-number TCP ports from **1 to 65535**.
+- The setting is shared by the integration, not configured separately for each Symphony VP device.
+- The selected value is saved in the integration configuration and takes effect after the integration is restarted.
+- The environment variable `UC_SYMPHONY_WEBVIEW_PORT`, when set, overrides the saved setup value. Otherwise, the saved value is used, falling back to 9990 when no valid saved setting is available.
+
+The dashboard listener address and the URL advertised to the Remote are separate settings; changing Dashboard HTTP Port does not configure either of them.
 
 ### Web View network configuration
 
