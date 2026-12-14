@@ -14,13 +14,13 @@ _LOG = logging.getLogger(__name__)
 class SymphonyVPWebView(WebViewEntity):
     """Open the dashboard for one configured Symphony VP processor."""
 
-    def __init__(self, config: SymphonyVPConfig, device: SymphonyVPDevice) -> None:
+    def __init__(self, config: SymphonyVPConfig, device: SymphonyVPDevice, base_url: str) -> None:
         super().__init__(
             create_entity_id(EntityTypes.WEBVIEW, config.identifier),
             {"en": f"{config.name} Live Dashboard"},
             options={
                 webview.Options.URL: (
-                    f"{webview_base_url(config.host)}/{config.identifier}/"
+                    f"{base_url}/{config.identifier}/"
                 ),
                 webview.Options.USER_AGENT: webview.UserAgent.DEFAULT,
                 webview.Options.ZOOM: 100,
@@ -39,7 +39,7 @@ def create_webview(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[W
     if not web_control_server.is_running:
         return []
     try:
-        return [SymphonyVPWebView(config, device)]
+        base_url = webview_base_url(config.host)
     except ValueError as err:
         _LOG.warning(
             "Skipping Symphony VP Web View for %s because its optional URL configuration is invalid: %s",
@@ -47,3 +47,4 @@ def create_webview(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[W
             err,
         )
         return []
+    return [SymphonyVPWebView(config, device, base_url)]
