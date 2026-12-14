@@ -6,6 +6,8 @@ from typing import Any
 
 import aiohttp
 
+from intg_symphonyvp.config import build_base_url
+
 
 class SymphonyApiError(RuntimeError):
     """Raised when Symphony VP returns an invalid or unsuccessful response."""
@@ -15,11 +17,9 @@ class SymphonyApiClient:
     """Own the device's HTTP session and expose its documented API."""
 
     def __init__(self, host: str, port: int = 80, timeout: float = 10.0) -> None:
-        if not isinstance(host, str) or not host.strip():
-            raise ValueError("Symphony VP host must not be empty")
         if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
             raise ValueError("Symphony VP port must be between 1 and 65535")
-        self.base_url = f"http://{host.strip()}:{port}"
+        self.base_url = build_base_url(host, port)
         self._timeout = aiohttp.ClientTimeout(total=timeout)
         self._session: aiohttp.ClientSession | None = None
         self._lock = asyncio.Lock()
