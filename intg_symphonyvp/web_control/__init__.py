@@ -11,7 +11,7 @@ from aiohttp import web
 
 _LOG = logging.getLogger(__name__)
 DEFAULT_WEB_PORT = 8091
-STATIC_DIR = Path(__file__).parent / "web_control" / "static"
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def webview_base_url(remote_address: str, port: int | None = None) -> str:
