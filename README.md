@@ -70,7 +70,7 @@ Changes made through the Remote are sent to Symphony VP and the returned setting
 
 ### Compare
 
-A native **Compare (30 s)** button invokes Symphony VP's temporary 30-second processing bypass. Use it to compare the processed picture with the bypassed output without changing the saved profile.
+The native **Compare (30 s)** button toggles Symphony VP's temporary processing bypass. Press once to start the 30-second bypass; press again while it is active to stop it immediately. The bypass also expires automatically after 30 seconds and does not change the saved profile. The button keeps a fixed label; its action follows the processor's live Compare timer.
 
 ### Live Web View dashboard
 
@@ -190,7 +190,7 @@ Numeric controls use the range and step supplied by the Symphony schema. Display
 
 ### Using Compare
 
-Press **Compare (30 s)** to activate Symphony's temporary processing bypass. The bypass is controlled by Symphony VP and is not a profile change.
+Press **Compare (30 s)** to start Symphony's temporary processing bypass. Press it again while the bypass is active to stop it early. If the 30-second timer expires first, Symphony VP restores processing automatically. This is not a profile change; the button label remains fixed while its action follows the live Compare state.
 
 ### Opening the dashboard
 
