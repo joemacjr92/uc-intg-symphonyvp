@@ -283,30 +283,34 @@ class SymphonyVPDevice(PollingDevice):
             _LOG.exception("[%s] Unable to update profile setting %s", self.name, key)
             return False
 
-    async def adjust_profile_value(self, key: str, delta: float) -> bool:
-        """Atomically read, adjust, validate, and write a numeric profile setting."""
+    async def adjust_profile_value(
+        self, key: str, delta: float, *, minimum: float | None = None,
+        maximum: float | None = None, step: float | None = None,
+    ) -> bool:
+        """Atomically adjust a numeric profile setting within the entity's range."""
         async with self._write_lock:
             profile = self.active_profile
             if not self.is_connected or profile is None:
                 return False
             entry = next((e for e in self._schema.get("profile", [])
                           if isinstance(e, dict) and e.get("key") == key), None)
-            if (not isinstance(entry, dict) or entry.get("type") != "number"
-                    or not all(isinstance(entry.get(k), (int, float)) and
-                               not isinstance(entry.get(k), bool) for k in ("min", "max"))):
+            if not isinstance(entry, dict) or entry.get("type") != "number":
                 return False
             current = profile.get(key)
             if isinstance(current, bool) or not isinstance(current, (int, float)):
                 return False
-            step = entry.get("step", 1)
-            if (isinstance(step, bool) or not isinstance(step, (int, float)) or step <= 0
+            minimum = entry.get("min") if minimum is None else minimum
+            maximum = entry.get("max") if maximum is None else maximum
+            step = entry.get("step", 1) if step is None else step
+            bounds = (minimum, maximum, step)
+            if (any(isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) for value in bounds)
+                    or minimum > maximum or step <= 0
                     or isinstance(delta, bool) or not isinstance(delta, (int, float))
                     or not math.isfinite(delta) or delta == 0):
                 return False
-            value = current + delta
-            minimum, maximum = entry["min"], entry["max"]
-            if not math.isfinite(value) or not minimum <= value <= maximum:
-                return False
+            # Number-entity increment/decrement commands are clamped to their bounds.
+            value = min(max(current + delta, minimum), maximum)
             value = round(round((value - minimum) / step) * step + minimum, 6)
             return await self._set_profile_value_unlocked(key, value)
 
