@@ -149,5 +149,5 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Runtime `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - Priority 2.1 runtime commits: `cc7498dac408174a1a27a325782b144e33db355d` (settings worker) and `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (serialize refresh with processor writes).
 - Priority 2.1 regression test commits: `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f230c19b3a80758683ab570b34bb478`.
-- GitHub Actions Tests run #94 passed on `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed. ARM64 Test Bundle run #58 for that same source was still running at the time of this checkpoint.
+- GitHub Actions Tests run #94 (ID `49314760650`) and ARM64 Test Bundle run #58 (ID `49314760668`) both passed on `1b275bf46c0b34c7cca698269e92933020e7193a`. All 33 tests passed; ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload succeeded.
 - No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
