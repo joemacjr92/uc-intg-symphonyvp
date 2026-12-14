@@ -131,6 +131,5 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [ARM64 Test Bundle #76](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032426) — passed on the same commit, including ARM64 build and install archive upload.
 - The prior failure was a test synchronization race: discovery/settings-worker startup preceded the server-observed replacement SSE request. The test now waits for that request explicitly; no runtime change was required.
 - Runtime `device.py` remains byte-identical between `feature-validation` and `tests-and-docs`; no runtime change was made.
-- Simulator and physical Remote validation of P1/P2.1 remain outstanding.
 - The offline-recovery test discrepancy is resolved. Simulator and physical Remote validation of P1/P2.1 remain outstanding.
 - Next task: simulator/physical validation, or Priority 2.2 only if separately authorized.
