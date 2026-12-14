@@ -271,4 +271,6 @@ Investigate the offline-recovery test failure if it reproduces. Compare the exac
 - Tests #111 passed all 33 tests on exact source commit `2d6882aaad5459be77249b8de7dfcd867d836684`, which was also the source commit for ARM64 run #75. The runtime and test blobs were unchanged, so the different outcomes are consistent with a timing-sensitive assertion rather than a source-code difference.
 - Root cause in the test synchronization was identified: the test treated `device.is_connected`, settings worker creation, and an entity update as proof that the replacement SSE request had reached the server. Those occur earlier in the lifecycle.
 - Corrected `test_goes_offline_and_recovers` to wait explicitly until the mock server observes its second `/api/live` request, then assert one active stream. Test-only commit: `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
-- **Pending:** rerun full Tests and ARM64 Test Bundle workflows against the correction. Do not claim green CI or alter runtime until those results are available.
+- Tests run #112 (ID `49318032205`) passed all 33 tests on exact corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
+- ARM64 Test Bundle run #76 (ID `49318032426`) passed on the same commit, including compilation, all unit tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+- The discrepancy is resolved as a test synchronization race; no runtime change was required. The suite is green on the corrected commit.
