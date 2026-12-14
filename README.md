@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 is on `feature-validation` (`b101fe2`). The matching runtime mirror, 32-test suite, CI workflows, and development documentation are maintained on `tests-and-docs`. Tests run #75 and ARM64 Test Bundle run #39 both passed against exact source commit `01c4e64`. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
+> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation`. The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. The Priority 2.1 CI run is pending. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
 
 ## Current capabilities
 
@@ -44,7 +44,7 @@ The dashboard is served by the integration on HTTP port `9990` by default. It co
 
 - Symphony VP base URL: `http://<host>:<port>/`; default API port is `80`, with a configurable custom port.
 - Initial setup reads `/api/info`, `/api/status`, `/api/schema`, and `/api/settings`.
-- Ongoing telemetry uses `GET /api/live` (SSE), not frequent status polling.
+- Ongoing high-rate telemetry uses `GET /api/live` (SSE). A separate five-second `GET /api/settings` refresh synchronizes profile/settings changes made directly on Symphony VP, using the same shared API client/session.
 - Profile selection and profile writes use the documented active/profile endpoints.
 - Processor writes use `PATCH /api/processor`.
 - Compare uses `POST /api/compare` for the documented 30-second bypass.
@@ -86,6 +86,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; unit test covers disconnect and recovery |
+| External settings synchronization | Implemented; regression tests added; CI pending |
 | Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
 | Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
 | Exhaustive control validation | Outstanding |
@@ -108,7 +109,7 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and is ahead of `main` with the Priority 1.1–1.3 hardening changes.
+- `feature-validation` is the active runtime validation branch and is ahead of `main` with the Priority 1.1–1.3 hardening and Priority 2.1 settings synchronization changes.
 - `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
