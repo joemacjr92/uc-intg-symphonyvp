@@ -143,4 +143,4 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - Preferred Remote display is `stepper`. Slider presentation is also supported by changing the Number entity's display mode or binding an activity slider to its `value` feature.
 - Increment/decrement operations default to one nit, share the per-device write lock, and clamp at 0 and 10,000.
 - Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 unit tests passed and the ARM64 install archive was built and uploaded.
-- The documentation commits after that code commit do not change runtime code. Physical Remote verification remains pending; the user will test the control.
+- The documentation commits after that code commit do not change runtime code. Physical Remote validation passed on 14 December 2026: the user confirmed that Display Peak changes were sent successfully and appeared in the Symphony VP web UI. This is a focused write-path validation, not exhaustive boundary or simulator testing.
