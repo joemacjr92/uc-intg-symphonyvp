@@ -3,7 +3,7 @@
 **Checkpoint:** 14 December 2026  
 **Target:** First public release, `0.1.0`
 
-This plan separates work already implemented or tested from the remaining release checks. A passing unit suite does not prove that every Remote control or live API write works.
+This plan distinguishes implemented code, automated coverage, user-reported live testing, and remaining release gates. Timing and lifecycle behavior need explicit regression coverage; a passing unit suite alone is not sufficient.
 
 ## Current baseline
 
@@ -20,102 +20,120 @@ Implemented runtime areas:
 - Embedded read-only Live Dashboard and Remote Web View entity.
 - Optional dashboard server with configurable bind, port, and published URL.
 
-## Existing automated coverage
+## Validation evidence so far
 
-Seven test modules are present:
+- The user reports that the existing **23 tests pass**.
+- The user inspected the controls against a locally running real Symphony VP API server and reports that the displayed values were correct.
+- An initial physical Remote smoke test previously succeeded for several sensors and the Web View.
+- These results do not cover the newly reported startup/reconnect races, concurrent writes, external changes to settings, or the failure cases below. Record exact commit and test scope when rerunning.
 
-| Test module | Main coverage |
-|---|---|
-| `test_api_client.py` | Base URL/port validation and API path validation |
-| `test_device.py` | SSE connection, offline transition, and recovery |
-| `test_probe.py` | Documented `/api/info` setup probe and invalid responses |
-| `test_sensor.py` | 31-sensor inventory, unknown/unavailable state, Priority 1 telemetry values, optional metadata |
-| `test_setup_flow.py` | Default/custom port, persistence, and invalid-port rejection |
-| `test_tune.py` | Profile selection, schema choices/stops, numeric steps/range, and `when` dependencies |
-| `test_web_control.py` | Dashboard/assets routing, device-specific URL, initial SSE state, URL override |
+The recorded GitHub Actions Tests run **#38** (ID `49222666334`) passed on 14 December 2026 for `dev/framework-bootstrap` commit `e0cf48dc0416d11d4e454b73b21966d9a77fa312`. It is not a CI result for current `main` at `bca18c9`.
 
-The test inventory on `tests-and-docs` is being aligned with the latest Priority 1 sensor tests. The branch's test workflow should run on pushes to `tests-and-docs` after this refresh.
+## Priority 1 — connection and write correctness
 
-## Recorded CI result
+These are release blockers. Implement each with focused regression tests before moving on.
 
-GitHub Actions Tests run **#38** (ID `49222666334`) passed on 14 December 2026 for `dev/framework-bootstrap` commit `e0cf48dc0416d11d4e454b73b21966d9a77fa312`. That run included the expanded Priority 1 sensor test coverage.
+### 1. Recover when the processor is unavailable at initial connection
 
-Important qualifications:
+- [ ] Allow native entities to be created while the processor is offline by retaining/caching the last known schema and using it for entity registration.
+- [ ] Add a per-device retry/recovery loop for initial API discovery and connection.
+- [ ] Retry after wake/subscribe without relying on a single immediate attempt; use bounded backoff so slow Wi-Fi and a processor that boots later can recover.
+- [ ] Ensure a successful later connection refreshes status, schema/settings as appropriate, and updates entity availability.
+- [ ] Test boot with processor off, processor becoming available later, slow connection, repeated failures, and recovery without another Remote subscribe/wake event.
 
-- The run is not attached to the current `main` commit `bca18c9`.
-- The documentation branch must run its own workflow after its test/workflow refresh.
-- Re-run compilation and the complete test suite against the exact candidate source before release.
-- Build and inspect the ARM64 install archive; a unit-test pass does not validate the packaged executable.
+### 2. Serialize concurrent control writes
 
-## Tomorrow's hardening sequence
+- [ ] Add a per-device write lock around the complete read-current-value → calculate-next-value → write sequence for increment/decrement controls.
+- [ ] Ensure concurrent presses cannot calculate from the same stale value and silently overwrite one another.
+- [ ] Report success only when the corresponding write succeeds; preserve clear error behavior.
+- [ ] Add a regression test with five concurrent brightness increments and assert the cumulative change is correct (five increments of 0.25 should total 1.25).
 
-### 1. Establish exact candidate state
+### 3. Prevent duplicate live connections
 
-- [ ] Confirm `main` and `feature-validation` still point to the intended candidate.
-- [ ] Confirm `tests-and-docs` contains the current test suite and documentation.
-- [ ] Inspect the complete diff since the last successful CI run.
-- [ ] Confirm `driver.json`, `pyproject.toml`, and runtime dependencies agree on version `0.1.0`.
-- [ ] Confirm no development-only prototype files are accidentally included in the runtime package.
+- [ ] Add a per-device connection lock in the `connect()` override so concurrent wake and subscribe calls cannot both establish an SSE stream.
+- [ ] Make the connection operation idempotent across in-progress and already-connected states.
+- [ ] Ensure cancellation/failure releases the lock and allows a later retry.
+- [ ] Add a concurrency test that starts two `connect()` calls together and asserts only one live stream/session task is created.
 
-### 2. Static and automated checks
+## Priority 2 — external state synchronization and dashboard behavior
 
-- [ ] Install from `requirements.txt` in a clean Python 3.11 environment.
-- [ ] Run `python -m compileall -q intg_symphonyvp tests`.
-- [ ] Run `python -m unittest discover -s tests -v`.
-- [ ] Review warnings, unhandled task exceptions, resource/session cleanup, and test flakiness.
-- [ ] Add focused regression tests for any defect found; avoid broad refactoring during the release hardening pass.
+### 4. Refresh settings changed outside the integration
 
-### 3. API and lifecycle hardening
+- [ ] Treat `/api/live` as telemetry only; it does not carry profile/settings changes.
+- [ ] Refresh `/api/settings` on a roughly five-second cadence so profile changes made on the processor are reflected on the Remote.
+- [ ] Keep the settings refresh task separate from the SSE telemetry stream, with explicit timeout/error handling and cancellation on disconnect/shutdown.
+- [ ] Avoid overlapping refresh requests; retain last-known-good settings on transient failures and expose appropriate availability/error state.
+- [ ] Add tests for an external profile change, failed refresh, recovery, and task cleanup.
+- [ ] Update the earlier no-frequent-polling decision narrowly: retain SSE for high-rate telemetry, but accept a low-rate settings refresh because the stream does not publish settings changes.
 
-- [ ] Review timeout behavior and exception handling for setup probe, initial status/schema/settings fetches, profile writes, processor writes, and Compare.
-- [ ] Verify the shared `aiohttp` session is closed on disconnect and shutdown.
-- [ ] Verify SSE disconnect, clean stream termination, reconnect, stale status clearing, and settings refresh behavior.
-- [ ] Confirm only one long-lived Symphony `/api/live` stream exists per configured device.
-- [ ] Verify multiple configured devices remain isolated by identifier and state.
-- [ ] Confirm malformed or partial API responses do not crash startup or entity updates.
+### 5. Dashboard heartbeat and update-rate control
 
-### 4. Native Remote behavior
+- [ ] Send a lightweight dashboard SSE heartbeat every couple of seconds even when the processor state has not changed.
+- [ ] Ensure the dashboard's stale-data timer distinguishes a live connection with unchanged data from a disconnected/stalled stream.
+- [ ] Rate-limit noisy native sensor updates to approximately one update per second while preserving the dashboard's full-rate in-memory updates.
+- [ ] Do not throttle the underlying shared state or dashboard stream to achieve the native entity limit.
+- [ ] Add tests for idle heartbeat, stale/disconnected detection, and sensor update coalescing/rate limits.
 
-- [ ] Confirm all 31 sensors register with unique IDs and sensible units/values.
-- [ ] Confirm optional metadata remains unknown when not reported.
-- [ ] Verify Profile selector options/current profile and duplicate-name handling.
-- [ ] Verify each exposed profile control writes a schema-valid value and reflects returned state.
-- [ ] Verify Display Peak uses discrete schema stops.
-- [ ] Verify `when` dependencies make controls unavailable when inapplicable.
-- [ ] Verify processor select options/current values and writes.
-- [ ] Verify Compare triggers the documented 30-second bypass and reports failures correctly.
-- [ ] Verify custom Symphony API port setup and reconnect behavior.
+## Priority 3 — Web View and lifecycle resilience
 
-### 5. Web View and package validation
-
-- [ ] Add an optional Embedded Web Control HTTP port field to the existing integration setup/configuration flow; default it to `9990`.
+- [ ] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL must suppress only the Web View entity, never native sensors/controls.
+- [ ] Call `unregister_device()` when a configured device is actually removed, and verify it removes dashboard state/subscribers without unregistering on ordinary disconnect/reconnect.
+- [ ] Test invalid URL override, server bind failure, device removal, and multiple-device routing.
+- [ ] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
 - [ ] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
 - [ ] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
 - [ ] At runtime, bind the embedded server to the configured port; this bind is the definitive availability check.
 - [ ] If the port is occupied or the server otherwise fails to start, log the failure and continue native integration startup without advertising the Web View entity.
 - [ ] Ensure the Remote-advertised Web View URL uses the actual configured dashboard port, including when a published URL override is used.
-- [ ] Confirm the optional Web View server starts on the configured bind/port.
-- [ ] Confirm dashboard startup failure does not block native integration startup.
-- [ ] Confirm Remote Web View URL is reachable for local and external deployments.
-- [ ] Verify `UC_SYMPHONY_WEBVIEW_URL` override and non-default dashboard port.
-- [ ] Verify multiple configured processors route to the correct dashboard.
-- [ ] Confirm dashboard uses shared in-memory state and does not open a second Symphony API connection.
-- [ ] Run the ARM64 bundle workflow.
-- [ ] Inspect archive contents and confirm the executable, `driver.json`, and packaged static HTML/JS/CSS are present.
-- [ ] Install the archive on the Remote and verify startup, entities, Web View, restart, and removal/reinstall behavior.
 
-### 6. Release gate
+## Priority 4 — setup and API validation
 
-- [ ] No known critical startup, connection, control-write, or packaging defects.
-- [ ] Full unit suite and compilation pass on the exact release candidate.
-- [ ] ARM64 bundle builds and its contents are inspected.
-- [ ] Initial Remote smoke test remains successful after the final candidate is installed.
-- [ ] Release notes accurately describe implemented functionality and remaining limitations.
-- [ ] Tag `v0.1.0` and publish the install archive only after the checks above are complete.
+- [ ] Normalize the setup host input by trimming whitespace and removing an optional `http://` scheme and trailing slashes; reject unsupported schemes/paths clearly rather than constructing malformed base URLs.
+- [ ] Handle bare IPv6 literals correctly when building the API base URL, including bracket formatting where required.
+- [ ] Require the API probe response to contain `api_version == 1`; reject unsupported or missing versions with a useful setup error.
+- [ ] Add tests for hostname, IPv4, bare IPv6, whitespace, scheme/trailing slash normalization, invalid hosts, and API-version mismatch.
+- [ ] Continue validating Symphony API and dashboard ports as integers from 1 through 65535.
 
-## Remote smoke-test result already reported
+## Priority 5 — release engineering and cleanup
 
-The user reported an initial smoke test on the physical Remote: several sensors and the Web View loaded and worked. This is a successful initial smoke test, not exhaustive validation of every profile/processor write, Compare, network topology, or failure mode.
+### Release path and branch policy
+
+- [ ] Decide and document the release branch policy change before implementation: bring automated tests and CI onto `main`, while retaining the intended separation for development documentation if desired.
+- [ ] Add a tag-triggered release workflow that builds the ARM64 archive for a version tag, generates a SHA-256 checksum, and attaches both archive and checksum to the GitHub Release.
+- [ ] Ensure normal CI runs against `main`, and the tagged release build tests/builds the exact tagged source.
+- [ ] Verify archive layout, executable permissions, `driver.json`, and all packaged dashboard HTML/JS/CSS assets.
+- [ ] Test clean install, startup, restart, upgrade, and removal/reinstall on the Remote.
+
+### Repository and documentation cleanup
+
+- [ ] Add an appropriate `LICENSE` file after confirming the intended license.
+- [ ] Remove the obsolete root `web-control/` prototype, including `index.html.old`, once confirming it is not used by packaging or runtime.
+- [ ] Remove obsolete `docs/WEB_CONTROL_PROMPT.md` after confirming no active workflow depends on it.
+- [ ] Rewrite the README as user-facing release documentation: remove transient commit hashes and planning notes, and add archive installation/update instructions and a concise feature/configuration overview.
+- [ ] Pin `aiohttp` to an exact tested version in the release dependency specification; verify the lock/pin is consistent across build and runtime installation.
+- [ ] Confirm `driver.json`, `pyproject.toml`, README, and release metadata agree on version `0.1.0`.
+
+## Final physical Remote validation
+
+After the above fixes are on the release candidate:
+
+- [ ] Boot the Remote while the Symphony VP processor is powered off; verify entities register from cached schema and recover when the processor comes online.
+- [ ] Put the processor into standby and wake it; verify connection recovery without requiring another subscribe event.
+- [ ] Change profiles directly on the processor/API; verify the Remote reflects the new active profile within the settings refresh interval.
+- [ ] Exercise rapid repeated brightness increments and verify no writes are lost.
+- [ ] Verify the dashboard remains live while idle and does not show false stale-data warnings.
+- [ ] Verify native entity updates remain responsive without excessive update traffic during playback.
+- [ ] Verify invalid optional Web View configuration does not affect native entities.
+
+## Release gate
+
+- [ ] All Priority 1 and Priority 2 regression tests pass on the exact candidate.
+- [ ] Full automated suite and compilation pass on the exact release candidate.
+- [ ] CI runs on `main`; the tag-triggered ARM64 release workflow succeeds.
+- [ ] Archive and SHA-256 checksum are attached to the GitHub Release and independently verified.
+- [ ] Physical Remote validation above passes.
+- [ ] Release notes accurately describe implemented functionality and known limitations.
+- [ ] Tag `v0.1.0` and publish only after the checks above are complete.
 
 ## Commands
 
