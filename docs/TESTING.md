@@ -1,6 +1,6 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — Priority 1.1–1.3 complete; Priority 2.1 implemented  
+**Checkpoint:** 14 December 2026 — Priorities 1.1–1.3 and 2.1 implemented; automated CI passing  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
@@ -9,8 +9,8 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
 - `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
-- `tests-and-docs`: `8e60b51bfd6f7b26136f261924e663a9e439f45b` at the previous documentation checkpoint; this file's update advances it again.
-- Priority 2.1 test and ARM64 bundle workflows both passed against source/documentation checkpoint `1b275bf46c0b34c7cca698269e92933020e7193a`.
+- `tests-and-docs`: `a07a159583158b5983b982ee3be3bccda7306726` at the verified checkpoint before this documentation refresh.
+- Current-head Tests run #104 and ARM64 Test Bundle run #68 both passed against `a07a159583158b5983b982ee3be3bccda7306726`.
 
 Implemented runtime areas:
 
@@ -23,17 +23,16 @@ Implemented runtime areas:
 
 ## Validation evidence
 
-- The latest full GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: compilation and all **32 unit tests** passed.
-- ARM64 Test Bundle run **#39** (ID `49312196300`) passed on that same exact source commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
-- The test branch's runtime `device.py` is byte-identical to `feature-validation` at the current checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
+- Priority 2.1 Tests run **#94** (ID `49314760650`) passed all **33 unit tests** on exact commit `1b275bf46c0b34c7cca698269e92933020e7193a`.
+- Priority 2.1 ARM64 Test Bundle run **#58** (ID `49314760668`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+- The latest Tests run **#104** (ID `49315333649`) and ARM64 Test Bundle run **#68** (ID `49315333650`) both passed against current pre-refresh `tests-and-docs` head `a07a159583158b5983b982ee3be3bccda7306726`.
+- The test branch's runtime `device.py` is byte-identical to `feature-validation` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
 - Simulator, physical Remote, and live-device validation of offline recovery, concurrent writes, and duplicate-connect prevention remain outstanding.
 
 ## Priority 1 — connection and write correctness
 
 **Status: implementation and automated regression coverage complete.**
-
-## Priority 1 — connection and write correctness
 
 These are release blockers. Implement each with focused regression tests before moving on.
 
@@ -67,7 +66,7 @@ These are release blockers. Implement each with focused regression tests before 
 - [x] Refresh `/api/settings` on a roughly five-second cadence so profile changes made on the processor are reflected on the Remote.
 - [x] Keep the settings refresh task separate from the SSE telemetry stream, using the existing shared API client/session, with request timeout/error handling and cancellation on offline/disconnect.
 - [x] Avoid overlapping refresh requests; serialize refresh with control writes, validate responses, and retain last-known-good settings on transient failures. The device remains available with cached settings while refresh retries are logged.
-- [x] Add regression tests for an external profile change, failed refresh, recovery, single-flight behavior, and task cleanup. CI execution is pending.
+- [x] Add regression tests for an external profile change, failed refresh, recovery, single-flight behavior, and task cleanup. All 33 unit tests pass in CI.
 - [x] Update the earlier no-frequent-polling decision narrowly: retain SSE for high-rate telemetry, but accept a low-rate settings refresh because the stream does not publish settings changes.
 
 ### 5. Dashboard heartbeat and update-rate control
@@ -240,3 +239,14 @@ Simulator and physical Remote validation remain separate outstanding release gat
 - GitHub Actions Tests run **#94** (ID `49314760650`) passed on `1b275bf46c0b34c7cca698269e92933020e7193a`; the workflow log confirms **33 tests**, all successful.
 - ARM64 Test Bundle run **#58** (ID `49314760668`) passed on that same commit. The ARM64 PyInstaller build, Remote install bundle preparation, archive creation, and artifact upload all succeeded.
 - The automated tests validate external profile changes appearing in the cached settings, transient HTTP failure retaining the last-known-good settings, recovery after failure, no overlapping refreshes, and task cancellation/restart across disconnect and SSE recovery.
+
+
+## Latest verified checkpoint — 14 December 2026
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
+- `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
+- `tests-and-docs`: `a07a159583158b5983b982ee3be3bccda7306726` before this documentation refresh.
+- Runtime `intg_symphonyvp/device.py` matches between `feature-validation` and `tests-and-docs`, blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`.
+- Tests #104 (ID `49315333649`) and ARM64 Test Bundle #68 (ID `49315333650`) both passed against the exact `tests-and-docs` head above.
+- Priority 2.1-specific evidence: Tests #94 and ARM64 bundle #58 both passed against `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed.
+- Simulator and physical Remote validation remain outstanding, including external profile change propagation.
