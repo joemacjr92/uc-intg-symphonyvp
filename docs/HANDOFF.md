@@ -2,104 +2,110 @@
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-This is the current handoff for continuing development in a new ChatGPT conversation. Read this file together with [DECISIONS.md](DECISIONS.md) and [TESTING.md](TESTING.md), then inspect live GitHub state before making changes.
+This is the starting point for the next development conversation. Read this file together with [DECISIONS.md](DECISIONS.md) and [TESTING.md](TESTING.md), then verify live GitHub branch heads and workflow runs before making changes.
 
-## Live branch checkpoint
-
-Verified immediately before this handoff was written:
+## Verified branch checkpoint
 
 | Branch | Head | Purpose |
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
-| `tests-and-docs` | `9d252f9e23e31397c6be3d81ef3d372c2130c648` | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `tests-and-docs` | `a07a159583158b5983b982ee3be3bccda7306726` | Tests, CI/build workflows, engineering docs, mirrored runtime |
 
-The runtime `intg_symphonyvp/device.py` is byte-identical between `feature-validation` and `tests-and-docs` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Do not assume the SHAs remain current; re-fetch them at the beginning of the next session.
+The runtime file `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (Git blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
 
-Documentation was then refreshed on `tests-and-docs` (docs-only commits): `9e3b198` (decisions), `396c992` (testing plan), `d2595ad` (README), `0fc9594` (this handoff), `6d3f62a` (remove duplicate log), and `4788bbf` (README checkpoint correction). These commits do not change the tested runtime. The latest branch head should always be re-read at the start of the next session.
+The feature branch is eight commits ahead of main and not behind it. The runtime delta versus main is confined to `intg_symphonyvp/config.py`, `device.py`, and `tune.py`. Do not merge to main or create a release without explicit approval.
 
-## Work completed
+## Completed implementation
 
-Priority 1 hardening is implemented and automated-tested. Priority 2.1 external settings synchronization is implemented with regression tests; the latest Actions runs are still in progress at this checkpoint:
+### Priority 1 — connection and write correctness
 
-1. **Priority 1.1 — offline startup and schema recovery**
+1. **P1.1 Offline startup and schema recovery**
    - Persisted per-device schema cache allows schema-derived entities to register while Symphony VP is offline.
    - Device starts its recovery worker and retries initial discovery with bounded backoff.
-   - Successful later discovery updates state/availability without another subscribe/connect request.
-2. **Priority 1.2 — concurrent write safety**
-   - Per-device write lock serializes absolute profile writes, active-profile selection, and numeric read/modify/write adjustments.
-   - Increment/decrement reads the latest value only after acquiring the lock and holds it through calculation, schema step rounding, validation, and API write.
-   - Five concurrent +0.25 brightness adjustments from 0.5 are tested to finish at 1.75; failure/retry verifies lock release.
-3. **Priority 1.3 — connection idempotence**
-   - Pinned framework `ucapi-framework==1.10.0` has a race: `PollingDevice.connect()` checks `_poll_task` before awaiting discovery, then creates the worker after the await.
-   - Per-device `_connect_lock` spans `super().connect()`, preventing concurrent first-time calls from starting duplicate discovery/SSE workers.
+   - Successful later discovery updates state/availability without requiring another subscribe/connect request.
+
+2. **P1.2 Concurrent control-write serialization**
+   - Per-device write lock serializes profile writes, active-profile selection, and numeric read/modify/write adjustments.
+   - Increment/decrement reads the latest value only after acquiring the lock and holds it through calculation, schema-step rounding, validation, and API write.
+   - Regression coverage includes five concurrent +0.25 brightness adjustments and lock release after a failed write.
+
+3. **P1.3 Connection idempotence**
+   - Pinned `ucapi-framework==1.10.0` has a connect race across discovery await.
+   - Per-device `_connect_lock` spans `super().connect()`, preventing duplicate initial discovery/SSE workers.
    - Tests cover concurrent connect, failure/retry, and cancellation/retry.
 
-Runtime commits for Priority 2.1 are on `feature-validation`: `cc7498d` adds the settings refresh worker and `2be696c` serializes refresh with processor writes. The matching runtime blob is mirrored on `tests-and-docs`; regression tests are in `64ec738`. The `tests-and-docs` branch contains the matching runtime source plus tests and docs. No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
+### Priority 2.1 — external settings synchronization
+
+Implemented on `feature-validation`, mirrored to `tests-and-docs`, and CI-passing.
+
+- `GET /api/live` remains the high-rate telemetry source.
+- A dedicated per-device worker refreshes `GET /api/settings` every five seconds while the processor is live.
+- It uses the existing shared API client/session; no second long-lived Symphony connection is created.
+- Requests are sequential and share the per-device write lock with control writes.
+- Response shape is validated before cached settings are replaced.
+- HTTP, transport, or validation failures are logged; last-known-good settings remain available and the next interval retries.
+- Updates are published only when settings change.
+- The worker is cancelled and awaited on SSE loss and explicit disconnect before the shared API client closes.
+- Regression tests cover external profile changes, transient failure and recovery, no overlapping requests, and worker cleanup/restart.
+
+Runtime commits:
+- `cc7498dac408174a1a27a325782b144e33db355d` — settings refresh worker.
+- `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` — serialize refresh with processor writes.
+
+Test commits include `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f230c19b3a80758683ab570b34bb478`.
 
 ## Automated validation
 
-Both workflows passed on exact source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`:
+Latest workflows were rechecked against the current `tests-and-docs` head `a07a159583158b5983b982ee3be3bccda7306726`:
 
-- [Tests run #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196573) — compilation and all **32 unit tests** passed.
-- [ARM64 Test Bundle run #39](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196300) — ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload passed.
+- [Tests run #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) — completed successfully.
+- [ARM64 Test Bundle run #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650) — completed successfully.
 
-The later `tests-and-docs` commits `315cd75` and `dc5ce52` only updated documentation to record these results. The workflows above tested `01c4e64`, not the later docs-only branch head.
+The Priority 2.1 regression test run #94 also passed all 33 tests, and ARM64 bundle run #58 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`. The newer #104/#68 runs validate the current docs-branch head. See `TESTING.md` for exact evidence and history.
 
 ## Validation still outstanding
 
-Do not overstate the test status:
+Automated success is not physical validation. Keep these categories separate:
 
-- Unfolded Circle simulator validation of offline recovery, repeated writes, and connection races: **Not tested**.
-- Physical Remote validation of those same scenarios: **Not tested**.
-- Live Symphony VP verification of those new hardening paths: **Not tested**.
-- The earlier Remote smoke test covered several sensors and Web View launch only.
-- Priority 2.1 automated tests and ARM64 build passed; simulator/physical Remote validation of Priority 1 and Priority 2.1 remains outstanding.
+- Unfolded Circle simulator validation of offline recovery, repeated writes, connection races, and external profile synchronization: **outstanding**.
+- Physical Remote validation of those scenarios: **outstanding**.
+- Live Symphony VP verification of the new hardening and external settings synchronization: **outstanding**.
+- An earlier physical Remote smoke test covered several sensors and Web View launch only; it does not validate these new failure/concurrency paths.
 
+The physical Remote checklist is in `TESTING.md`.
 
-## Current engineering checkpoint — Priority 2.1
+## Next planned work
 
-Priority 2.1 implementation is on feature-validation and mirrored to tests-and-docs.
+**Priority 2.2 — dashboard heartbeat and update-rate control.**
 
-- GET /api/live remains the high-rate telemetry source.
-- A separate worker refreshes GET /api/settings every five seconds while live, using the existing shared API client/session.
-- The worker awaits each refresh before starting the next; refresh and control writes share _write_lock.
-- Response shape is validated before replacing cached settings. Transient HTTP, transport, or validation errors are logged; the last-known-good settings remain active and the next interval retries.
-- Updates are published only when settings change.
-- The worker is cancelled and awaited on SSE loss and explicit disconnect before the API client is closed.
-- Tests cover external profile switching, transient HTTP failure and recovery, no overlapping requests, worker cleanup on disconnect, and worker stop/restart across SSE loss/recovery.
-- Runtime commits: cc7498d (worker) and 2be696c (serialize refresh with processor writes).
-- Test commits: f604c1a and 64ec738.
-- Matching runtime blob on both branches: c49d881fe9a005e18bbd8a430df1c53b45949ae4.
-- CI is complete: Tests #94 (ID 49314760650) passed with all 33 tests, and ARM64 Test Bundle #58 (ID 49314760668) passed. Both workflows ran against `1b275bf46c0b34c7cca698269e92933020e7193a`.
+Planned scope:
+- Send a lightweight dashboard SSE heartbeat every couple of seconds even when processor state is unchanged.
+- Ensure the dashboard stale-data timer distinguishes an idle but live stream from a disconnected/stalled stream.
+- Coalesce/rate-limit noisy native sensor updates to approximately one update per second while preserving full-rate in-memory/dashboard state.
+- Do not throttle the shared state or dashboard stream to meet the native entity update limit.
+- Add tests for idle heartbeat, stale/disconnected detection, and sensor update coalescing/rate limits.
 
-Priority 2.1 is implemented and automated CI validation passed: 33 unit tests and the ARM64 Remote bundle build. The next planned engineering item is Priority 2.2 (dashboard heartbeat and update-rate control), but do not begin it until the user explicitly directs it. Simulator and physical Remote validation remain separate release gates.
+Do not begin P2.2 until the user explicitly authorizes it. Physical validation of P1/P2.1 remains an outstanding release gate and may be chosen before P2.2.
 
 ## Operating rules
 
 - Read `docs/DECISIONS.md` and `docs/TESTING.md` before changing code.
-- Inspect live branch heads, recent commits, and relevant Actions runs before proceeding.
+- Inspect live branch heads, recent commits, relevant Actions runs, and runtime synchronization before proceeding.
 - Runtime changes go only on `feature-validation`.
 - Tests, workflows, and development docs go on `tests-and-docs`.
-- Mirror the runtime files changed on `feature-validation` to `tests-and-docs` so CI tests the exact same runtime implementation.
-- Keep tests and development docs off `main`. Do not merge, tag, publish, force-push, or change branch policy without explicit approval.
+- Mirror changed runtime files from `feature-validation` to `tests-and-docs` so CI tests the same runtime implementation.
+- Keep tests and development docs off `main`.
+- Do not merge, tag, publish, force-push, or change branch policy without explicit approval.
 - Do not modify the external Symphony VP firmware/API repository or open upstream PRs.
-- Do not make speculative changes to the framework/API. Inspect the pinned framework source and documented Symphony API behavior when relevant.
-- Make implementation progress, not gratuitous Git housekeeping. Preserve the user's branch boundaries.
-- Report implementation, unit/CI testing, simulator testing, physical Remote smoke testing, and live-device verification as distinct evidence categories.
+- Do not make speculative changes to framework/API behavior; inspect the pinned framework and documented Symphony API when relevant.
+- Avoid gratuitous Git housekeeping. Make engineering progress while preserving branch boundaries.
+- Report implementation, unit/CI testing, simulator testing, physical Remote testing, and live-device verification as distinct evidence categories.
 
-## Useful repository checks
+## Useful local checks
 
 ```bash
 python -m pip install -r requirements.txt
 python -m compileall -q intg_symphonyvp tests
 python -m unittest discover -s tests -v
 ```
-
-
-
-## Priority 2.1 validation evidence
-
-- [Tests run #94](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49314760650) — passed; all 33 unit tests passed on exact commit `1b275bf46c0b34c7cca698269e92933020e7193a`.
-- [ARM64 Test Bundle run #58](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49314760668) — passed on the same exact commit; PyInstaller executable build, Remote bundle preparation, archive creation, and artifact upload all succeeded.
-- The 33-test suite includes the new external settings refresh lifecycle regression coverage. This is automated evidence only; no new simulator, physical Remote, or live Symphony VP validation is claimed.
