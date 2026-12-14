@@ -327,3 +327,10 @@ The next task is to inspect current multi-device registration/routing and add fo
 - Runtime source commit: `bd820d241380c494f3d6d33ebf21c2a8c959a621`; mirrored runtime blob: `9a2776e5153d5fda875ce62df34a12cd2c73feec`.
 - Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
 - No ARM64 package, simulator, physical Remote, or live Symphony VP validation was performed. The ARM64 workflow remains manual-only.
+
+
+## Priority 4 — setup and API validation
+
+The approved implementation normalizes host input to a bare hostname or IP literal, accepts an optional `http://` scheme and trailing slashes, and rejects unsupported schemes, paths, credentials, query/fragment components, embedded ports, malformed IP literals, and invalid hostnames with actionable setup errors. The API client and setup probe share one base-URL builder, which brackets IPv6 literals. Setup succeeds only when `/api/info` returns `api_version` as the exact integer `1`; missing and unsupported values are rejected. API port validation remains strict from 1 through 65535.
+
+Focused tests cover hostnames, IPv4, bare/bracketed IPv6, whitespace, scheme/trailing-slash normalization, invalid host inputs, IPv6 probe URLs, missing/unsupported API versions, and the existing port boundaries. Runtime implementation is on `feature-validation`; all changed runtime files are mirrored byte-for-byte on `tests-and-docs`. `main` remains untouched. No ARM64, simulator, physical Remote, or live-device validation was performed for P4.
