@@ -129,16 +129,16 @@ class WebControlServer:
                 try:
                     payload = await asyncio.wait_for(queue.get(), timeout=2.0)
                 except asyncio.TimeoutError:
-                    await response.write(b"event: heartbeat\\ndata: {}\\n\\n")
+                    await response.write(b"event: heartbeat\ndata: {}\n\n")
                     continue
                 if payload is None:
                     break
                 await response.write(
-                    f"event: bridge\\ndata: {json.dumps({'state': 'connected' if payload['connected'] else 'disconnected'})}\\n\\n".encode()
+                    f"event: bridge\ndata: {json.dumps({'state': 'connected' if payload['connected'] else 'disconnected'})}\n\n".encode()
                 )
                 if payload["status"] is not None:
                     await response.write(
-                        f"data: {json.dumps(payload['status'], separators=(',', ':'))}\\n\\n".encode()
+                        f"data: {json.dumps(payload['status'], separators=(',', ':'))}\n\n".encode()
                     )
         except (ConnectionResetError, asyncio.CancelledError, OSError):
             pass
