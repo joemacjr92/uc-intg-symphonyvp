@@ -183,16 +183,17 @@ class SymphonyTuneNumber(NumberEntity):
         profile = self._device.active_profile
         if profile is None or not _visible(self._entry, profile):
             return StatusCodes.SERVER_ERROR
-        if cmd_id == NumberCommands.SET_VALUE:
-            value = params.get("value") if isinstance(params, dict) else None
-        else:
-            current = profile.get(self._entry["key"])
-            if isinstance(current, bool) or not isinstance(current, (int, float)):
-                return StatusCodes.SERVER_ERROR
+        if cmd_id in (NumberCommands.INCREMENT, NumberCommands.DECREMENT):
             amount = params.get("step", self._step) if isinstance(params, dict) else self._step
             if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
                 return StatusCodes.BAD_REQUEST
-            value = current + (amount if cmd_id == NumberCommands.INCREMENT else -amount)
+            delta = amount if cmd_id == NumberCommands.INCREMENT else -amount
+            # Device owns the lock so the read, calculation, and API write are atomic
+            # across every entity issuing a profile write for this processor.
+            ok = await self._device.adjust_profile_value(self._entry["key"], delta)
+            return StatusCodes.OK if ok else StatusCodes.SERVER_ERROR
+
+        value = params.get("value") if isinstance(params, dict) else None
         if (isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value) or not self._minimum <= value <= self._maximum):
             return StatusCodes.BAD_REQUEST
