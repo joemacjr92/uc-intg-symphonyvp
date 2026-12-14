@@ -325,7 +325,7 @@ The user has explicitly chosen not to spend additional time on the deferred test
 
 ## Control change — Display Peak Number entity (14 December 2026)
 
-**Implementation and automated regression coverage added; CI pending.**
+**Implemented, regression-tested, and CI-passing.**
 
 - Replaced the curated Display Peak Select entity with a Number entity.
 - Advertised range is 0–10,000 nits, step 1 nit, with the value readable from the active profile.
@@ -334,5 +334,7 @@ The user has explicitly chosen not to spend additional time on the deferred test
 - Increment/decrement use the same serialized per-device write lock as other profile writes. They default to one nit and clamp at 0 and 10,000.
 - Regression tests cover factory entity type/options, arbitrary in-range values, out-of-range rejection, and increment/decrement behavior at both range boundaries.
 - Runtime files `intg_symphonyvp/device.py` and `intg_symphonyvp/tune.py` are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`.
+- GitHub Actions Tests run **#142** (ID `49335359896`) passed all **40 tests** on exact commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`.
+- ARM64 Test Bundle run **#104** (ID `49335360018`) passed on the same exact commit, including unit tests, PyInstaller ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
 - No physical Remote validation is claimed yet.
 
