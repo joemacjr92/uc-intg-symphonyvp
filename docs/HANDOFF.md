@@ -638,7 +638,7 @@ The next chat should resume P5, not reopen P1–P4 or start the Compare enhancem
 
 1. Review the current `main` tree and existing ARM64 Test Bundle workflow. Design and implement a separate tag-triggered ARM64 release workflow that checks out the exact tag, validates the version against `driver.json` and `pyproject.toml`, installs/builds in the supported Unfolded Circle ARM64 environment, runs compile/tests, validates archive structure/executable permissions/required assets, generates SHA-256, and attaches archive plus checksum to a GitHub Release.
 2. Keep the existing ARM64 Test Bundle workflow manual-only. Do not dispatch it unless explicitly approved.
-3. Audit root `web-control/` (including `index.html.old`) and `docs/WEB_CONTROL_PROMPT.md` for packaging/runtime references. Do not delete files until the audit proves they are obsolete and the cleanup is explicitly presented for approval. Keep `docs/WEB_CONTROL.md`.
+3. (Completed 14 December 2026.) Audited and, with explicit user approval, removed the root `web-control/` prototype (including `index.html.old`) and `docs/WEB_CONTROL_PROMPT.md`. Kept `docs/WEB_CONTROL.md` and updated it to describe the packaged runtime as the sole dashboard implementation.
 4. Ask the user to choose a license before adding a LICENSE file; do not choose one on their behalf.
 5. Plan the separate physical Remote package lifecycle validation: clean install, startup, restart, upgrade, removal, and reinstall. Do not conflate this with the P1/P2 functional tests the user deferred/skipped.
 6. Prepare release notes and a release-readiness summary. Obtain separate explicit approval before creating a version tag or publishing a GitHub Release.
@@ -680,9 +680,9 @@ The existing `.github/workflows/build-test-bundle.yml` on `tests-and-docs` remai
 
 ## Obsolete prototype audit
 
-The root `web-control/` directory on `tests-and-docs` is a standalone disposable PoC with its own server, requirements, and static files. The packaged runtime is exclusively under `intg_symphonyvp/web_control/`; the Test Bundle workflow packages only `intg_symphonyvp/web_control/static/`. `docs/WEB_CONTROL.md` accurately documents the packaged runtime and should be kept. `docs/WEB_CONTROL_PROMPT.md` is an old development handoff, not an active workflow input.
+The former root `web-control/` directory was a standalone disposable PoC with its own server, requirements, and static files. The packaged runtime is exclusively under `intg_symphonyvp/web_control/`; the Test Bundle workflow packages only `intg_symphonyvp/web_control/static/`. The prototype and old `docs/WEB_CONTROL_PROMPT.md` handoff have since been removed with user approval. `docs/WEB_CONTROL.md` remains the current dashboard documentation.
 
-No files have been deleted. Proposed cleanup is to remove the entire root `web-control/` directory and `docs/WEB_CONTROL_PROMPT.md`, then adjust the README and `docs/WEB_CONTROL.md` wording that currently says the prototype is retained. Await explicit user approval before deletion.
+Cleanup was completed with explicit user approval on 14 December 2026. All seven root `web-control/` files and `docs/WEB_CONTROL_PROMPT.md` were removed; README and `docs/WEB_CONTROL.md` were updated. Recursive tree verification confirmed the paths are absent.
 
 ## Next steps
 
@@ -693,3 +693,11 @@ No files have been deleted. Proposed cleanup is to remove the entire root `web-c
 5. Do not create a tag or publish a GitHub Release without separate explicit approval. Do not dispatch the new manual workflow unless specifically requested.
 
 The Compare start/stop toggle remains a documented follow-up and must not displace P5 release engineering unless the user reprioritizes it.
+
+
+## Handoff update — obsolete prototype cleanup completed (14 December 2026)
+
+- Deleted all seven files from root `web-control/`, including `index.html.old`, and deleted `docs/WEB_CONTROL_PROMPT.md`.
+- Kept `intg_symphonyvp/web_control/` and `docs/WEB_CONTROL.md`.
+- Updated README and dashboard documentation. Recursive tree verification confirms no root prototype files or old prompt remain.
+- No runtime code or package inputs changed. Tests #281 were triggered on the cleanup commit and should be checked for final status before the next release-engineering step.
