@@ -178,6 +178,78 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await device.disconnect()
             await self.stop_server()
 
+    async def test_concurrent_connect_calls_start_only_one_live_stream(self):
+        port = await self.start_server(status_delay=0.25)
+        device = SymphonyVPDevice(SymphonyVPConfig("parallel", "Parallel VP", "127.0.0.1", port))
+        original_establish = device.establish_connection
+        establish_calls = 0
+
+        async def counted_establish():
+            nonlocal establish_calls
+            establish_calls += 1
+            await original_establish()
+
+        device.establish_connection = counted_establish
+        try:
+            results = await asyncio.gather(device.connect(), device.connect())
+            self.assertEqual(results, [True, True])
+            self.assertEqual(establish_calls, 1)
+            await wait_for(lambda: self.active_live_streams == 1)
+            await asyncio.sleep(0.2)
+            self.assertEqual(self.live_streams_started, 1)
+            self.assertEqual(self.active_live_streams, 1)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
+    async def test_connection_lock_releases_after_failure(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig("retry-connect", "Retry VP", "127.0.0.1", port))
+        original_establish = device.establish_connection
+
+        async def fail_establish():
+            raise RuntimeError("simulated connection setup failure")
+
+        device.establish_connection = fail_establish
+        try:
+            self.assertFalse(await device.connect())
+            self.assertFalse(device._connect_lock.locked())
+            device.establish_connection = original_establish
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: self.active_live_streams == 1)
+            self.assertEqual(self.live_streams_started, 1)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
+    async def test_connection_lock_releases_after_cancellation(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig("cancel-connect", "Cancel VP", "127.0.0.1", port))
+        original_establish = device.establish_connection
+        entered = asyncio.Event()
+        never = asyncio.Event()
+
+        async def blocked_establish():
+            entered.set()
+            await never.wait()
+
+        device.establish_connection = blocked_establish
+        try:
+            pending = asyncio.create_task(device.connect())
+            await entered.wait()
+            pending.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await pending
+            self.assertFalse(device._connect_lock.locked())
+
+            device.establish_connection = original_establish
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: self.active_live_streams == 1)
+            self.assertEqual(self.live_streams_started, 1)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
     async def test_slow_initial_discovery_registers_entities(self):
         schema = {
             "profile": [
