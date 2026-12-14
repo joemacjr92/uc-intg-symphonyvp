@@ -190,6 +190,27 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         finally:
             response.close()
 
+    async def test_unregister_during_sse_prepare_does_not_leak_subscriber(self):
+        prepare_entered = asyncio.Event()
+        allow_prepare = asyncio.Event()
+        original_prepare = __import__("aiohttp").web.StreamResponse.prepare
+
+        async def delayed_prepare(stream_response, request):
+            prepare_entered.set()
+            await allow_prepare.wait()
+            return await original_prepare(stream_response, request)
+
+        with patch("aiohttp.web.StreamResponse.prepare", new=delayed_prepare):
+            request_task = asyncio.create_task(self.client.get("/living_room/api/live"))
+            await asyncio.wait_for(prepare_entered.wait(), 1)
+            self.server.unregister_device(self.device)
+            allow_prepare.set()
+            response = await asyncio.wait_for(request_task, 1)
+            response.close()
+
+        self.assertNotIn("living_room", self.server._queues)
+        self.assertNotIn("living_room", self.server._devices)
+
     async def test_sse_emits_heartbeat_without_status_changes(self):
         response = await self.client.get("/living_room/api/live")
         # Consume the initial bridge and status events.
