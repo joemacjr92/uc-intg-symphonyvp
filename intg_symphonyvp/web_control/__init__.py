@@ -168,19 +168,27 @@ class WebControlServer:
         return response
 
     async def start(self) -> None:
-        """Start the optional HTTP service; callers should isolate startup failures."""
+        """Start the optional HTTP service without retaining partial startup state."""
         if self.is_running:
             return
         host = os.getenv("UC_SYMPHONY_WEBVIEW_BIND", "0.0.0.0")
-        port = int(os.getenv("UC_SYMPHONY_WEBVIEW_PORT", str(DEFAULT_WEB_PORT)))
+        port = self.port
         self._runner = web.AppRunner(self._application(), access_log=None)
-        await self._runner.setup()
         try:
+            await self._runner.setup()
             self._site = web.TCPSite(self._runner, host, port)
             await self._site.start()
         except Exception:
-            await self._runner.cleanup()
+            # Startup is transactional: setup and bind failures must leave the
+            # optional service fully stopped so native integration startup and a
+            # later explicit retry are both safe.
+            runner = self._runner
             self._runner = self._site = None
+            if runner is not None:
+                try:
+                    await runner.cleanup()
+                except Exception:
+                    _LOG.exception("Unable to clean up failed Web Control startup")
             raise
         _LOG.info("Symphony VP Web Control listening on %s:%d", host, port)
 
