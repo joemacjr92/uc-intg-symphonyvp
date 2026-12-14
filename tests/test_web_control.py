@@ -113,9 +113,17 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
                 for _ in range(2)
             ])
             self.assertIn(b'"frame_peak_nits":234', living_update)
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(
+                    theater_response.content.readuntil(b"\n\n"), 0.05
+                )
 
             theater.status = {"engine": {"frame_peak_nits": 789}}
             self.server.publish(theater)
+            with self.assertRaises(asyncio.TimeoutError):
+                await asyncio.wait_for(
+                    living_response.content.readuntil(b"\n\n"), 0.05
+                )
             theater_update = b"".join([
                 await asyncio.wait_for(theater_response.content.readuntil(b"\n\n"), 1)
                 for _ in range(2)
