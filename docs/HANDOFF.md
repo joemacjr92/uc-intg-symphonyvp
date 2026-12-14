@@ -187,3 +187,41 @@ Preserve all branch boundaries:
 - Runtime implementation only on `feature-validation`.
 - Tests, CI, and development documentation only on `tests-and-docs`, with runtime files mirrored byte-for-byte when runtime changes are authorized.
 - Never modify or merge into `main`, tag, release, force-push, or modify the external Symphony VP project without explicit approval.
+
+
+---
+
+# Handoff update — 14 December 2026 (physical validation closed by user)
+
+## Current validation outcome
+
+The user has decided to stop further simulator/physical validation at this stage. Do not continue the deferred tests or treat them as blockers for the next development work. If a corresponding defect appears in production, investigate and address it then.
+
+| Item | Status |
+|---|---|
+| P1.1 — offline startup and automatic recovery | **PASS** |
+| P1.1 — established outage and recovery | **PASS** |
+| P1.2 — rapid brightness increments on physical Remote | **DEFERRED to production**; automated regression coverage passed |
+| P1.3 — connection idempotence physical test | **SKIPPED**; automated regression coverage passed |
+| P2.1 — external settings synchronization | **PASS**; profile change via Symphony VP web UI appeared on Remote in approximately 2–3 seconds |
+| P2.2 — heartbeat/event-aware physical behavior | **DEFERRED to production**; automated regression coverage passed |
+| Unfolded Circle simulator validation | **NOT PERFORMED / DEFERRED** |
+
+P1.1 details: offline startup registered cached-schema entities, initially `UNKNOWN` as expected; dashboard was available but empty until telemetry arrived. Restoring network access populated entities without restart/reload. For an established outage, entities became `UNAVAILABLE`, dashboard remained accessible with last received telemetry, and recovery took approximately five seconds.
+
+P2.1 details: user changed the active profile through the Symphony VP web UI; the physical Remote reflected it in approximately 2–3 seconds, without manual refresh or integration restart.
+
+The skipped/deferred physical tests are not passes. Priorities 1.1–1.3 and 2.1–2.2 remain implemented and automated-CI tested. Do not change runtime behavior merely to satisfy tests the user has chosen to defer. This validation decision does not automatically close unrelated Priority 3–5 implementation/release-engineering tasks.
+
+## Next-chat instructions
+
+Start by reading `docs/DECISIONS.md`, `docs/TESTING.md`, and this file from `tests-and-docs`. Verify the live branch heads and latest relevant CI runs; the SHAs in older sections are historical checkpoints, not assumed current values. Confirm runtime files remain byte-identical between `feature-validation` and `tests-and-docs` before any runtime work.
+
+The immediate next task should be a release-readiness / remaining-work review, not more P1/P2 physical validation. Identify the next concrete item from Priorities 3–5 in `TESTING.md` and propose a narrow plan before changing code. Do not assume the user has approved a release, merge, tag, or branch-policy change.
+
+Preserve branch boundaries:
+- Runtime implementation only on `feature-validation`.
+- Tests, workflows, and development documentation only on `tests-and-docs`; mirror runtime files byte-for-byte when runtime changes are authorized.
+- Keep tests and development docs off `main` unless the user explicitly approves a policy change.
+- Never merge to `main`, tag, publish/release, force-push, change branch policy, or modify the external Symphony VP project without explicit approval.
+- Keep implementation, automated CI, simulator, physical Remote, and live-device evidence distinct.
