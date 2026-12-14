@@ -295,12 +295,7 @@ def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> 
     for entry in device.schema.get("profile", []):
         if not isinstance(entry, dict) or entry.get("key") not in remote_profile_keys:
             continue
-        if entry.get("key") == "display_peak" and entry.get("type") == "number":
-            # Display Peak is a continuous nit value in the Remote, even when the
-            # device schema also publishes a curated list of suggested stops.
-            display_peak_entry = {**entry, "min": 0, "max": 10000, "step": 1}
-            entities.append(SymphonyTuneNumber(config, device, display_peak_entry))
-        elif entry.get("type") == "choice" and isinstance(entry.get("choices"), list):
+        if entry.get("type") == "choice" and isinstance(entry.get("choices"), list):
             entities.append(SymphonyTuneSelect(config, device, entry))
         elif (entry.get("type") == "number"
               and all(isinstance(entry.get(k), (int, float)) and not isinstance(entry.get(k), bool)
