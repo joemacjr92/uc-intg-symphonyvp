@@ -60,7 +60,10 @@ class SymphonyVPSetupFlow(BaseSetupFlow[SymphonyVPConfig]):
             },
             {
                 "id": "webview_port",
-                "label": {"en": "Dashboard HTTP Port (default: 9990; restart required)" + (" — environment override active" if os.getenv("UC_SYMPHONY_WEBVIEW_PORT", "").strip() else "")},
+                "label": {
+                    "en": "Dashboard HTTP Port (default: 9990; restart required)"
+                    + (" — environment override active" if os.getenv("UC_SYMPHONY_WEBVIEW_PORT", "").strip() else "")
+                },
                 "field": {"text": {"value": str(webview_port)}},
             },
         ])
@@ -70,8 +73,13 @@ class SymphonyVPSetupFlow(BaseSetupFlow[SymphonyVPConfig]):
         existing = self._existing_config()
         webview_port = WebControlSettings(self.config.data_path).load_port()
         if existing:
-            return self._build_form(existing.name, existing.host, existing.port, webview_port=webview_port)
-        return self._build_form(DEFAULT_NAME, "", DEFAULT_PORT, webview_port=webview_port)
+            return self._build_form(
+                existing.name, existing.host, existing.port,
+                webview_port=webview_port,
+            )
+        return self._build_form(
+            DEFAULT_NAME, "", DEFAULT_PORT, webview_port=webview_port
+        )
 
     async def query_device(
         self, input_values: dict[str, Any]
@@ -104,6 +112,7 @@ class SymphonyVPSetupFlow(BaseSetupFlow[SymphonyVPConfig]):
             return self._build_form(
                 name, host, display_port,
                 "Port must be a whole number between 1 and 65535.",
+                raw_webview_port,
             )
 
         try:
