@@ -701,3 +701,10 @@ The Compare start/stop toggle remains a documented follow-up and must not displa
 - Kept `intg_symphonyvp/web_control/` and `docs/WEB_CONTROL.md`.
 - Updated README and dashboard documentation. Recursive tree verification confirms no root prototype files or old prompt remain.
 - No runtime code or package inputs changed. Tests #281 were triggered on the cleanup commit and should be checked for final status before the next release-engineering step.
+
+## License decision — 14 December 2026
+
+- The repository is licensed under the Mozilla Public License 2.0 (MPL-2.0), consistent with the licensing approach used by the HTP-1 and Fire TV integration projects.
+- The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
+- `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
+- This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
