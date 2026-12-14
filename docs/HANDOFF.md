@@ -332,7 +332,7 @@ Display Peak physical Remote validation is complete and recorded as PASS for the
 
 ## Next work
 
-The Web Control idle-curve reset is implemented; its automated CI is pending. Once CI passes, the next planned task remains configurable dashboard HTTP port setup and integration-level persistence, followed by runtime bind-failure isolation and multiple-device routing coverage. Inspect setup/configuration architecture before implementation and preserve the current branch policy.
+The Web Control idle-curve reset is implemented and CI-passing. Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117, including ARM64 bundle archive upload. The next planned task remains configurable dashboard HTTP port setup and integration-level persistence, followed by runtime bind-failure isolation and multiple-device routing coverage. Inspect setup/configuration architecture before implementation and preserve the current branch policy.
 
 ## Standing rules
 
@@ -347,4 +347,4 @@ Runtime changes only on `feature-validation`; tests/docs and byte-identical runt
 - Axes/layout remain visible, and a new LUT repopulates the graph on resumed processing.
 - Source commit: f9beb4b19cb2651186c01fb77a7f938bd4526ace.
 - Mirrored source and regression test commit: 061912aff6d417058eefa4a7e685307e3db6b117.
-- Automated CI is pending; update this checkpoint with its result before claiming validation complete.
+- Tests #177 (ID 49340109440) and ARM64 Test Bundle #141 (ID 49340110011) both passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117. The ARM64 bundle was created and uploaded.
