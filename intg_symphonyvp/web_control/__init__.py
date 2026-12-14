@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 _LOG = logging.getLogger(__name__)
-DEFAULT_WEB_PORT = 8091
+DEFAULT_WEB_PORT = 9990
 STATIC_DIR = Path(__file__).parent / "static"
 
 
