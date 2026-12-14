@@ -11,16 +11,16 @@ Verified immediately before this handoff was written:
 | Branch | Head | Purpose |
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
-| `feature-validation` | `b101fe2ae4e190e2a609afc883debee7540f06f4` | Active runtime implementation |
-| `tests-and-docs` | `dc5ce52eecd29169247b8343c5840530d0861b26` | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
+| `tests-and-docs` | `1b275bf46c0b34c7cca698269e92933020e7193a` | Tests, CI/build workflows, engineering docs, mirrored runtime |
 
-The runtime `intg_symphonyvp/device.py` is byte-identical between `feature-validation` and `tests-and-docs` at this checkpoint. Do not assume the SHAs remain current; re-fetch them at the beginning of the next session.
+The runtime `intg_symphonyvp/device.py` is byte-identical between `feature-validation` and `tests-and-docs` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Do not assume the SHAs remain current; re-fetch them at the beginning of the next session.
 
 Documentation was then refreshed on `tests-and-docs` (docs-only commits): `9e3b198` (decisions), `396c992` (testing plan), `d2595ad` (README), `0fc9594` (this handoff), `6d3f62a` (remove duplicate log), and `4788bbf` (README checkpoint correction). These commits do not change the tested runtime. The latest branch head should always be re-read at the start of the next session.
 
 ## Work completed
 
-Priority 1 hardening is implemented and automated-tested:
+Priority 1 hardening is implemented and automated-tested. Priority 2.1 external settings synchronization is implemented with regression tests; the latest Actions runs are still in progress at this checkpoint:
 
 1. **Priority 1.1 — offline startup and schema recovery**
    - Persisted per-device schema cache allows schema-derived entities to register while Symphony VP is offline.
@@ -35,7 +35,7 @@ Priority 1 hardening is implemented and automated-tested:
    - Per-device `_connect_lock` spans `super().connect()`, preventing concurrent first-time calls from starting duplicate discovery/SSE workers.
    - Tests cover concurrent connect, failure/retry, and cancellation/retry.
 
-Runtime commits are on `feature-validation`; the latest is `b101fe2ae4e190e2a609afc883debee7540f06f4`. The `tests-and-docs` branch contains matching runtime source plus the tests and docs. No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
+Runtime commits for Priority 2.1 are on `feature-validation`: `cc7498d` adds the settings refresh worker and `2be696c` serializes refresh with processor writes. The matching runtime blob is mirrored on `tests-and-docs`; regression tests are in `64ec738`. The `tests-and-docs` branch contains the matching runtime source plus tests and docs. No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
 
 ## Automated validation
 
@@ -54,21 +54,26 @@ Do not overstate the test status:
 - Physical Remote validation of those same scenarios: **Not tested**.
 - Live Symphony VP verification of those new hardening paths: **Not tested**.
 - The earlier Remote smoke test covered several sensors and Web View launch only.
-- External profile/settings changes made directly on Symphony VP are not yet synchronized back to the Remote.
+- Priority 2.1 automated tests and ARM64 build are pending final CI results. Simulator/physical Remote validation of Priority 1 and Priority 2.1 remains outstanding.
 
-## Next planned engineering work
 
-The next priority in `TESTING.md` is **Priority 2.1 — external settings synchronization**:
+## Current engineering checkpoint — Priority 2.1
 
-- Keep `GET /api/live` SSE as the high-rate telemetry source.
-- Add a separate, low-rate `/api/settings` refresh (approximately every five seconds) so profile/settings changes made outside the integration appear on the Remote.
-- Ensure no overlapping refresh requests.
-- Handle transient errors without discarding last-known-good settings.
-- Cancel and clean up the refresh task on disconnect/shutdown.
-- Add tests for external profile changes, refresh failures, recovery, and task cleanup.
-- Update the decision record narrowly: this is not replacing SSE or introducing a second long-lived connection.
+Priority 2.1 implementation is on feature-validation and mirrored to tests-and-docs.
 
-**Important:** This is the next planned priority, not work already authorized or started. Wait for the user's direction before implementing it. Physical Remote validation can also be chosen as the next task.
+- GET /api/live remains the high-rate telemetry source.
+- A separate worker refreshes GET /api/settings every five seconds while live, using the existing shared API client/session.
+- The worker awaits each refresh before starting the next; refresh and control writes share _write_lock.
+- Response shape is validated before replacing cached settings. Transient HTTP, transport, or validation errors are logged; the last-known-good settings remain active and the next interval retries.
+- Updates are published only when settings change.
+- The worker is cancelled and awaited on SSE loss and explicit disconnect before the API client is closed.
+- Tests cover external profile switching, transient HTTP failure and recovery, no overlapping requests, worker cleanup on disconnect, and worker stop/restart across SSE loss/recovery.
+- Runtime commits: cc7498d (worker) and 2be696c (serialize refresh with processor writes).
+- Test commits: f604c1a and 64ec738.
+- Matching runtime blob on both branches: c49d881fe9a005e18bbd8a430df1c53b45949ae4.
+- Latest Actions runs at this checkpoint: Tests #93 (ID 49314728725) and ARM64 Test Bundle #57 (ID 49314728742) are in progress. Do not report Priority 2.1 as CI-passing until both are complete and the tested commit is confirmed.
+
+Priority 2.1 is implemented; automated CI validation is pending. The next planned engineering item is Priority 2.2 (dashboard heartbeat and update-rate control), but do not begin it until the user explicitly directs it. Simulator and physical Remote validation remain separate release gates.
 
 ## Operating rules
 
