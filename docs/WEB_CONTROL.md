@@ -4,7 +4,7 @@ The standalone proof of concept remains in `web-control/`. The integration also 
 
 ## Embedded deployment
 
-- HTTP server port: `UC_SYMPHONY_WEBVIEW_PORT` (default `8091`).
+- HTTP server port: `UC_SYMPHONY_WEBVIEW_PORT` (default `9990`).
 - Bind address: `UC_SYMPHONY_WEBVIEW_BIND` (default `0.0.0.0`).
 - Published base URL override: `UC_SYMPHONY_WEBVIEW_URL` (for Docker port mappings, reverse proxies, or a known reachable address).
 - On a local Remote installation, the Web View URL uses loopback.
