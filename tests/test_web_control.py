@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
+import intg_symphonyvp
+
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.web_control import STATIC_DIR, WebControlServer, webview_base_url
 from intg_symphonyvp.webview import create_webview
@@ -181,6 +183,40 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertIs(self.server._runner, runner)
         self.assertIs(self.server._site, recovered_site)
         await self.server.stop()
+
+    async def test_native_integration_initializes_when_dashboard_start_fails(self):
+        driver = Mock()
+        driver.api.config_dir_path = ""
+        driver.api.init = AsyncMock()
+        driver.api.set_device_state = AsyncMock()
+        driver.register_all_device_instances = AsyncMock()
+        config_manager = Mock()
+        config_manager.all.return_value = []
+
+        dashboard = Mock()
+        dashboard.configure_port = Mock()
+        dashboard.start = AsyncMock(side_effect=OSError("address already in use"))
+        dashboard.stop = AsyncMock()
+        settings = Mock()
+        settings.effective_port.return_value = 9990
+
+        with patch("intg_symphonyvp.SymphonyVPDriver", return_value=driver):
+            with patch("intg_symphonyvp.get_config_path", return_value="/tmp"):
+                with patch("intg_symphonyvp.WebControlSettings", return_value=settings):
+                    with patch("intg_symphonyvp.BaseConfigManager", return_value=config_manager):
+                        with patch(
+                            "intg_symphonyvp.SymphonyVPSetupFlow.create_handler",
+                            return_value=Mock(),
+                        ):
+                            with patch("intg_symphonyvp.web_control_server", dashboard):
+                                with patch("intg_symphonyvp.asyncio.Future", lambda: asyncio.sleep(0)):
+                                    with self.assertLogs("intg_symphonyvp", level="ERROR"):
+                                        await intg_symphonyvp.main()
+
+        driver.api.init.assert_awaited_once()
+        driver.register_all_device_instances.assert_awaited_once_with(connect=False)
+        driver.api.set_device_state.assert_awaited_once()
+        dashboard.stop.assert_awaited_once()
 
     def test_webview_is_not_advertised_when_dashboard_is_unavailable(self):
         config = SymphonyVPConfig("living_room", "Living Room", "192.0.2.20")
