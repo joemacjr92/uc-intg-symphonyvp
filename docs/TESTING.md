@@ -210,29 +210,6 @@ GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4
 The first run after adding the Priority 1.3 tests exposed a timing assumption in the pre-existing offline-recovery test: `PollingDevice.is_connected` becomes true when its worker starts, before the worker has necessarily opened the SSE request. The test now waits explicitly for the test server to observe the stream before asserting it exists. The corrected full suite passed on `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`.
 
 
-## Implementation log — Priority 1.3 (14 December 2026)
-
-**Connection idempotence and duplicate SSE prevention — implemented and covered by passing CI.**
-
-The exact pinned `ucapi-framework==1.10.0` source (`v1.10.0`) was inspected before implementation. `PollingDevice.connect()` checks `_poll_task` before awaiting `establish_connection()`, then creates the polling task after that await. No lock spans the check and await, so concurrent first-time calls can both pass the check and create duplicate polling/SSE workers.
-
-Runtime change on `feature-validation`:
-
-- `b101fe2ae4e190e2a609afc883debee7540f06f4` adds a per-device `_connect_lock` and holds it across the complete `super().connect()` operation.
-- The framework's sequential idempotence check remains intact; a second concurrent caller waits, then observes the first caller's active poll task.
-- `async with` releases the lock on setup failure or cancellation.
-
-Regression tests on `tests-and-docs` cover simultaneous connects (one discovery sequence and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
-
-Tests run **#75** and ARM64 Test Bundle run **#39** both passed on exact tested source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`. All 32 tests passed; the ARM64 PyInstaller/package workflow also completed successfully. Links:
-
-- [Tests run #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196573)
-- [ARM64 Test Bundle run #39](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196300)
-
-### CI follow-up note
-
-The first run after adding Priority 1.3 tests exposed a timing assumption in the pre-existing offline-recovery test: `PollingDevice.is_connected` becomes true when its worker starts, before the worker necessarily opens the SSE request. The test now waits explicitly for the test server to observe the stream. The corrected full suite passed on `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`.
-
 ## Current next steps
 
 See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. The next engineering priority is Priority 2.1: synchronize settings changed outside the integration, while retaining SSE as the high-rate telemetry path. Do not begin that implementation until the user explicitly directs it.
