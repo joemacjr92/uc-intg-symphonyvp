@@ -65,7 +65,8 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Compare is a temporary 30-second bypass and must not modify the saved profile.
 - Curated profile keys: `display_peak`, `curve`, `brightness`, `dark_boost`, `mode`, `fixed_source_peak`, and `output_mode`, when the device schema supports them.
 - Curated processor keys: `processing`, `lookahead_unit`, `lookahead_ms`, and `lookahead`, when represented as supported choice entries in the processor schema.
-- Display Peak uses the discrete schema `stops`, not a continuous number slider.
+- Display Peak is exposed as a Number entity rather than a Select entity. Its Remote range is `0`–`10000` nits with a one-nit step; the device schema's suggested `stops` do not restrict the writable value range.
+- Display Peak prefers the stepper presentation because its 10,001 positions are better suited to precise entry. The UC Number entity supports a slider presentation too: users can override `display_mode`, and activity slider widgets can bind to the same `value` feature.
 - Respect schema `when` dependencies. A setting that does not apply to the active profile/mode must not remain actionable.
 - Keep the complete schema cached internally, but do not expose every advanced setting as a Remote entity.
 - Persist the last-known schema per device in its configuration so schema-derived entities can be registered while the processor is offline. Retain the cache across disconnects and refresh it after successful discovery. Priority 1.1 automated regression coverage passes on `tests-and-docs` commit `e9dc539879922409a5562d1fc2513530a26124de`; simulator and physical Remote validation remain outstanding.
