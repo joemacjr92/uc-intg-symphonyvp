@@ -183,7 +183,7 @@ Runtime changes remain isolated to `feature-validation`:
 
 Tests and documentation remain on `tests-and-docs`; matching runtime files are mirrored there for CI. New tests in `tests/test_tune.py` issue five simultaneous +0.25 brightness commands from 0.5 and assert five successful writes and a final value of 1.75 (cumulative +1.25). A focused failure test forces the first API write to fail, verifies the lock is released, and confirms a subsequent adjustment succeeds.
 
-GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: dependency installation, compilation, and all **32 unit tests** passed. This includes the five-way brightness increment, failed-write/lock-release, concurrent connection, failure retry, cancellation retry, and offline-recovery tests. ARM64 Test Bundle run **#39** (ID `49312196300`) is still running against that same exact commit; its unit-test/compile job has passed and the ARM64 PyInstaller/bundle job is in progress. Simulator and physical Remote validation remain outstanding.
+GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: dependency installation, compilation, and all **32 unit tests** passed. This includes the five-way brightness increment, failed-write/lock-release, concurrent connection, failure retry, cancellation retry, and offline-recovery tests. ARM64 Test Bundle run **#39** (ID `49312196300`) also passed against that same exact commit, including PyInstaller build, Remote bundle preparation, archive creation, and artifact upload. Simulator and physical Remote validation remain outstanding.
 
 
 ## Implementation log — Priority 1.3 (14 December 2026)
@@ -198,7 +198,7 @@ Runtime change remains on `feature-validation`:
 
 Regression tests on `tests-and-docs` cover simultaneous connect calls (one discovery call and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
 
-GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`; all 32 tests passed, including the three Priority 1.3 lifecycle regressions. ARM64 Test Bundle run **#39** (ID `49312196300`) remains in progress against that same commit; its test/compile job passed and the ARM64 bundle build is underway.
+GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`; all 32 tests passed, including the three Priority 1.3 lifecycle regressions. ARM64 Test Bundle run **#39** (ID `49312196300`) also passed against that same commit, including the ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 
 
 ### CI follow-up note
