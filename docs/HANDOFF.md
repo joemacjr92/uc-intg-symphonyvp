@@ -71,9 +71,9 @@ Priority 2.1 implementation is on feature-validation and mirrored to tests-and-d
 - Runtime commits: cc7498d (worker) and 2be696c (serialize refresh with processor writes).
 - Test commits: f604c1a and 64ec738.
 - Matching runtime blob on both branches: c49d881fe9a005e18bbd8a430df1c53b45949ae4.
-- Latest Actions runs at this checkpoint: Tests #93 (ID 49314728725) and ARM64 Test Bundle #57 (ID 49314728742) are in progress. Do not report Priority 2.1 as CI-passing until both are complete and the tested commit is confirmed.
+- CI is complete: Tests #94 (ID 49314760650) passed with all 33 tests, and ARM64 Test Bundle #58 (ID 49314760668) passed. Both workflows ran against `1b275bf46c0b34c7cca698269e92933020e7193a`.
 
-Priority 2.1 is implemented; automated CI validation is pending. The next planned engineering item is Priority 2.2 (dashboard heartbeat and update-rate control), but do not begin it until the user explicitly directs it. Simulator and physical Remote validation remain separate release gates.
+Priority 2.1 is implemented and automated CI validation passed: 33 unit tests and the ARM64 Remote bundle build. The next planned engineering item is Priority 2.2 (dashboard heartbeat and update-rate control), but do not begin it until the user explicitly directs it. Simulator and physical Remote validation remain separate release gates.
 
 ## Operating rules
 
@@ -96,3 +96,10 @@ python -m compileall -q intg_symphonyvp tests
 python -m unittest discover -s tests -v
 ```
 
+
+
+## Priority 2.1 validation evidence
+
+- [Tests run #94](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49314760650) — passed; all 33 unit tests passed on exact commit `1b275bf46c0b34c7cca698269e92933020e7193a`.
+- [ARM64 Test Bundle run #58](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49314760668) — passed on the same exact commit; PyInstaller executable build, Remote bundle preparation, archive creation, and artifact upload all succeeded.
+- The 33-test suite includes the new external settings refresh lifecycle regression coverage. This is automated evidence only; no new simulator, physical Remote, or live Symphony VP validation is claimed.
