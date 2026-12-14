@@ -911,7 +911,7 @@ The implementation is on feature-validation and the test branch carries the byte
 - The API response is validated and used for immediate reconciliation. Existing SSE updates track the timer and automatic expiry; countdown ticks do not trigger a native Remote update unless the active/inactive state changes.
 - Focused tests cover start/stop, automatic expiry through SSE, stale/unknown state, API failure, and Button command routing.
 
-CI result is pending on the exact mirrored source/test commit. Live-server and physical Remote validation remain separate and outstanding. No ARM64 workflow was dispatched.
+Tests workflow #323 (run ID `49415001255`) passed compilation and all 80 tests on exact test/docs commit `52086d015e32652a979be1fd66939de95cf38165`. Live-server and physical Remote validation remain separate and outstanding. No ARM64 workflow was dispatched.
 
 ## Item 2 — disconnect race
 
@@ -940,13 +940,14 @@ This is now the next implementation focus. Use the previously reviewed lifecycle
 ## Item 2 — disconnect race
 
 - Runtime commit: `16a8fb4c362ee973ee3e270efb59263f34dcaac7`.
+- Test/docs mirror commit: `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
 - Runtime change: `disconnect()` acquires the existing `_connect_lock` before any worker teardown and holds it through framework poll cancellation, state clearing, and API-client close.
-- A deterministic delayed-discovery barrier test has been added to `tests/test_device.py`; it verifies disconnect waits for connect, cleans up the settings worker created by the delayed connection, and leaves no live status or poll task.
-- The updated runtime mirror and test are being committed to `tests-and-docs`; exact-source/test CI is pending.
+- A deterministic delayed-discovery barrier test in `tests/test_device.py` verifies disconnect waits for connect, cleans up the settings worker created by the delayed connection, and leaves no live status or poll task.
+- Tests workflow #324 (run ID `49415289100`) passed compilation and all **81 tests** on exact source/test commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
 
 ## Next steps
 
-After the item 2 Tests workflow result is confirmed, review the complete corrective tracker and prepare the next v0.1.1 release steps. Item 1's physical Display Peak boundary/write check remains outstanding. Item 4's live-server and physical Remote checks remain outstanding. Do not conflate those with unit/CI success.
+Both implementation items and their automated validation are now complete. Review the complete corrective tracker and prepare the next v0.1.1 release steps. Item 1's physical Display Peak boundary/write check remains outstanding. Item 4's live-server and physical Remote checks remain outstanding. Item 2's live-device lifecycle behavior should also be confirmed during the next deployment. Do not conflate these checks with unit/CI success.
 
 ## Branch/release guardrails
 
@@ -954,3 +955,13 @@ After the item 2 Tests workflow result is confirmed, review the complete correct
 - Keep runtime files byte-identical between `feature-validation` and `tests-and-docs`.
 - The published `v0.1.0` tag and Release remain untouched.
 - No merge, tag, publication, force-push, or manual ARM64 workflow dispatch is authorized.
+
+
+## Final branch checkpoint after items 4 and 2 — 14 December 2026
+
+- `feature-validation`: `16a8fb4c362ee973ee3e270efb59263f34dcaac7` — runtime implementation for Compare toggle and disconnect serialization; public README Compare wording updated.
+- `tests-and-docs`: `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294` — tests, development documentation, and byte-identical runtime mirror.
+- `main`: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd` — unchanged.
+- All 18 runtime paths are byte-identical between `feature-validation` and `tests-and-docs`. The main branch's runtime remains at the pre-corrective baseline.
+- Tests #323 passed 80 tests for item 4; Tests #324 passed 81 tests for items 4 and 2 together.
+- No ARM64 workflow dispatch, merge, tag, Release publication, or external Symphony VP repository change occurred.

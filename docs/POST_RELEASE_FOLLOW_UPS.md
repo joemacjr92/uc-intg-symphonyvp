@@ -32,7 +32,7 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 ## 2. Serialize disconnect with the initial connection attempt
 
 **Priority:** High — connection lifecycle correctness  
-**Status:** Runtime implementation and deterministic regression test committed; automatic CI pending. The existing connect/retry/cancellation coverage is retained.
+**Status:** Runtime implementation, deterministic regression test, and CI complete (Tests #324, 81 tests). Live-device validation remains a separate check.
 
 ### Finding
 
@@ -48,7 +48,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 - [x] Serialize the entire `disconnect()` teardown under the existing `_connect_lock`, so a delayed connection cannot create workers after teardown.
 - [x] Add a deterministic event/barrier regression test that holds initial discovery open, requests disconnect, releases discovery, and verifies no late live state or orphaned settings/poll worker.
 - [x] Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation/retry, and reconnect after a completed disconnect.
-- [ ] Confirm the Tests workflow passes on the exact updated source/test commit.
+- [x] Confirm Tests workflow #324 passed compilation and all 81 tests on exact source/test commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`.
 
 **Acceptance criteria:** A disconnect requested during a slow initial connection cannot be undone by that stale connection attempt; normal reconnect remains possible and all lifecycle tests pass.
 
@@ -102,7 +102,7 @@ The current Compare control is presented as a button, but the intended Remote in
 - [x] Use the API command response for immediate state reconciliation, then the existing SSE stream for countdown and automatic expiry.
 - [x] Add regression tests for start, early stop, automatic expiry through SSE, unknown/stale state, API failure, and button command routing.
 - [x] Update the README, decision notes, handoff, and testing documentation.
-- [ ] Confirm the Tests workflow passes on the exact updated source/test commit.
+- [x] Tests workflow #323 passed compilation and all 80 tests on exact source/test commit `52086d015e32652a979be1fd66939de95cf38165`.
 - [ ] Validate the behavior against a live Symphony VP server and physical Remote.
 
 **Acceptance criteria:** The Remote presents Compare as a usable start/stop toggle, accurately reflects the temporary bypass lifecycle, and does not remain active after the device has ended Compare.

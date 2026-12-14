@@ -604,7 +604,7 @@ The Compare action retains its existing fixed-label Button entity and entity ID 
 - The command response is validated and reconciled immediately. The existing SSE stream then tracks countdown and expiry. Routine countdown changes do not force native Remote updates; active/inactive transitions do.
 - Regression coverage added for start, early stop, automatic expiry through SSE, unknown/stale telemetry, API failure, and Button command routing.
 
-**Validation status:** implementation and tests are committed; the Tests workflow result for the exact source/test commit is pending. Live Symphony VP validation and physical Remote validation are not yet performed and must be recorded separately. No ARM64 workflow was dispatched, and no tag, Release, or main update was made.
+**Validation status:** Tests workflow #323 (run ID `49415001255`) passed compilation and all 80 tests on exact commit `52086d015e32652a979be1fd66939de95cf38165`. Live Symphony VP validation and physical Remote validation are not yet performed and must be recorded separately. No ARM64 workflow was dispatched, and no tag, Release, or main update was made.
 
 
 ## Corrective follow-up — disconnect during initial connection (14 December 2026)
@@ -613,4 +613,4 @@ The existing per-device `_connect_lock` now serializes the full `disconnect()` t
 
 A deterministic event/barrier regression test blocks initial discovery, requests disconnect, releases discovery, and verifies that disconnect completes with `is_connected == False`, no live status, no settings worker, and no poll task. It also verifies that the settings worker created by the delayed connection is fully stopped and that no late state reappears.
 
-Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. The exact-source/test Tests workflow result is pending; no ARM64 workflow was dispatched.
+Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. Tests workflow #324 (run ID `49415289100`) passed compilation and all 81 tests on exact commit `ce13f4bb96ffeaa7d895a6b4cf0af0c275ae1294`. No ARM64 workflow was dispatched.
