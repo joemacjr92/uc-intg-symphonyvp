@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 from aiohttp.test_utils import TestClient, TestServer
 
 from intg_symphonyvp.config import SymphonyVPConfig
-from intg_symphonyvp.web_control import WebControlServer, webview_base_url
+from intg_symphonyvp.web_control import STATIC_DIR, WebControlServer, webview_base_url
 from intg_symphonyvp.webview import create_webview
 
 
@@ -31,6 +31,18 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("SymphonyVP", await response.text())
         self.assertEqual((await self.client.get("/living_room/app.js")).status, 200)
         self.assertEqual((await self.client.get("/missing/")).status, 404)
+
+    def test_dashboard_clears_cached_curve_and_svg_when_processing_stops(self):
+        script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+
+        self.assertIn("function clearCurve(", script)
+        self.assertIn("lastCurve=null;", script)
+        self.assertIn("$('toneCurve').setAttribute('d','');", script)
+        self.assertIn("$('curveFill').setAttribute('d','');", script)
+        self.assertIn("$('curveEnd').style.display='none';", script)
+        self.assertIn("if(engine===false||!hasInput)clearCurve();", script)
+        # An explicit no-input signal must override any stale frame metrics.
+        self.assertIn("input!==false&&telemetryPresent", script)
 
     async def test_sse_stream_starts_with_current_device_status(self):
         response = await self.client.get("/living_room/api/live")
