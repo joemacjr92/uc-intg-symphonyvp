@@ -546,7 +546,7 @@ The user approved the P4 plan after the setup flow, API client, probe, configura
 - `feature-validation` contains the P4 runtime implementation; current runtime commit before this handoff update: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6`.
 - Four changed runtime files are byte-identical across `feature-validation` and `tests-and-docs`: `intg_symphonyvp/config.py`, `setup_flow.py`, `api_client.py`, and `probe.py`.
 - Tests were added on `tests-and-docs` in `tests/test_setup_flow.py`, `tests/test_api_client.py`, and `tests/test_probe.py`.
-- The `tests-and-docs` source/test head before the final documentation updates was `99b64aa531327d5aae04de97840e921cf6708935`; documentation commits followed. The available workflow-run lookup returned no Tests run for the P4 commits, so no CI pass is claimed.
+- The P4 source/test commit was `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`; Tests #251 passed compilation and all 75 unit tests on that exact commit. Later commits update documentation only.
 
 ## Validation scope
 
@@ -575,6 +575,14 @@ Check the latest Tests workflow on the final `tests-and-docs` commit, review its
 - `tests-and-docs`: the P4 source/test checkpoint was `99b64aa531327d5aae04de97840e921cf6708935`; subsequent commits update README and development documentation. Recheck the live head before continuing.
 - All four changed runtime files were checked and have identical blob SHAs on the two development branches.
 - Seven focused test methods were added across setup-flow, API-client, and probe tests. Existing API port validation remains in place.
+- Tests #251 (run ID `49353439201`) passed compilation and all 75 tests on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`.
 - The available GitHub Actions lookup returned no Tests workflow run/status for the P4 commits. Compilation and full-suite CI are therefore **not yet confirmed**; do not describe P4 as CI-passing until a run is observed.
 - ARM64 Test Bundle was not dispatched. No simulator, physical Remote, or live Symphony VP validation was performed.
 - No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification occurred.
+
+
+## P4 CI closure — Tests #251
+
+Tests #251 (run ID `49353439201`) completed successfully on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. Dependency installation, `python -m compileall -q intg_symphonyvp tests`, and all 75 unit tests passed. The workflow had one `unit-tests` job and it completed successfully.
+
+No ARM64 Test Bundle was dispatched. P4 has automated implementation/test/CI closure; it does not claim simulator, physical Remote, or live Symphony VP validation.
