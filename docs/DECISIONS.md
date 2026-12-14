@@ -313,3 +313,17 @@ This was the next task at the time of this historical note. Dashboard port confi
 - No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change has occurred.
 
 The next task is to inspect current multi-device registration/routing and add focused two-device tests before changing runtime code. Preserve runtime-only-on-`feature-validation`, tests/docs-only-on-`tests-and-docs`, and byte-identical runtime mirroring. Do not repeat previously deferred/skipped P1/P2 physical tests.
+
+
+## Multi-device dashboard routing and SSE isolation — 14 December 2026
+
+- Dashboard HTTP routes and SSE subscribers remain keyed by configured device identifier. Initial status and connection state must come from the exact device resolved for the requested route.
+- Publishing is device-scoped: a device update must never be delivered to another device's subscribers.
+- Removing a configured device closes only that device's active SSE subscribers and removes only its route registration. Other configured devices remain operational.
+- Ordinary disconnect/reconnect is a connection lifecycle transition, not a configuration removal; it must preserve dashboard registration and the existing subscriber.
+- The SSE handler must revalidate the registry after awaiting `StreamResponse.prepare()`. Device removal can occur during that await; if the registry no longer maps the identifier to the same device instance, close the response and do not register a queue.
+- Regression coverage includes two-device route/asset and initial-state checks, bidirectional telemetry isolation, per-device removal, disconnect/reconnect subscriber reuse, and the delayed-prepare removal race.
+- The race was reproduced by CI before the runtime guard was added. The narrow guard is implemented in `intg_symphonyvp/web_control/__init__.py` on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`.
+- Runtime source commit: `bd820d241380c494f3d6d33ebf21c2a8c959a621`; mirrored runtime blob: `9a2776e5153d5fda875ce62df34a12cd2c73feec`.
+- Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
+- No ARM64 package, simulator, physical Remote, or live Symphony VP validation was performed. The ARM64 workflow remains manual-only.
