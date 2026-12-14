@@ -543,10 +543,10 @@ The user approved the P4 plan after the setup flow, API client, probe, configura
 ## Branches and runtime mirroring
 
 - `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
-- `feature-validation` contains the P4 runtime implementation; current runtime commit before this handoff update: `889f626bc432f66f7f9bf245ed6823560a85648a`.
+- `feature-validation` contains the P4 runtime implementation; current runtime commit before this handoff update: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6`.
 - Four changed runtime files are byte-identical across `feature-validation` and `tests-and-docs`: `intg_symphonyvp/config.py`, `setup_flow.py`, `api_client.py`, and `probe.py`.
 - Tests were added on `tests-and-docs` in `tests/test_setup_flow.py`, `tests/test_api_client.py`, and `tests/test_probe.py`.
-- The exact current `tests-and-docs` head and Tests workflow result must be rechecked before the next task; this handoff is updated while the workflow result is pending.
+- The `tests-and-docs` source/test head before the final documentation updates was `99b64aa531327d5aae04de97840e921cf6708935`; documentation commits followed. The available workflow-run lookup returned no Tests run for the P4 commits, so no CI pass is claimed.
 
 ## Validation scope
 
@@ -566,3 +566,15 @@ Check the latest Tests workflow on the final `tests-and-docs` commit, review its
 - ARM64 Test Bundle remains manual-only; do not dispatch it without a specific reason and explicit approval.
 - Do not repeat deferred/skipped physical Remote tests.
 - Keep implementation, automated CI, simulator, physical Remote, ARM64 package, and live-device evidence distinct.
+
+
+## Final P4 checkpoint — 14 December 2026
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
+- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` — P4 runtime implementation complete.
+- `tests-and-docs`: the P4 source/test checkpoint was `99b64aa531327d5aae04de97840e921cf6708935`; subsequent commits update README and development documentation. Recheck the live head before continuing.
+- All four changed runtime files were checked and have identical blob SHAs on the two development branches.
+- Seven focused test methods were added across setup-flow, API-client, and probe tests. Existing API port validation remains in place.
+- The available GitHub Actions lookup returned no Tests workflow run/status for the P4 commits. Compilation and full-suite CI are therefore **not yet confirmed**; do not describe P4 as CI-passing until a run is observed.
+- ARM64 Test Bundle was not dispatched. No simulator, physical Remote, or live Symphony VP validation was performed.
+- No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification occurred.
