@@ -57,6 +57,110 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         response.close()
 
 
+    async def test_two_devices_have_independent_routes_and_initial_sse_status(self):
+        theater = Mock()
+        theater.identifier = "theater"
+        theater.status = {"engine": {"frame_peak_nits": 456}}
+        theater.is_connected = False
+        self.server.register_device(theater)
+
+        self.assertEqual((await self.client.get("/living_room/")).status, 200)
+        self.assertEqual((await self.client.get("/theater/")).status, 200)
+        self.assertEqual((await self.client.get("/theater/styles.css")).status, 200)
+        self.assertEqual((await self.client.get("/theater/app.js")).status, 200)
+
+        living_response, theater_response = await asyncio.gather(
+            self.client.get("/living_room/api/live"),
+            self.client.get("/theater/api/live"),
+        )
+        try:
+            living_lines = [
+                await asyncio.wait_for(living_response.content.readline(), 1)
+                for _ in range(4)
+            ]
+            theater_lines = [
+                await asyncio.wait_for(theater_response.content.readline(), 1)
+                for _ in range(4)
+            ]
+            self.assertIn(b'"state": "connected"', b"".join(living_lines))
+            self.assertIn(b'"frame_peak_nits":123', b"".join(living_lines))
+            self.assertIn(b'"state": "disconnected"', b"".join(theater_lines))
+            self.assertIn(b'"frame_peak_nits":456', b"".join(theater_lines))
+        finally:
+            living_response.close()
+            theater_response.close()
+
+    async def test_telemetry_updates_are_isolated_between_two_device_subscribers(self):
+        theater = Mock()
+        theater.identifier = "theater"
+        theater.status = {"engine": {"frame_peak_nits": 456}}
+        theater.is_connected = True
+        self.server.register_device(theater)
+
+        living_response, theater_response = await asyncio.gather(
+            self.client.get("/living_room/api/live"),
+            self.client.get("/theater/api/live"),
+        )
+        try:
+            for response in (living_response, theater_response):
+                for _ in range(4):
+                    await asyncio.wait_for(response.content.readline(), 1)
+
+            self.device.status = {"engine": {"frame_peak_nits": 234}}
+            self.server.publish(self.device)
+            living_update = b"".join([
+                await asyncio.wait_for(living_response.content.readline(), 1)
+                for _ in range(4)
+            ])
+            self.assertIn(b'"frame_peak_nits":234', living_update)
+
+            theater.status = {"engine": {"frame_peak_nits": 789}}
+            self.server.publish(theater)
+            theater_update = b"".join([
+                await asyncio.wait_for(theater_response.content.readline(), 1)
+                for _ in range(4)
+            ])
+            self.assertIn(b'"frame_peak_nits":789', theater_update)
+        finally:
+            living_response.close()
+            theater_response.close()
+
+    async def test_removing_one_device_preserves_other_device_routes_and_sse(self):
+        theater = Mock()
+        theater.identifier = "theater"
+        theater.status = {"engine": {"frame_peak_nits": 456}}
+        theater.is_connected = True
+        self.server.register_device(theater)
+
+        living_response, theater_response = await asyncio.gather(
+            self.client.get("/living_room/api/live"),
+            self.client.get("/theater/api/live"),
+        )
+        try:
+            for response in (living_response, theater_response):
+                for _ in range(4):
+                    await asyncio.wait_for(response.content.readline(), 1)
+
+            self.server.unregister_device(self.device)
+            self.assertEqual(await asyncio.wait_for(living_response.content.read(), 1), b"")
+            self.assertNotIn("living_room", self.server._devices)
+            self.assertNotIn("living_room", self.server._queues)
+            self.assertEqual((await self.client.get("/living_room/")).status, 404)
+
+            self.assertIs(self.server._devices["theater"], theater)
+            self.assertEqual((await self.client.get("/theater/")).status, 200)
+            theater.status = {"engine": {"frame_peak_nits": 987}}
+            self.server.publish(theater)
+            theater_update = b"".join([
+                await asyncio.wait_for(theater_response.content.readline(), 1)
+                for _ in range(4)
+            ])
+            self.assertIn(b'"frame_peak_nits":987', theater_update)
+            self.assertIn("theater", self.server._queues)
+        finally:
+            living_response.close()
+            theater_response.close()
+
     async def test_sse_emits_heartbeat_without_status_changes(self):
         response = await self.client.get("/living_room/api/live")
         # Consume the initial bridge and status events.
