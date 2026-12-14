@@ -1,6 +1,7 @@
 """Symphony VP device lifecycle, settings cache and shared live status stream."""
 import asyncio
 import logging
+import math
 import time
 from typing import Any
 
@@ -21,6 +22,8 @@ class SymphonyVPDevice(PollingDevice):
     def __init__(self, device_config: SymphonyVPConfig, **kwargs: Any) -> None:
         super().__init__(device_config, poll_interval=1, **kwargs)
         self._client = SymphonyApiClient(device_config.host, device_config.port)
+        # Serialize all profile writes, including read/modify/write adjustments.
+        self._write_lock = asyncio.Lock()
         self._status: dict[str, Any] | None = None
         cached_schema = getattr(device_config, "schema_cache", {})
         self._schema: dict[str, Any] = dict(cached_schema) if isinstance(cached_schema, dict) else {}
@@ -148,6 +151,11 @@ class SymphonyVPDevice(PollingDevice):
             return False
 
     async def set_profile_value(self, key: str, value: Any) -> bool:
+        """Serialize an absolute profile write against all other profile writes."""
+        async with self._write_lock:
+            return await self._set_profile_value_unlocked(key, value)
+
+    async def _set_profile_value_unlocked(self, key: str, value: Any) -> bool:
         profile = self.active_profile
         if not self.is_connected or profile is None:
             return False
@@ -164,6 +172,33 @@ class SymphonyVPDevice(PollingDevice):
         except Exception:
             _LOG.exception("[%s] Unable to update profile setting %s", self.name, key)
             return False
+
+    async def adjust_profile_value(self, key: str, delta: float) -> bool:
+        """Atomically read, adjust, validate, and write a numeric profile setting."""
+        async with self._write_lock:
+            profile = self.active_profile
+            if not self.is_connected or profile is None:
+                return False
+            entry = next((e for e in self._schema.get("profile", [])
+                          if isinstance(e, dict) and e.get("key") == key), None)
+            if (not isinstance(entry, dict) or entry.get("type") != "number"
+                    or not all(isinstance(entry.get(k), (int, float)) and
+                               not isinstance(entry.get(k), bool) for k in ("min", "max"))):
+                return False
+            current = profile.get(key)
+            if isinstance(current, bool) or not isinstance(current, (int, float)):
+                return False
+            step = entry.get("step", 1)
+            if (isinstance(step, bool) or not isinstance(step, (int, float)) or step <= 0
+                    or isinstance(delta, bool) or not isinstance(delta, (int, float))
+                    or not math.isfinite(delta) or delta == 0):
+                return False
+            value = current + delta
+            minimum, maximum = entry["min"], entry["max"]
+            if not math.isfinite(value) or not minimum <= value <= maximum:
+                return False
+            value = round(round((value - minimum) / step) * step + minimum, 6)
+            return await self._set_profile_value_unlocked(key, value)
 
     async def set_processor_value(self, key: str, value: Any) -> bool:
         """Update one documented processor setting through PATCH /api/processor."""
