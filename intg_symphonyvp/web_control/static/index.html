@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SymphonyVP · Live</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="dashboard">
+  <header class="topbar">
+    <div><div class="eyebrow">VIDEO PROCESSING</div><h1>SymphonyVP</h1><div class="subline">Live processing telemetry <span id="version"></span></div></div>
+    <div class="connection"><span id="dot" class="dot"></span><span id="connectionText">CONNECTING</span><small id="inputState">WAITING FOR SOURCE</small></div>
+  </header>
+  <section class="metrics" aria-label="Live metrics">
+    <article class="metric"><div class="metric-label">FRAME PEAK</div><div class="metric-value" id="framePeak">—</div><div class="metric-unit">nits</div></article>
+    <article class="metric"><div class="metric-label">SMOOTHED PEAK</div><div class="metric-value" id="smoothedPeak">—</div><div class="metric-unit">nits</div></article>
+    <article class="metric"><div class="metric-label">BRIGHTNESS</div><div class="metric-value" id="brightness">—</div><div class="metric-unit">frame average · nits</div></article>
+  </section>
+  <section class="curve-panel" id="curvePanel">
+    <div class="panel-heading">
+      <div><div class="eyebrow">LIVE RENDERING</div><h2>Tone Curve</h2></div>
+      <div class="curve-controls" role="group" aria-label="Tone curve style">
+        <button class="curve-tab active" id="symphonyTab" type="button">Compression Curve</button>
+        <button class="curve-tab" id="tesseractTab" type="button">Source vs. Screen</button>
+      </div>
+    </div>
+    <div class="chart-wrap"><svg id="curveChart" viewBox="0 0 900 300" role="img" aria-label="Live tone mapping curve">
+      <g id="gridLines" class="grid-lines"></g><g id="axisLabels" class="axis-labels"></g>
+      <defs><linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b060" stop-opacity=".18"/><stop offset="1" stop-color="#f0b060" stop-opacity="0"/></linearGradient></defs>
+      <path id="curveFill" fill="url(#fillGrad)" d=""/>
+      <path id="referenceCurve" class="reference" d=""/>
+      <path id="toneCurve" class="tone" d=""/>
+      <circle id="curveEnd" class="curve-end" r="5" cx="0" cy="0"/>
+      <g id="markers"></g>
+    </svg></div>
+    <div class="chart-footer"><span id="xAxisTitle">INPUT · PQ / NITS</span><span id="yAxisTitle">OUTPUT · SHARE OF DISPLAY WHITE</span><span id="curveState"></span><span id="curveSource">—</span></div>
+    <div class="legend"><span class="l-curve">curve</span><span class="l-ref">as mastered</span><span class="l-bright">brightest</span><span class="l-map">mapped for</span></div>
+    <div class="curve-context" id="curveContext">Input peak — nits · Output target — nits</div>
+  </section>
+  <footer><span id="frameInfo">Frame — · — FPS</span><span id="updated">Waiting for SymphonyVP…</span></footer>
+</main>
+<script src="app.js"></script>
+</body></html>
