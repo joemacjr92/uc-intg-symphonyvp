@@ -110,43 +110,44 @@ These are release blockers. Implement each with focused regression tests before 
 
 ### Release path and branch policy
 
-- [ ] Decide and document the release branch policy change before implementation: bring automated tests and CI onto `main`, while retaining the intended separation for development documentation if desired.
-- [ ] Add a tag-triggered release workflow that builds the ARM64 archive for a version tag, generates a SHA-256 checksum, and attaches both archive and checksum to the GitHub Release.
-- [ ] Ensure normal CI runs against `main`, and the tagged release build tests/builds the exact tagged source.
-- [ ] Verify archive layout, executable permissions, `driver.json`, and all packaged dashboard HTML/JS/CSS assets.
-- [ ] Test clean install, startup, restart, upgrade, and removal/reinstall on the Remote.
+- [x] Move automated Tests CI onto `main`; retain development documentation and the manual ARM64 Test Bundle on `tests-and-docs`.
+- [x] Add the tag-triggered ARM64 release workflow on `main`. It builds and validates the exact tag, uploads the archive/checksum as workflow artifacts, and attaches them when the matching GitHub Release is published. It does not create tags or Releases.
+- [x] Ensure normal Tests CI runs on `main`; the exact release-candidate head passed Tests workflow #287.
+- [x] Validate the ARM64 archive layout, executable permissions, `driver.json`, and packaged dashboard assets in the successful manual release-package build. A tag-triggered build remains a separate, not-yet-run release gate.
+- [x] Complete physical Remote package install/upgrade and package lifecycle validation. The user reported the package lifecycle test passed; do not infer additional individual test cases beyond that confirmation.
 
 ### Repository and documentation cleanup
 
-- [ ] Add an appropriate `LICENSE` file after confirming the intended license.
-- [x] Audit and remove the obsolete root `web-control/` prototype, including `index.html.old`; confirmed it is not used by packaging or runtime.
-- [x] Remove obsolete `docs/WEB_CONTROL_PROMPT.md`; confirmed no active workflow depends on it.
-- [ ] Rewrite the README as user-facing release documentation: remove transient commit hashes and planning notes, and add archive installation/update instructions and a concise feature/configuration overview.
-- [ ] Pin `aiohttp` to an exact tested version in the release dependency specification; verify the lock/pin is consistent across build and runtime installation.
-- [ ] Confirm `driver.json`, `pyproject.toml`, README, and release metadata agree on version `0.1.0`.
+- [x] Add the MPL-2.0 `LICENSE` file and align package metadata and README.
+- [x] Audit and remove the obsolete root `web-control/` prototype, including `index.html.old`; confirm it is not used by packaging or runtime.
+- [x] Remove obsolete `docs/WEB_CONTROL_PROMPT.md`.
+- [x] Rewrite the README as user-facing release documentation with installation/update instructions and a concise feature/configuration overview.
+- [x] Pin `aiohttp` to the exact tested version `3.14.5`; `requirements.txt` and `pyproject.toml` also pin `ucapi==0.8.0` and `ucapi-framework==1.10.0`.
+- [x] Confirm `driver.json` and `pyproject.toml` agree on version `0.1.0`; the public README describes the 0.1.0 candidate. The tag/release has not yet been created.
 
 ## Final physical Remote validation
 
-After the above fixes are on the release candidate:
+The following physical checks have explicit outcomes. Do not convert unperformed checks into passes or repeat checks the user deliberately deferred.
 
-- [x] Start the integration while Symphony VP is unreachable; verify cached-schema entities register on the physical Remote and recover automatically when the processor comes online. Initial `UNKNOWN` is the expected UC state until a status is received.
-- [x] Block the network path after an established connection; verify Remote entities become `UNAVAILABLE`, the dashboard remains reachable with its last received telemetry, and entities/dashboard recover automatically after network access is restored (about five seconds in this test). No integration restart or Remote reload was needed.
-- [ ] Put the processor into standby and wake it; verify connection recovery without requiring another subscribe event.
-- [x] Change the active profile through the Symphony VP web UI; the Remote reflected the change in approximately 2–3 seconds. (Physical P2.1 PASS.)
-- [ ] DEFERRED TO PRODUCTION — physical rapid repeated brightness increments. Automated regression coverage exists; no physical pass claimed.
-- [ ] DEFERRED TO PRODUCTION — physical idle dashboard heartbeat verification; automated regression coverage exists.
-- [ ] DEFERRED TO PRODUCTION — physical event-aware/coalescing behavior verification; automated regression coverage exists.
-- [ ] Verify invalid optional Web View configuration does not affect native entities on the physical Remote (automated factory-level regression coverage is complete).
+- [x] Start the integration while Symphony VP is unreachable; cached-schema entities register and recover automatically when the processor comes online. Initial `UNKNOWN` is expected until status is received.
+- [x] Block the network path after an established connection; entities become `UNAVAILABLE` and recover automatically after access is restored, without integration restart or Remote reload.
+- [ ] NOT VERIFIED — put the processor into standby and wake it; verify recovery without another subscribe event.
+- [x] Change the active profile through the Symphony VP web UI; the Remote reflected the change in approximately 2–3 seconds (physical P2.1).
+- [ ] DEFERRED TO PRODUCTION — physical rapid repeated brightness increments. Automated regression coverage exists; no physical pass is claimed.
+- [ ] DEFERRED TO PRODUCTION — physical idle dashboard heartbeat verification. Automated regression coverage exists.
+- [ ] DEFERRED TO PRODUCTION — physical event-aware/coalescing behavior verification. Automated regression coverage exists.
+- [ ] NOT VERIFIED — invalid optional Web View configuration on the physical Remote. Automated factory-level regression coverage exists.
 
 ## Release gate
 
-- [ ] All Priority 1 and Priority 2 regression tests pass on the exact candidate.
-- [ ] Full automated suite and compilation pass on the exact release candidate.
-- [ ] CI runs on `main`; the tag-triggered ARM64 release workflow succeeds.
-- [ ] Archive and SHA-256 checksum are attached to the GitHub Release and independently verified.
-- [ ] Physical Remote validation above passes.
-- [ ] Release notes accurately describe implemented functionality and known limitations.
-- [ ] Tag `v0.1.0` and publish only after the checks above are complete.
+- [x] Full automated suite and compilation pass on the exact release candidate: Tests #287, run ID `49362188491`, passed all 75 tests on `main` commit `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- [x] Tests CI is active on `main`; the tag-triggered ARM64 workflow is implemented and configured to test/build the exact tag.
+- [x] Manual ARM64 package build and archive validation passed. Artifact `release-package-0.1.0` (ID `16798381147`) has SHA-256 `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
+- [ ] NOT RUN — tag-triggered ARM64 build. The manual build is not a substitute for this release event.
+- [ ] NOT ATTACHED — archive and checksum are not yet attached to a GitHub Release. The manual workflow artifact is not a published release asset.
+- [ ] ACCEPTANCE REQUIRED — simulator validation was not performed; standby/wake and invalid optional Web View physical checks remain unverified. The explicitly deferred physical P1/P2 checks remain deferred to production. The user must decide whether this validation scope is acceptable for 0.1.0.
+- [x] Release notes drafted in `docs/RELEASE_NOTES.md`, including implemented functionality and known limitations.
+- [ ] PENDING SEPARATE EXPLICIT APPROVAL — create tag `v0.1.0` and publish the matching GitHub Release. Do not create either as part of documentation work.
 
 ## Commands
 
@@ -525,22 +526,29 @@ The approved branch-policy exception is limited to keeping the release workflow 
 
 ## Release validation closure and remaining work — 14 December 2026
 
-The following release checks were subsequently completed and supersede earlier unchecked P5 entries above:
+The release candidate is prepared, and the documentation/schema-cache review is closed. The following evidence applies to the exact `main` release candidate, not to the documentation branch head:
 
-- [x] Release README and user-facing documentation updated.
+- [x] Public README and user-facing installation/configuration documentation updated.
 - [x] MPL-2.0 license added; `LICENSE`, `pyproject.toml`, and README are aligned.
-- [x] Exact-head CI on `main`: Tests #287 (run ID `49362188491`) passed all 75 tests on `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
-- [x] ARM64 release-package workflow was manually dispatched against `main` (workflow run ID `49366193894`) and completed successfully. This was a manual validation build, not a tag-triggered release.
-- [x] ARM64 package build, archive layout/permissions/assets validation, checksum generation, and artifact upload passed. Artifact `release-package-0.1.0` (ID `16798381147`) was uploaded; SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
-- [x] Physical Remote package upgrade/install validation completed successfully.
-- [x] User confirmed native sensors, selects, and Web Control behaved as expected after deployment.
-- [x] User confirmed the package lifecycle test passed.
+- [x] Dependency pins are exact and consistent: `ucapi==0.8.0`, `ucapi-framework==1.10.0`, and `aiohttp==3.14.5`.
+- [x] Exact-head Tests CI: workflow #287 (run ID `49362188491`) passed all 75 tests on `main` commit `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- [x] Manual ARM64 release-package workflow run `49366193894` succeeded against that exact `main` commit, including dependency install, compilation, all 75 tests, ARM64 PyInstaller build, Remote bundle validation, archive layout/permissions/assets checks, SHA-256 generation, and artifact upload.
+- [x] Uploaded workflow artifact: `release-package-0.1.0`, ID `16798381147`, approximately 16.5 MB. SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`. This is a temporary workflow artifact, not a GitHub Release asset.
+- [x] Physical Remote install/upgrade validation passed. The user confirmed sensors, selects, and Web Control behaved as expected, and explicitly reported the package lifecycle test passed.
+- [x] Backup schema-cache review completed. Decision: retain the full per-device cache in configuration/backup. The backup was 46,655 bytes; no runtime or backup-format change was made. See `docs/DECISIONS.md`.
+- [x] Release notes drafted in `docs/RELEASE_NOTES.md`.
 
-Still outstanding:
+Explicitly not claimed as passed:
 
-- [ ] Review why the Remote configuration backup contains the full per-device `schema_cache`. Inspect save/restore behavior, offline entity registration dependency, cache refresh/version compatibility, backup-size implications, and tests. Do not remove or relocate it before agreeing on a design.
-- [ ] Final release-readiness review and release notes.
-- [ ] Obtain separate explicit approval before creating tag `v0.1.0` or publishing a GitHub Release. No tag or GitHub Release has been created by the manual build.
+- No Unfolded Circle simulator validation.
+- No physical standby/wake recovery verification.
+- No physical invalid optional Web View configuration test.
+- Physical rapid brightness increments, dashboard heartbeat, and event-aware/coalescing checks remain deferred to production by user decision.
 
-Keep the manual ARM64 build evidence distinct from a tag-triggered build and from assets attached to a published GitHub Release. Do not describe the manual workflow run as a published release.
+Remaining release actions:
 
+- A tag-triggered ARM64 build has not been run. The successful manual build is separate evidence and does not replace it.
+- No version tag exists and no GitHub Release exists. The release workflow attaches files only after the matching Release is published; it does not create tags/releases.
+- The user must explicitly accept the stated validation scope and separately authorize creation of `v0.1.0` and publication of the GitHub Release.
+
+Do not dispatch another manual ARM64 build without a specific reason and explicit approval. Do not create a tag or publish a Release as part of this documentation update.
