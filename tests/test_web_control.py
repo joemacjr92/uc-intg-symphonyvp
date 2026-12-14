@@ -40,6 +40,21 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(b"frame_peak_nits" in line for line in lines))
         response.close()
 
+
+    async def test_sse_emits_heartbeat_without_status_changes(self):
+        response = await self.client.get("/living_room/api/live")
+        # Consume the initial bridge and status events.
+        for _ in range(5):
+            await asyncio.wait_for(response.content.readline(), 1)
+        heartbeat_seen = False
+        for _ in range(4):
+            line = await asyncio.wait_for(response.content.readline(), 2.5)
+            if line.strip() == b"event: heartbeat":
+                heartbeat_seen = True
+                break
+        self.assertTrue(heartbeat_seen)
+        response.close()
+
     def test_explicit_url_override(self):
         old = os.environ.get("UC_SYMPHONY_WEBVIEW_URL")
         os.environ["UC_SYMPHONY_WEBVIEW_URL"] = "https://example.test:8443/dash"

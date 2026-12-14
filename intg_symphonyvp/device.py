@@ -15,6 +15,7 @@ _LOG = logging.getLogger(__name__)
 _INITIAL_RETRY_DELAY = 1.0
 _MAX_RETRY_DELAY = 30.0
 _SETTINGS_REFRESH_INTERVAL = 5.0
+_NATIVE_UPDATE_INTERVAL = 1.0
 
 
 class SymphonyVPDevice(PollingDevice):
@@ -36,6 +37,8 @@ class SymphonyVPDevice(PollingDevice):
         self._live = False
         self._retry_delay = _INITIAL_RETRY_DELAY
         self._next_retry_at = 0.0
+        self._last_native_update_at = 0.0
+        self._native_update_handle: asyncio.TimerHandle | None = None
         self.events.on(DeviceEvents.CONNECTED, self._on_connected)
         web_control_server.register_device(self)
 
@@ -81,9 +84,51 @@ class SymphonyVPDevice(PollingDevice):
         active_id = self._settings.get("active_profile")
         return next((p for p in self.profiles if p.get("id") == active_id), None)
 
-    def push_update(self) -> None:
-        """Publish native entity changes and fan out the cached status to Web Control."""
+    def _cancel_pending_native_update(self) -> None:
+        handle = self._native_update_handle
+        self._native_update_handle = None
+        if handle is not None:
+            handle.cancel()
+
+    def _publish_native_update(self) -> None:
+        """Publish the latest cached state to native entities."""
+        self._last_native_update_at = time.monotonic()
         super().push_update()
+
+    def _publish_coalesced_native_update(self) -> None:
+        """Publish one latest-state refresh after the native update interval."""
+        self._native_update_handle = None
+        self._publish_native_update()
+
+    def _publish_telemetry_update(self, previous_status: dict[str, Any]) -> None:
+        """Keep dashboard telemetry full-rate while coalescing routine native updates."""
+        web_control_server.publish(self)
+        important_change = any(
+            previous_status.get(section) != (self._status or {}).get(section)
+            for section in ("input", "output", "processing", "engine_running")
+        )
+        if important_change:
+            # Signal/processing transitions are events, not noisy measurements:
+            # publish each transition immediately, even inside the normal interval.
+            self._cancel_pending_native_update()
+            self._publish_native_update()
+            return
+
+        now = time.monotonic()
+        elapsed = now - self._last_native_update_at
+        if self._last_native_update_at == 0.0 or elapsed >= _NATIVE_UPDATE_INTERVAL:
+            self._cancel_pending_native_update()
+            self._publish_native_update()
+        elif self._native_update_handle is None:
+            delay = max(0.0, _NATIVE_UPDATE_INTERVAL - elapsed)
+            self._native_update_handle = asyncio.get_running_loop().call_later(
+                delay, self._publish_coalesced_native_update
+            )
+
+    def push_update(self) -> None:
+        """Immediately publish control/lifecycle changes and update the dashboard."""
+        self._cancel_pending_native_update()
+        self._publish_native_update()
         web_control_server.publish(self)
 
     def _on_connected(self, device_id: str) -> None:
@@ -329,8 +374,9 @@ class SymphonyVPDevice(PollingDevice):
                     _LOG.info("[%s] Symphony VP live feed is back", self.name)
                     self.events.emit(DeviceEvents.CONNECTED, self.identifier)
                 elif payload != self._status:
+                    previous_status = self._status or {}
                     self._status = payload
-                    self.push_update()
+                    self._publish_telemetry_update(previous_status)
         except Exception:
             await self._mark_offline()
             self._schedule_retry()
@@ -343,6 +389,7 @@ class SymphonyVPDevice(PollingDevice):
         self._schedule_retry()
 
     async def disconnect(self) -> None:
+        self._cancel_pending_native_update()
         await self._stop_settings_refresh()
         try:
             await super().disconnect()

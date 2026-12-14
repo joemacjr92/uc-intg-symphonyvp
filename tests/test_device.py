@@ -365,5 +365,84 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             driver._device_instances.clear()
             await self.stop_server()
 
+
+    async def test_routine_telemetry_is_coalesced_and_latest_value_is_published(self):
+        original_interval = device_module._NATIVE_UPDATE_INTERVAL
+        original_dashboard_publish = device_module.web_control_server.publish
+        device_module._NATIVE_UPDATE_INTERVAL = 0.15
+        dashboard_updates = []
+        native_updates = []
+        device_module.web_control_server.publish = lambda current: dashboard_updates.append(current.status)
+        device = SymphonyVPDevice(SymphonyVPConfig("coalesce", "Coalesce VP", "127.0.0.1", 80))
+
+        def capture_native_update():
+            device._last_native_update_at = device_module.time.monotonic()
+            native_updates.append(device.status)
+
+        device._publish_native_update = capture_native_update
+        try:
+            device._status = {
+                "input": {"present": True, "resolution": {"width": 3840, "height": 2160}},
+                "engine": {"frame_avg_nits": 10},
+            }
+            device._last_native_update_at = device_module.time.monotonic()
+            previous = device.status
+            device._status = {
+                "input": previous["input"],
+                "engine": {"frame_avg_nits": 11},
+            }
+            device._publish_telemetry_update(previous)
+            previous = device.status
+            device._status = {
+                "input": previous["input"],
+                "engine": {"frame_avg_nits": 12},
+            }
+            device._publish_telemetry_update(previous)
+
+            self.assertEqual(native_updates, [])
+            self.assertEqual(len(dashboard_updates), 2)
+            await asyncio.sleep(0.2)
+            self.assertEqual(len(native_updates), 1)
+            self.assertEqual(native_updates[0]["engine"]["frame_avg_nits"], 12)
+        finally:
+            device._cancel_pending_native_update()
+            device_module._NATIVE_UPDATE_INTERVAL = original_interval
+            device_module.web_control_server.publish = original_dashboard_publish
+            await device.disconnect()
+
+    async def test_input_signal_transitions_publish_immediately_each_time(self):
+        original_interval = device_module._NATIVE_UPDATE_INTERVAL
+        original_dashboard_publish = device_module.web_control_server.publish
+        device_module._NATIVE_UPDATE_INTERVAL = 1.0
+        device_module.web_control_server.publish = lambda _current: None
+        device = SymphonyVPDevice(SymphonyVPConfig("signal-events", "Signal Events", "127.0.0.1", 80))
+        native_updates = []
+
+        def capture_native_update():
+            device._last_native_update_at = device_module.time.monotonic()
+            native_updates.append(device.status)
+
+        device._publish_native_update = capture_native_update
+        try:
+            device._last_native_update_at = device_module.time.monotonic()
+            device._status = {"input": {"resolution": "2160p"}}
+            previous = device.status
+            device._status = {"input": {"resolution": "1080p"}}
+            device._publish_telemetry_update(previous)
+            previous = device.status
+            device._status = {"input": {"resolution": "720p"}}
+            device._publish_telemetry_update(previous)
+
+            self.assertEqual(len(native_updates), 2)
+            self.assertEqual(
+                [update["input"]["resolution"] for update in native_updates],
+                ["1080p", "720p"],
+            )
+        finally:
+            device._cancel_pending_native_update()
+            device_module._NATIVE_UPDATE_INTERVAL = original_interval
+            device_module.web_control_server.publish = original_dashboard_publish
+            await device.disconnect()
+
 if __name__ == "__main__":
     unittest.main()
