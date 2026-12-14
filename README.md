@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation`. The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. The Priority 2.1 CI run is pending. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
+> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation`. The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Priority 2.1 validation passed: all 33 unit tests and the ARM64 Test Bundle workflow succeeded on exact source/documentation commit `1b275bf`. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
 
 ## Current capabilities
 
@@ -86,7 +86,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; unit test covers disconnect and recovery |
-| External settings synchronization | Implemented; regression tests added; CI pending |
+| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow passed |
 | Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
 | Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
 | Exhaustive control validation | Outstanding |
