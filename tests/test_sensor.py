@@ -26,12 +26,13 @@ class SensorTests(unittest.IsolatedAsyncioTestCase):
     def test_sensor_inventory(self):
         config = SymphonyVPConfig("test", "Test VP", "vp.local")
         sensors = create_sensors(config, self.device)
-        self.assertEqual(len(sensors), 19)
+        self.assertEqual(len(sensors), 20)
         self.assertEqual(len({sensor.id for sensor in sensors}), len(sensors))
         ids = {sensor.id for sensor in sensors}
         self.assertIn("sensor.test.input_dolby_vision", ids)
         self.assertIn("sensor.test.picture_delay", ids)
         self.assertNotIn("sensor.test.engine_lost_frames", ids)
+        self.assertIn("sensor.test.engine_frame_avg", ids)
 
     async def test_value_unknown_and_unavailable(self):
         sensor = SymphonyVPSensor("sensor.test.delay", "Picture Delay", self.device, "audio.picture_ms", "ms")

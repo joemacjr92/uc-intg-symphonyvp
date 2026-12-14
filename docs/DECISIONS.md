@@ -31,7 +31,7 @@ The Web Control implementation must be based on the installed Unfolded Circle We
 ## Native sensor decisions
 
 - Keep the everyday sensor inventory curated rather than exposing every diagnostic metric.
-- Current inventory: 19 sensors covering input presence/resolution/frame rate/EOTF/Dolby Vision/LLDV, output mode/signal/colorimetry, processing/engine state, frame and smoothed peak, output gamut, picture/audio delay, and audio state/format/channels.
+- Current inventory: 20 sensors covering input presence/resolution/frame rate/EOTF/Dolby Vision/LLDV, output mode/signal/colorimetry, processing/engine state, frame and smoothed peak, average brightness, output gamut, picture/audio delay, and audio state/format/channels.
 - Detailed diagnostic metrics such as lost-frame counters are not part of the default Remote sensor inventory.
 - Picture Delay is sourced from `audio.picture_ms`; Audio Delay is sourced from `audio.delay_ms`.
 - Sensor values are read from the latest status snapshot and updated from the live SSE stream.

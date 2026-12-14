@@ -61,7 +61,7 @@ class SymphonyApiClient:
         """Yield complete status snapshots from the documented /api/live SSE feed."""
         await self.open()
         assert self._session is not None
-        timeout = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=45)
+        timeout = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=10)
         try:
             async with self._session.get(
                 self.base_url + "/api/live",

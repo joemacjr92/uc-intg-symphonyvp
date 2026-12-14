@@ -6,7 +6,7 @@ A native integration for monitoring and controlling [Symphony VP](https://github
 
 ## Current native capabilities
 
-- **19 curated sensors** — input presence/resolution/frame rate/EOTF/Dolby Vision/LLDV, output mode/signal/colorimetry, processing/engine state, frame and smoothed peak, output gamut, picture/audio delay, and audio state/format/channels.
+- **20 curated sensors** — input presence/resolution/frame rate/EOTF/Dolby Vision/LLDV, output mode/signal/colorimetry, processing/engine state, frame and smoothed peak, average brightness, output gamut, picture/audio delay, and audio state/format/channels.
 - **Profile selection** — select the active Symphony profile.
 - **Everyday profile tuning** — Display Peak (discrete schema stops), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space when supplied by the device schema.
 - **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames when supplied by the schema.

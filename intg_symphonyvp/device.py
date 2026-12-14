@@ -20,6 +20,7 @@ class SymphonyVPDevice(PollingDevice):
         self._status: dict[str, Any] | None = None
         self._schema: dict[str, Any] = {}
         self._settings: dict[str, Any] = {}
+        self._live = False
         self.events.on(DeviceEvents.CONNECTED, self._on_connected)
 
     @property
@@ -37,6 +38,11 @@ class SymphonyVPDevice(PollingDevice):
     @property
     def log_id(self) -> str:
         return self._device_config.name
+
+    @property
+    def is_connected(self) -> bool:
+        """True only while Symphony VP is reachable, not just while retrying."""
+        return super().is_connected and self._live
 
     @property
     def status(self) -> dict[str, Any] | None:
@@ -87,6 +93,7 @@ class SymphonyVPDevice(PollingDevice):
             raise ValueError("Symphony VP returned an invalid /api/status response")
         self._status = status
         await self.refresh_settings(publish=False)
+        self._live = True
         _LOG.info("[%s] Connected to Symphony VP API %s; loaded %d profiles and %d tune entries",
                   self.name, status.get("api_version"), len(self.profiles),
                   len(self._schema.get("profile", [])))
@@ -158,17 +165,39 @@ class SymphonyVPDevice(PollingDevice):
             _LOG.exception("[%s] Unable to start Compare mode", self.name)
             return False
 
+    def _mark_offline(self) -> None:
+        if not self._live:
+            return
+        self._live = False
+        self._status = None
+        _LOG.warning("[%s] Lost the Symphony VP live feed", self.name)
+        self.push_update()
+
     async def poll_device(self) -> None:
         """Keep one SSE stream open; framework handles stream failure/reconnect."""
-        async for payload in self._client.live_status():
-            if payload != self._status:
-                self._status = payload
-                self.push_update()
+        try:
+            async for payload in self._client.live_status():
+                if not self._live:
+                    # Profiles may have changed while we were away.
+                    await self.refresh_settings(publish=False)
+                    self._status = payload
+                    self._live = True
+                    _LOG.info("[%s] Symphony VP is back", self.name)
+                    self.events.emit(DeviceEvents.CONNECTED, self.identifier)
+                elif payload != self._status:
+                    self._status = payload
+                    self.push_update()
+        except Exception:
+            self._mark_offline()
+            raise
+        # The server can also end the stream cleanly.
+        self._mark_offline()
 
     async def disconnect(self) -> None:
         try:
             await super().disconnect()
         finally:
+            self._live = False
             self._status = None
             self._schema = {}
             self._settings = {}

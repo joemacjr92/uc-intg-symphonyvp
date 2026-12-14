@@ -15,7 +15,7 @@ Read these project documents first:
 ## Project context
 
 This is a native Unfolded Circle integration for Symphony VP. The native layer already includes:
-- 19 curated sensors, including signal/input state, Dolby Vision/LLDV, output format, processing/engine state, peak/gamut, picture delay, and audio telemetry.
+- 20 curated sensors, including signal/input state, Dolby Vision/LLDV, output format, processing/engine state, peak/brightness/gamut, picture delay, and audio telemetry.
 - Active Profile selector and Compare (30 s) button.
 - Curated profile controls: Display Peak (discrete schema stops), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space where supplied by the schema.
 - Curated processor selects for Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames where supplied by the schema.

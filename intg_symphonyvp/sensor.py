@@ -75,6 +75,7 @@ def create_sensors(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[S
         ("engine_running", "Engine Running", "engine_running", None, None),
         ("engine_frame_peak", "Frame Peak", "engine.frame_peak_nits", "nits", None),
         ("engine_smoothed_peak", "Smoothed Peak", "engine.smoothed_peak_nits", "nits", None),
+        ("engine_frame_avg", "Average Brightness", "engine.frame_avg_nits", "nits", None),
         ("engine_gamut", "Output Gamut", "engine.gamut", None, None),
         ("picture_delay", "Picture Delay", "audio.picture_ms", "ms", None),
         ("audio_delay", "Audio Delay", "audio.delay_ms", "ms", None),
