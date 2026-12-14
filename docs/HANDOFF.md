@@ -10,7 +10,7 @@ This is the starting point for the next development conversation. Read this file
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `24f6e74cf32c6c999c0919e0a372675db6a1d852` | Runtime through P3 dashboard bind-failure isolation |
-| `tests-and-docs` | `09cabcfe52c7a98dbef9b26fc52720b3e403c923` | Tests, CI/build workflows, docs, runtime mirror |
+| `tests-and-docs` | `4b7e66e3d0948d32d63a220423e20f21258a60fd` | Tests, CI/build workflows, docs, runtime mirror |
 
 All 16 runtime files were rechecked and are byte-identical between `feature-validation` and `tests-and-docs`. Tests #213 passed compilation and all 63 unit tests on exact source/test commit `78e5777558205a9a95bb0291c5571b88c1122951`; the current `tests-and-docs` head includes documentation-only updates after that tested commit.
 
@@ -445,7 +445,7 @@ Standing branch policy remains unchanged: runtime only on `feature-validation`; 
 
 - main: bca18c93835ae10347004800aa4bdb09a85c8777 — untouched.
 - feature-validation: 24f6e74cf32c6c999c0919e0a372675db6a1d852 — transactional dashboard startup and configured listener port.
-- tests-and-docs: 09cabcfe52c7a98dbef9b26fc52720b3e403c923 — current documentation head, retaining the byte-identical runtime mirror and P3 regression tests. The tested source/test commit remains 78e5777558205a9a95bb0291c5571b88c1122951.
+- tests-and-docs: 4b7e66e3d0948d32d63a220423e20f21258a60fd — current documentation head, retaining the byte-identical runtime mirror and P3 regression tests. The tested source/test commit remains 78e5777558205a9a95bb0291c5571b88c1122951.
 - Tests #213 (run ID 49346498187) passed on exact commit 78e5777558205a9a95bb0291c5571b88c1122951. Compilation passed and all 63 unit tests passed.
 - All 16 runtime files were verified byte-identical across feature-validation and tests-and-docs.
 - ARM64 Test Bundle was not dispatched; its workflow remains manual-only. No simulator, physical Remote, or live Symphony VP validation was performed for this task.
