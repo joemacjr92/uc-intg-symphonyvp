@@ -252,17 +252,9 @@ Simulator and physical Remote validation remain separate outstanding release gat
 - Simulator and physical Remote validation remain outstanding, including external profile change propagation.
 
 
-## CI follow-up — documentation refresh commits
+## CI follow-up — offline recovery test discrepancy resolved
 
-The documentation-only refresh generated additional workflow runs. At the time of the latest check:
-
-- Tests #106 passed against `b3de9c1`.
-- Tests #107 failed against `16b1991` in the existing `test_goes_offline_and_recovers` case: after the test stopped and restarted the mock API server, the assertion expected a second SSE stream but observed only one. The other 32 tests completed successfully. This failure is not yet diagnosed; do not dismiss it as flaky or claim the latest branch is green.
-- Tests #108 was running against `6e62202`; Tests #109 was queued against `de412ea`.
-- ARM64 runs #69–#73 were still running or queued across those docs-only commits.
-- No runtime files or test code were changed by the documentation refresh. The new branch-head workflow results must be checked before treating CI as green at the latest docs checkpoint.
-
-Investigate the offline-recovery test failure if it reproduces. Compare the exact test/runtime blobs across the run commits before changing implementation or test timing.
+The historical failures and their resolution are documented immediately below. Tests #112 and ARM64 Test Bundle #76 both passed on the corrected test commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`. No runtime change was needed.
 
 
 ## CI discrepancy investigation — 14 December 2026
