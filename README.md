@@ -25,7 +25,7 @@ The integration does not substitute assumed values when the processor omits opti
 - **Active Profile** — selects the active Symphony profile.
 - **Profile tuning** — curated schema-driven controls for Display Peak (Number entity, 0–10,000 nits, one-nit step), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space, when supported by the connected schema.
 - **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames, when supported by the processor schema.
-- **Compare (30 s)** — invokes Symphony's temporary processing bypass endpoint.
+- **Compare (30 s)** — starts Symphony's temporary processing bypass for 30 seconds. The current UC action does not stop it early; Symphony VP restores processing automatically when the timer expires.
 
 The complete schema is retained internally, but the Remote exposes only the curated everyday controls. Choice values and `when` dependencies are taken from the device schema. Display Peak is intentionally independent of schema-suggested `stops`: its Number entity accepts the full 0–10,000-nit range in one-nit increments. It prefers the stepper display for precise entry; the same value can also be presented as a slider through the Number entity's display-mode override or an activity slider widget. Controls that are not applicable to the active configuration are unavailable rather than being presented as actionable.
 
@@ -48,7 +48,7 @@ The dashboard is served by the integration on HTTP port `9990` by default. It co
 - The embedded dashboard sends a two-second SSE heartbeat while idle and detects stale streams independently of telemetry changes. Native entity updates use event-aware coalescing; the SSE stream and dashboard are not rate-limited.
 - Profile selection and profile writes use the documented active/profile endpoints.
 - Processor writes use `PATCH /api/processor`.
-- Compare uses `POST /api/compare` for the documented 30-second bypass.
+- Compare currently sends `POST /api/compare` with `seconds: 30` to start the temporary bypass. Early stop via `seconds: 0` is supported by the upstream API but is not yet exposed by this integration.
 - One shared API client/session is used per configured device.
 
 The upstream API currently documents no authentication. Keep the processor API on a trusted LAN and do not expose it directly to the public internet.
@@ -90,7 +90,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 |---|---|
 | Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
 | Profile/tune/processor entities | Implemented; Display Peak Number entity (0–10,000 nits, step 1) covered by 40-test CI suite |
-| Compare action | Implemented; live action behavior still needs explicit confirmation |
+| Compare action | Implemented as start-only 30-second bypass; early stop/toggle is not implemented |
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
 | Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, retry behavior, and multi-device SSE/route isolation have unit coverage |
