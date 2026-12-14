@@ -127,9 +127,10 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 ## Latest development validation
 
 - [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) — passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
-- [ARM64 Test Bundle #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098096) — failed in the preliminary unit-test stage on that same commit; the ARM64 package build was skipped.
-- The failure was an early assertion in the offline-recovery test: device discovery/settings-worker startup preceded the server-observed replacement SSE request. The test now waits for that request explicitly.
-- Test-only correction: `063c6a70872a5994ec46356ce84b7a1038e0dff9` on `tests-and-docs`; CI for this commit is pending.
+- [Tests #112](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032205) — passed all 33 tests on corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
+- [ARM64 Test Bundle #76](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032426) — passed on the same commit, including ARM64 build and install archive upload.
+- The prior failure was a test synchronization race: discovery/settings-worker startup preceded the server-observed replacement SSE request. The test now waits for that request explicitly; no runtime change was required.
 - Runtime `device.py` remains byte-identical between `feature-validation` and `tests-and-docs`; no runtime change was made.
 - Simulator and physical Remote validation of P1/P2.1 remain outstanding.
-- Next task: verify the corrected test and its CI. Do not start Priority 2.2 until separately authorized.
+- The offline-recovery test discrepancy is resolved. Simulator and physical Remote validation of P1/P2.1 remain outstanding.
+- Next task: simulator/physical validation, or Priority 2.2 only if separately authorized.
