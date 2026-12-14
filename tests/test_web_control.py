@@ -103,22 +103,22 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         )
         try:
             for response in (living_response, theater_response):
-                for _ in range(4):
-                    await asyncio.wait_for(response.content.readline(), 1)
+                for _ in range(2):
+                    await asyncio.wait_for(response.content.readuntil(b"\\n\\n"), 1)
 
             self.device.status = {"engine": {"frame_peak_nits": 234}}
             self.server.publish(self.device)
             living_update = b"".join([
-                await asyncio.wait_for(living_response.content.readline(), 1)
-                for _ in range(4)
+                await asyncio.wait_for(living_response.content.readuntil(b"\\n\\n"), 1)
+                for _ in range(2)
             ])
             self.assertIn(b'"frame_peak_nits":234', living_update)
 
             theater.status = {"engine": {"frame_peak_nits": 789}}
             self.server.publish(theater)
             theater_update = b"".join([
-                await asyncio.wait_for(theater_response.content.readline(), 1)
-                for _ in range(4)
+                await asyncio.wait_for(theater_response.content.readuntil(b"\\n\\n"), 1)
+                for _ in range(2)
             ])
             self.assertIn(b'"frame_peak_nits":789', theater_update)
         finally:
@@ -152,8 +152,8 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
             theater.status = {"engine": {"frame_peak_nits": 987}}
             self.server.publish(theater)
             theater_update = b"".join([
-                await asyncio.wait_for(theater_response.content.readline(), 1)
-                for _ in range(4)
+                await asyncio.wait_for(theater_response.content.readuntil(b"\\n\\n"), 1)
+                for _ in range(2)
             ])
             self.assertIn(b'"frame_peak_nits":987', theater_update)
             self.assertIn("theater", self.server._queues)
@@ -164,25 +164,24 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
     async def test_disconnect_and_reconnect_reuse_existing_dashboard_subscriber(self):
         response = await self.client.get("/living_room/api/live")
         try:
-            for _ in range(4):
-                await asyncio.wait_for(response.content.readline(), 1)
+            for _ in range(2):
+                await asyncio.wait_for(response.content.readuntil(b"\\n\\n"), 1)
             self.assertEqual(len(self.server._queues["living_room"]), 1)
 
             self.device.is_connected = False
             self.device.status = None
             self.server.publish(self.device)
-            offline_update = b"".join([
-                await asyncio.wait_for(response.content.readline(), 1)
-                for _ in range(2)
-            ])
+            offline_update = await asyncio.wait_for(
+                response.content.readuntil(b"\\n\\n"), 1
+            )
             self.assertIn(b'"state": "disconnected"', offline_update)
 
             self.device.is_connected = True
             self.device.status = {"engine": {"frame_peak_nits": 321}}
             self.server.publish(self.device)
             online_update = b"".join([
-                await asyncio.wait_for(response.content.readline(), 1)
-                for _ in range(4)
+                await asyncio.wait_for(response.content.readuntil(b"\\n\\n"), 1)
+                for _ in range(2)
             ])
             self.assertIn(b'"state": "connected"', online_update)
             self.assertIn(b'"frame_peak_nits":321', online_update)
