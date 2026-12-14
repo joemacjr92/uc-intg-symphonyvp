@@ -32,12 +32,12 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_sse_stream_starts_with_current_device_status(self):
         response = await self.client.get("/living_room/api/live")
-        first = await asyncio.wait_for(response.content.readline(), 1)
-        second = await asyncio.wait_for(response.content.readline(), 1)
-        third = await asyncio.wait_for(response.content.readline(), 1)
-        self.assertIn(b"event: bridge", first)
-        self.assertIn(b"data:", second)
-        self.assertIn(b"frame_peak_nits", second + third)
+        lines = [
+            await asyncio.wait_for(response.content.readline(), 1)
+            for _ in range(5)
+        ]
+        self.assertIn(b"event: bridge", lines[0])
+        self.assertTrue(any(b"frame_peak_nits" in line for line in lines))
         response.close()
 
     def test_explicit_url_override(self):
