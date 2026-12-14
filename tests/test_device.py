@@ -3,6 +3,7 @@ import asyncio
 import unittest
 
 from aiohttp import web
+from ucapi.number import Attributes as NumberAttributes, States as NumberStates
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
@@ -16,7 +17,7 @@ async def wait_for(condition, timeout=5):
 
 
 class DeviceTests(unittest.IsolatedAsyncioTestCase):
-    async def start_server(self, port=0, schema=None, status_delay=0):
+    async def start_server(self, port=0, schema=None, status_delay=0, settings=None):
         def reply(data):
             async def handler(_request):
                 return web.json_response(data)
@@ -48,7 +49,7 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
 
         app.router.add_get("/api/status", status)
         app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
-        app.router.add_get("/api/settings", reply({"profiles": []}))
+        app.router.add_get("/api/settings", reply(settings or {"profiles": []}))
         app.router.add_get("/api/live", live)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
@@ -92,7 +93,11 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             ],
             "processor": [],
         }
-        port = await self.start_server()
+        settings = {
+            "active_profile": "p1",
+            "profiles": [{"id": "p1", "name": "Cinema", "brightness": 0.5}],
+        }
+        port = await self.start_server(settings=settings)
         await self.stop_server()
 
         config = SymphonyVPConfig(
@@ -104,6 +109,10 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         device = driver._device_instances[config.identifier]
         entity_ids = driver.api.available_entities.get_ids()
         self.assertIn("number.offline.tune_brightness", entity_ids)
+        brightness_entity = driver.api.available_entities.get("number.offline.tune_brightness")
+        self.assertIsNotNone(brightness_entity)
+        await brightness_entity.sync_state()
+        self.assertEqual(brightness_entity.attributes[NumberAttributes.STATE], NumberStates.UNAVAILABLE)
         self.assertEqual(device.schema, schema)
 
         try:
@@ -111,8 +120,10 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(device.schema, schema)
 
             # Bring the processor back without another connect/subscribe call.
-            await self.start_server(port, schema=schema)
+            await self.start_server(port, schema=schema, settings=settings)
             await wait_for(lambda: device.is_connected)
+            await brightness_entity.sync_state()
+            self.assertEqual(brightness_entity.attributes[NumberAttributes.STATE], NumberStates.ON)
             self.assertEqual(device.schema, schema)
             self.assertEqual(config.schema_cache, schema)
             self.assertIn("number.offline.tune_brightness", driver.api.available_entities.get_ids())
