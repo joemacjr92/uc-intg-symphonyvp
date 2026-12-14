@@ -1,7 +1,8 @@
 """Tests for schema-driven Symphony profile and tune entities."""
+import asyncio
 import copy
 import unittest
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 from ucapi import StatusCodes
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
@@ -131,6 +132,92 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         result = await entity._handle_command(entity, NumberCommands.SET_VALUE, {"value": 0.62})
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.active_profile["brightness"], 0.5)
+
+    async def test_concurrent_brightness_increments_are_serialized(self):
+        schema = {
+            "profile": [
+                {"key": "brightness", "type": "number", "min": -2, "max": 2, "step": 0.25}
+            ],
+            "processor": [],
+        }
+        device = SymphonyVPDevice(self.config)
+        device._schema = schema
+        device._settings = {
+            "active_profile": "p1",
+            "profiles": [{"id": "p1", "name": "Cinema", "brightness": 0.5}],
+        }
+        device.push_update = lambda: None
+        writes = []
+
+        async def request(method, path, payload):
+            await asyncio.sleep(0.01)
+            self.assertEqual((method, path), ("PATCH", "/api/profiles/p1"))
+            writes.append(payload["brightness"])
+            device._settings["profiles"][0]["brightness"] = payload["brightness"]
+            return copy.deepcopy(device._settings)
+
+        device._client.request = request
+        entity = SymphonyTuneNumber(self.config, device, schema["profile"][0])
+        try:
+            with patch.object(
+                SymphonyVPDevice, "is_connected", new_callable=PropertyMock, return_value=True
+            ):
+                results = await asyncio.gather(*[
+                    entity._handle_command(
+                        entity, NumberCommands.INCREMENT, {"step": 0.25}
+                    )
+                    for _ in range(5)
+                ])
+            self.assertEqual(results, [StatusCodes.OK] * 5)
+            self.assertEqual(len(writes), 5)
+            self.assertEqual(writes[-1], 1.75)
+            self.assertEqual(device.active_profile["brightness"], 1.75)
+        finally:
+            await device.disconnect()
+
+    async def test_failed_adjustment_releases_write_lock(self):
+        schema = {
+            "profile": [
+                {"key": "brightness", "type": "number", "min": -2, "max": 2, "step": 0.25}
+            ],
+            "processor": [],
+        }
+        device = SymphonyVPDevice(self.config)
+        device._schema = schema
+        device._settings = {
+            "active_profile": "p1",
+            "profiles": [{"id": "p1", "name": "Cinema", "brightness": 0.5}],
+        }
+        device.push_update = lambda: None
+        attempts = 0
+
+        async def request(_method, _path, payload):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise RuntimeError("simulated API write failure")
+            device._settings["profiles"][0]["brightness"] = payload["brightness"]
+            return copy.deepcopy(device._settings)
+
+        device._client.request = request
+        entity = SymphonyTuneNumber(self.config, device, schema["profile"][0])
+        try:
+            with patch.object(
+                SymphonyVPDevice, "is_connected", new_callable=PropertyMock, return_value=True
+            ):
+                failed = await entity._handle_command(
+                    entity, NumberCommands.INCREMENT, {"step": 0.25}
+                )
+                self.assertEqual(failed, StatusCodes.SERVER_ERROR)
+                self.assertFalse(device._write_lock.locked())
+                succeeded = await entity._handle_command(
+                    entity, NumberCommands.INCREMENT, {"step": 0.25}
+                )
+            self.assertEqual(succeeded, StatusCodes.OK)
+            self.assertEqual(attempts, 2)
+            self.assertEqual(device.active_profile["brightness"], 0.75)
+        finally:
+            await device.disconnect()
 
     async def test_number_entity_rejects_out_of_range_value(self):
         entity = SymphonyTuneNumber(self.config, self.device, SCHEMA["profile"][1])
