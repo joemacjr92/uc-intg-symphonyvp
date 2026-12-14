@@ -14,6 +14,7 @@ from intg_symphonyvp.web_control import web_control_server
 _LOG = logging.getLogger(__name__)
 _INITIAL_RETRY_DELAY = 1.0
 _MAX_RETRY_DELAY = 30.0
+_SETTINGS_REFRESH_INTERVAL = 5.0
 
 
 class SymphonyVPDevice(PollingDevice):
@@ -27,6 +28,7 @@ class SymphonyVPDevice(PollingDevice):
         # PollingDevice checks _poll_task before awaiting establish_connection();
         # serialize that whole operation to prevent duplicate discovery/SSE workers.
         self._connect_lock = asyncio.Lock()
+        self._settings_refresh_task: asyncio.Task[None] | None = None
         self._status: dict[str, Any] | None = None
         cached_schema = getattr(device_config, "schema_cache", {})
         self._schema: dict[str, Any] = dict(cached_schema) if isinstance(cached_schema, dict) else {}
@@ -112,6 +114,58 @@ class SymphonyVPDevice(PollingDevice):
             self.push_update()
         return settings
 
+    async def refresh_external_settings(self) -> bool:
+        """Refresh settings changed outside the integration without losing good state."""
+        async with self._write_lock:
+            settings = await self._client.get("/api/settings")
+            if not isinstance(settings, dict) or not isinstance(settings.get("profiles"), list):
+                raise ValueError("Symphony VP returned invalid settings data")
+            if settings == self._settings:
+                return False
+            self._settings = settings
+        self.push_update()
+        return True
+
+    def _start_settings_refresh(self) -> None:
+        """Start one low-rate settings refresh worker for the live connection."""
+        if self._settings_refresh_task is None or self._settings_refresh_task.done():
+            self._settings_refresh_task = asyncio.create_task(
+                self._settings_refresh_loop(),
+                name=f"{self.identifier}-settings-refresh",
+            )
+
+    async def _stop_settings_refresh(self) -> None:
+        """Cancel and await the settings worker before closing the shared API client."""
+        task = self._settings_refresh_task
+        self._settings_refresh_task = None
+        if task is not None and task is not asyncio.current_task():
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
+    async def _settings_refresh_loop(self) -> None:
+        """Refresh external settings sequentially; never overlap requests."""
+        try:
+            while self._live:
+                await asyncio.sleep(_SETTINGS_REFRESH_INTERVAL)
+                if not self._live:
+                    break
+                try:
+                    await self.refresh_external_settings()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    # Keep the last-known-good settings and try again next interval.
+                    _LOG.warning(
+                        "[%s] Settings refresh failed; retaining last-known-good settings",
+                        self.name,
+                        exc_info=True,
+                    )
+        except asyncio.CancelledError:
+            raise
+
     async def connect(self) -> bool:
         """Make the framework's check-and-start connection operation idempotent."""
         async with self._connect_lock:
@@ -126,6 +180,7 @@ class SymphonyVPDevice(PollingDevice):
             await self.refresh_settings(publish=False)
             self._status = status
             self._live = True
+            self._start_settings_refresh()
             self._retry_delay = _INITIAL_RETRY_DELAY
             self._next_retry_at = 0.0
             _LOG.info(
@@ -212,22 +267,23 @@ class SymphonyVPDevice(PollingDevice):
 
     async def set_processor_value(self, key: str, value: Any) -> bool:
         """Update one documented processor setting through PATCH /api/processor."""
-        if not self.is_connected:
-            return False
-        entry = next((e for e in self._schema.get("processor", [])
-                      if isinstance(e, dict) and e.get("key") == key), None)
-        if not isinstance(entry, dict) or entry.get("type") not in ("choice", "number"):
-            return False
-        try:
-            result = await self._client.request("PATCH", "/api/processor", {key: value})
-            if not isinstance(result, dict) or not isinstance(result.get("processor"), dict):
-                raise ValueError("Invalid settings response after processor update")
-            self._settings = result
-            self.push_update()
-            return True
-        except Exception:
-            _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
-            return False
+        async with self._write_lock:
+            if not self.is_connected:
+                return False
+            entry = next((e for e in self._schema.get("processor", [])
+                          if isinstance(e, dict) and e.get("key") == key), None)
+            if not isinstance(entry, dict) or entry.get("type") not in ("choice", "number"):
+                return False
+            try:
+                result = await self._client.request("PATCH", "/api/processor", {key: value})
+                if not isinstance(result, dict) or not isinstance(result.get("processor"), dict):
+                    raise ValueError("Invalid settings response after processor update")
+                self._settings = result
+                self.push_update()
+                return True
+            except Exception:
+                _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
+                return False
 
     async def start_compare(self) -> bool:
         """Start Symphony's documented 30-second temporary bypass comparison."""
@@ -245,11 +301,12 @@ class SymphonyVPDevice(PollingDevice):
             _LOG.exception("[%s] Unable to start Compare mode", self.name)
             return False
 
-    def _mark_offline(self) -> None:
+    async def _mark_offline(self) -> None:
         if not self._live:
             return
         self._live = False
         self._status = None
+        await self._stop_settings_refresh()
         _LOG.warning("[%s] Lost the Symphony VP live feed", self.name)
         self.push_update()
 
@@ -275,17 +332,18 @@ class SymphonyVPDevice(PollingDevice):
                     self._status = payload
                     self.push_update()
         except Exception:
-            self._mark_offline()
+            await self._mark_offline()
             self._schedule_retry()
             _LOG.warning("[%s] Symphony VP live feed failed; retry scheduled", self.name,
                          exc_info=True)
             return
 
         # The server can also end the stream cleanly.
-        self._mark_offline()
+        await self._mark_offline()
         self._schedule_retry()
 
     async def disconnect(self) -> None:
+        await self._stop_settings_refresh()
         try:
             await super().disconnect()
         finally:
