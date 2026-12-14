@@ -16,7 +16,7 @@ async def wait_for(condition, timeout=5):
 
 
 class DeviceTests(unittest.IsolatedAsyncioTestCase):
-    async def start_server(self, port=0, schema=None):
+    async def start_server(self, port=0, schema=None, status_delay=0):
         def reply(data):
             async def handler(_request):
                 return web.json_response(data)
@@ -42,6 +42,8 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         app = web.Application()
 
         async def status(_request):
+            if status_delay:
+                await asyncio.sleep(status_delay)
             return web.json_response({"api_version": 1})
 
         app.router.add_get("/api/status", status)
@@ -163,6 +165,33 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(config.schema_cache, schema)
         finally:
             await device.disconnect()
+            await self.stop_server()
+
+    async def test_slow_initial_discovery_registers_entities(self):
+        schema = {
+            "profile": [
+                {"key": "brightness", "type": "number", "min": -2, "max": 2, "step": 0.25}
+            ],
+            "processor": [],
+        }
+        port = await self.start_server(schema=schema, status_delay=1.2)
+        config = SymphonyVPConfig(
+            "slow", "Slow VP", "127.0.0.1", port, schema_cache=schema
+        )
+        driver = SymphonyVPDriver()
+        try:
+            self.assertTrue(await driver.async_add_configured_device(config))
+            device = driver._device_instances[config.identifier]
+            self.assertTrue(device.is_connected)
+            self.assertIn(
+                "number.slow.tune_brightness",
+                driver.api.available_entities.get_ids(),
+            )
+        finally:
+            device = driver._device_instances.get(config.identifier)
+            if device is not None:
+                await device.disconnect()
+            driver._device_instances.clear()
             await self.stop_server()
 
 if __name__ == "__main__":
