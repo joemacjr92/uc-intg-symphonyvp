@@ -1,6 +1,6 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — P4 setup/API implementation and focused tests committed; latest CI result not available  
+**Checkpoint:** 14 December 2026 — P4 setup/API implementation, 75-test CI suite, and documentation complete  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
@@ -9,7 +9,7 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
 - `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` (runtime through Priority 4 setup/API validation).
-- `tests-and-docs`: `99b64aa531327d5aae04de97840e921cf6708935` before this documentation update; contains mirrored runtime, P4 regression tests, workflows, and docs. P3 CI passed on `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`; no workflow run was returned for the P4 commits.
+- `tests-and-docs`: P4 source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4` passed Tests #251; later commits update documentation only.
 - Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:
@@ -97,7 +97,7 @@ These are release blockers. Implement each with focused regression tests before 
 
 ## Priority 4 — setup and API validation
 
-**Status: implementation and focused regression coverage committed; CI result not yet available.**
+**Status: implementation, focused regression coverage, and automated CI complete.**
 
 - [x] Normalize setup host input by trimming whitespace, accepting an optional `http://` scheme, and removing trailing slashes.
 - [x] Reject unsupported schemes, paths, credentials, query/fragment components, embedded ports, malformed IP literals, and invalid hostnames with useful setup errors.
@@ -458,4 +458,7 @@ Runtime changes are on `feature-validation` and mirrored byte-for-byte to `tests
 - `probe.py` requires the `/api/info` response to contain exact integer `api_version: 1` and returns specific errors for missing or unsupported versions.
 - API port validation remains 1–65535 and continues to reject booleans, fractional values, malformed strings, and out-of-range values.
 
-Tests added in `test_setup_flow.py`, `test_api_client.py`, and `test_probe.py`. Seven focused test methods were added across the three test modules. The available GitHub Actions run lookup returned no Tests run for the current P4 commit, so compilation and full-suite CI are not claimed as passing. No ARM64 bundle, simulator, physical Remote, or live-device validation was performed for P4.
+Tests added in `test_setup_flow.py`, `test_api_client.py`, and `test_probe.py`. Seven focused test methods were added across the three test modules. Tests #251 (run ID `49353439201`) passed compilation and all 75 unit tests on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. No ARM64 bundle, simulator, physical Remote, or live-device validation was performed for P4.
+
+
+**Priority 4 CI closure:** Tests #251 (run ID `49353439201`) completed successfully on `tests-and-docs` commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. Dependency installation, `compileall`, and all 75 unit tests passed. The ARM64 Test Bundle was not dispatched.
