@@ -15,15 +15,15 @@ async def wait_for(condition, timeout=5):
 
 
 class DeviceTests(unittest.IsolatedAsyncioTestCase):
-    async def start_server(self, port=0):
+    async def start_server(self, port=0, schema=None):
         def reply(data):
             async def handler(_request):
                 return web.json_response(data)
             return handler
 
-        async def live(request):
+        async def live(_request):
             response = web.StreamResponse()
-            await response.prepare(request)
+            await response.prepare(_request)
             while not self.stop.is_set():
                 await response.write(b'data: {"engine": {"frame_avg_nits": 12}}\n\n')
                 await asyncio.sleep(0.1)
@@ -32,7 +32,7 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         self.stop = asyncio.Event()
         app = web.Application()
         app.router.add_get("/api/status", reply({"api_version": 1}))
-        app.router.add_get("/api/schema", reply({"profile": [], "processor": []}))
+        app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
         app.router.add_get("/api/settings", reply({"profiles": []}))
         app.router.add_get("/api/live", live)
         self.runner = web.AppRunner(app)
@@ -62,6 +62,38 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await self.start_server(port)
             await wait_for(lambda: device.is_connected)
             await wait_for(lambda: updates[-1])
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
+    async def test_initial_offline_startup_recovers_using_cached_schema(self):
+        schema = {
+            "profile": [
+                {"key": "brightness", "type": "number", "min": -2, "max": 2, "step": 0.25}
+            ],
+            "processor": [],
+        }
+        port = await self.start_server()
+        await self.stop_server()
+
+        config = SymphonyVPConfig(
+            "offline", "Offline VP", "127.0.0.1", port, schema_cache=schema
+        )
+        device = SymphonyVPDevice(config)
+        self.assertEqual(device.schema, schema)
+
+        # The framework must be able to start/register entities from the cached
+        # schema even though the processor is unavailable at the first attempt.
+        self.assertTrue(await device.connect())
+        try:
+            self.assertFalse(device.is_connected)
+            self.assertEqual(device.schema, schema)
+
+            # Bring the processor back without another connect/subscribe call.
+            await self.start_server(port, schema=schema)
+            await wait_for(lambda: device.is_connected)
+            self.assertEqual(device.schema, schema)
+            self.assertEqual(config.schema_cache, schema)
         finally:
             await device.disconnect()
             await self.stop_server()
