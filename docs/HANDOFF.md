@@ -259,12 +259,19 @@ Proceed to **P3.2 — unregister a device only when the configured device is act
 
 The user requested replacing the Symphony VP Display Peak Select with a Number entity.
 
+Verified branch checkpoint after the documentation updates:
+- `feature-validation`: `4f77aafa31c32011b1928c82f3b0ed8c435b5983`.
+- `tests-and-docs`: `fabf27027ec821bead6cdec9fd50a9878c8bc8c8`.
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
+
+CI passed on exact code/docs checkpoint `a108ce9f7265e9427ec524a78725085ca2f4fd24`; the later commits on `tests-and-docs` update documentation only.
+
 - `feature-validation` now creates `number.<device>.tune_display_peak` with min 0, max 10,000, step 1, unit `nits`, and preferred `stepper` display mode.
 - The schema's suggested `stops` no longer restrict the entity's advertised/writeable values.
 - The same Number entity supports slider presentation through a user display-mode override or an activity slider widget bound to its value feature.
 - Absolute writes validate the requested bounds and one-nit step. Increment/decrement use the per-device write lock and default to one nit, clamped at 0 and 10,000.
 - `device.py` and `tune.py` are mirrored byte-for-byte to `tests-and-docs`.
-- `tests/test_tune.py` covers entity type/options, arbitrary in-range writes, out-of-range rejection, and increment/decrement at the upper bound.
+- `tests/test_tune.py` covers entity type/options, arbitrary in-range writes, out-of-range rejection, and increment/decrement clamping at both bounds.
 - `DECISIONS.md` and `TESTING.md` reflect the revised decision and implementation.
 - Tests run **#142** passed all 40 tests on exact commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`.
 - ARM64 Test Bundle run **#104** passed on that same exact commit, including ARM64 build and archive upload.
