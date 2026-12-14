@@ -10,7 +10,7 @@ This is the starting point for the next development conversation. Read this file
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
-| `tests-and-docs` | `a07a159583158b5983b982ee3be3bccda7306726` | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `tests-and-docs` | `6e62202a6b300a07bb6bc93c43f4e44baf5c1306` | Tests, CI/build workflows, engineering docs, mirrored runtime |
 
 The runtime file `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (Git blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
 
@@ -57,12 +57,7 @@ Test commits include `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f2
 
 ## Automated validation
 
-Latest workflows were rechecked against the current `tests-and-docs` head `a07a159583158b5983b982ee3be3bccda7306726`:
-
-- [Tests run #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) — completed successfully.
-- [ARM64 Test Bundle run #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650) — completed successfully.
-
-The Priority 2.1 regression test run #94 also passed all 33 tests, and ARM64 bundle run #58 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`. The newer #104/#68 runs validate the current docs-branch head. See `TESTING.md` for exact evidence and history.
+Latest fully completed workflows before this documentation refresh were [Tests #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) and [ARM64 Test Bundle #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650), both successful against `a07a159583158b5983b982ee3be3bccda7306726`. Subsequent docs-only commits also triggered CI: Tests #105 passed against `3bee81f`; Tests #106/#107 and ARM64 runs #69–#72 were still running/queued at the time of this update. The runtime code and tests were not changed by these documentation commits. The next chat must recheck the latest workflow results before claiming CI is green on the final docs head. Priority 2.1-specific run #94 passed all 33 tests and ARM64 run #58 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`. See `TESTING.md` for exact evidence and history.
 
 ## Validation still outstanding
 
