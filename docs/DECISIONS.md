@@ -336,4 +336,7 @@ The approved implementation normalizes host input to a bare hostname or IP liter
 Focused tests cover hostnames, IPv4, bare/bracketed IPv6, whitespace, scheme/trailing-slash normalization, invalid host inputs, IPv6 probe URLs, missing/unsupported API versions, and the existing port boundaries. Runtime implementation is on `feature-validation`; all changed runtime files are mirrored byte-for-byte on `tests-and-docs`. `main` remains untouched. No ARM64, simulator, physical Remote, or live-device validation was performed for P4.
 
 
-P4 checkpoint: `feature-validation` is at `c2a86e7a73ffef449275b0a4bc7605f5a22297c6`; `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; the P4 source/test checkpoint on `tests-and-docs` is `99b64aa531327d5aae04de97840e921cf6708935`, followed by documentation commits. The available GitHub Actions lookup returned no Tests run for the P4 commits, so compilation and full-suite CI are not claimed as passing.
+P4 checkpoint: `feature-validation` is at `c2a86e7a73ffef449275b0a4bc7605f5a22297c6`; `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; the P4 source/test checkpoint on `tests-and-docs` is `99b64aa531327d5aae04de97840e921cf6708935`, followed by documentation commits. Tests #251 (run ID `49353439201`) passed dependency installation, compilation, and all 75 unit tests on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`; later commits update documentation only.
+
+
+P4 automated validation closure: Tests #251 (run ID `49353439201`) passed compilation and all 75 unit tests on exact `tests-and-docs` source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. No ARM64, simulator, physical Remote, or live-device validation was performed.
