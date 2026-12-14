@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "exploration/**"
+      - tests-and-docs
   workflow_dispatch:
 
 permissions:
