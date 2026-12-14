@@ -1,0 +1,212 @@
+
+@'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Symphony VP - Tone Mapping</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 14px;
+  background: #101319;
+  color: #f1f4f8;
+  font-family: Arial, sans-serif;
+}
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+h1 { font-size: 19px; margin: 0; }
+.status { color: #58d69b; font-size: 11px; }
+.status:before { content:"● "; }
+.card {
+  background: #1b222d;
+  border: 1px solid #303b4a;
+  border-radius: 12px;
+  padding: 13px;
+  margin-bottom: 12px;
+}
+.label {
+  color: #9eacbd;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.value {
+  font-size: clamp(29px, 8vw, 43px);
+  font-weight: bold;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.unit { font-size: 12px; color: #9eacbd; font-weight: normal; }
+.sub { color: #8c9aab; font-size: 11px; margin-top: 3px; }
+svg { width: 100%; height: auto; display: block; }
+.curve-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom: 8px;
+}
+.tag {
+  background:#263c38;
+  color:#72e0ad;
+  padding:4px 7px;
+  border-radius:5px;
+  font-size:10px;
+}
+.footer {
+  color:#738196;
+  font-size:10px;
+  text-align:center;
+  margin-top:10px;
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Symphony VP</h1>
+  <div class="status">LIVE SIMULATION</div>
+</div>
+
+<div class="card">
+  <div class="metrics">
+    <div>
+      <div class="label">Frame Peak</div>
+      <div class="value" id="frame">428<span class="unit"> nits</span></div>
+      <div class="sub">Current frame</div>
+    </div>
+    <div>
+      <div class="label">Smoothed Peak</div>
+      <div class="value" id="smooth">315<span class="unit"> nits</span></div>
+      <div class="sub">Temporal average</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="curve-title">
+    <div class="label">Tone Mapping Curve</div>
+    <div class="tag" id="curveMode">LOOK-AHEAD</div>
+  </div>
+  <svg viewBox="0 0 340 220" role="img" aria-label="Animated tone mapping curve">
+    <g stroke="#344151" stroke-width="1">
+      <path d="M38 15 V180 H325"/>
+      <path d="M38 139 H325 M38 98 H325 M38 57 H325 M110 15 V180 M182 15 V180 M254 15 V180"
+            stroke-dasharray="3 4"/>
+    </g>
+    <g fill="#8795a7" font-size="9">
+      <text x="4" y="18">1000</text>
+      <text x="12" y="60">750</text>
+      <text x="12" y="101">500</text>
+      <text x="12" y="142">250</text>
+      <text x="28" y="193">0</text>
+      <text x="34" y="207">0</text>
+      <text x="101" y="207">250</text>
+      <text x="174" y="207">500</text>
+      <text x="246" y="207">750</text>
+      <text x="298" y="207">1000</text>
+      <text x="145" y="219">Input (nits)</text>
+      <text transform="translate(9 135) rotate(-90)">Output (nits)</text>
+    </g>
+    <path id="curve" d="M38 180 C100 140 180 65 325 40"
+          fill="none" stroke="#55c9ff" stroke-width="3"
+          stroke-linecap="round"/>
+    <circle id="curveDot" cx="180" cy="90" r="4" fill="#ffffff"/>
+  </svg>
+  <div class="sub" id="curveInfo">Input peak: 1000 nits · Output target: 130 nits</div>
+</div>
+
+<div class="card">
+  <div class="label">Signal Information</div>
+  <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:13px">
+    <span style="color:#9eacbd">Processing</span>
+    <span>Active</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:9px;font-size:13px">
+    <span style="color:#9eacbd">Look-ahead</span>
+    <span id="lookahead">4 frames</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:9px;font-size:13px">
+    <span style="color:#9eacbd">Output target</span>
+    <span>130 nits</span>
+  </div>
+</div>
+
+<div class="footer">DEMO DATA · NOT CONNECTED TO SYMPHONY VP</div>
+
+<script>
+const frameEl = document.getElementById("frame");
+const smoothEl = document.getElementById("smooth");
+const curve = document.getElementById("curve");
+const dot = document.getElementById("curveDot");
+const mode = document.getElementById("curveMode");
+const info = document.getElementById("curveInfo");
+const lookahead = document.getElementById("lookahead");
+
+let frame = 428;
+let smooth = 315;
+let peak = 1000;
+let target = 130;
+let tick = 0;
+
+function curveY(x, inputPeak, outputTarget) {
+  const normalized = x / 1000;
+  const knee = Math.min(0.88, outputTarget / 1000 + 0.18);
+  const strength = Math.max(0.25, Math.min(0.9, inputPeak / 1400));
+  const y = outputTarget * (
+    1 - Math.exp(-normalized * (2.3 + strength * 3.2))
+  ) / (1 - Math.exp(-(2.3 + strength * 3.2)));
+  return 180 - Math.min(165, y / 1000 * 165 + normalized * knee * 75);
+}
+
+function drawCurve() {
+  let d = "";
+  for (let x = 0; x <= 1000; x += 20) {
+    const px = 38 + x / 1000 * 287;
+    const py = curveY(x, peak, target);
+    d += (x === 0 ? "M" : "L") + px.toFixed(1) + " " + py.toFixed(1) + " ";
+  }
+  curve.setAttribute("d", d);
+  const dx = 38 + Math.min(frame,1000) / 1000 * 287;
+  dot.setAttribute("cx", dx);
+  dot.setAttribute("cy", curveY(Math.min(frame,1000),peak,target));
+  info.textContent = "Input peak: " + peak + " nits · Output target: " + target + " nits";
+}
+
+function update() {
+  tick++;
+
+  // Alternate between darker and brighter scenes.
+  if (tick % 12 === 1) {
+    peak = [600, 1000, 1500, 2500, 4000][Math.floor(Math.random()*5)];
+    target = [100, 130, 150][Math.floor(Math.random()*3)];
+    mode.textContent = tick % 24 < 12 ? "LOOK-AHEAD" : "REACTING";
+    lookahead.textContent = tick % 24 < 12 ? "4 frames" : "Scene change";
+  }
+
+  // Simulate moment-to-moment frame variation.
+  frame = Math.max(30, Math.min(peak,
+    frame + (Math.random() - 0.42) * peak * 0.24));
+  smooth = smooth * 0.82 + frame * 0.18;
+
+  frameEl.innerHTML = Math.round(frame) + '<span class="unit"> nits</span>';
+  smoothEl.innerHTML = Math.round(smooth) + '<span class="unit"> nits</span>';
+  drawCurve();
+}
+
+drawCurve();
+setInterval(update, 900);
+</script>
+</body>
+</html>
+'@ | Set-Content -Encoding UTF8 index.html
