@@ -1,53 +1,101 @@
 # Symphony VP — Unfolded Circle Integration
 
-A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote.
+A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Status:** Active development on `dev/framework-bootstrap`. Native sensor/control implementation is in place and automated tests passed at a prior checkpoint. Simulator and live-device validation remain outstanding for several write/action paths; see [Validation](docs/TESTING.md).
+> **Release status (14 December 2026):** The first release candidate is on `main` at `bca18c9`. The native integration and embedded Live Dashboard are implemented. An initial smoke test on the Remote succeeded for sensor updates and Web View launch. Tomorrow's work is a focused hardening pass, full test run, ARM64 package validation, and the first public `0.1.0` release. This is not yet a claim that every control has been exhaustively validated.
 
-## Current native capabilities
+## Current capabilities
 
-- **20 curated sensors** — input presence/resolution/frame rate/EOTF/Dolby Vision/LLDV, output mode/signal/colorimetry, processing/engine state, frame and smoothed peak, average brightness, output gamut, picture/audio delay, and audio state/format/channels.
-- **Profile selection** — select the active Symphony profile.
-- **Everyday profile tuning** — Display Peak (discrete schema stops), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space when supplied by the device schema.
-- **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames when supplied by the schema.
-- **Compare action** — invokes Symphony's temporary 30-second bypass endpoint.
-- **Connection setup** — configurable HTTP port, defaulting to 80.
+### Native telemetry — 31 sensors
 
-The complete Symphony schema remains cached internally; only curated everyday settings are exposed as native Remote controls. Controls honor schema `when` dependencies.
+All sensor values come from the latest Symphony VP status snapshot and are refreshed through the shared `/api/live` Server-Sent Events stream.
 
-## Symphony VP API and telemetry
+| Area | Sensors |
+|---|---|
+| Input signal | Input Present, Input Resolution, Input Frame Rate, Input EOTF, Dolby Vision Input, Low Latency Dolby Vision, Input Colour Format, Input Bit Depth, Input MaxCLL, Input MaxFALL, Mastering Display Peak, Mastering Display Black |
+| Output signal | Output Mode, Output Signal, Output Colorimetry |
+| Processing and engine | Processing, Engine Running, Frame Peak, Smoothed Peak, Average Brightness, Output Gamut, Source Peak, Look-ahead Delay, Missed Measurements, Scene Cuts |
+| Picture geometry | Detected Aspect Ratio |
+| Timing and audio | Picture Delay, Audio Delay, Audio State, Audio Format, Audio Channels |
 
-The integration targets Symphony VP's documented HTTP API:
+The integration does not substitute assumed values when the processor omits optional metadata. Missing fields are reported as unknown; a lost connection makes sensors unavailable until the live stream recovers.
 
-- Base URL: `http://<host>:<port>/` (default port 80)
-- `GET /api/status`, `GET /api/schema`, and `GET /api/settings` for connection and configuration state
-- `GET /api/live` for the Server-Sent Events status stream
-- `POST /api/active` and `PATCH /api/profiles/{id}` for profile selection and profile-setting changes
-- `PATCH /api/processor` for processor settings
-- `POST /api/compare` for temporary processing bypass
+### Native controls
 
-The upstream API documentation is maintained by the Symphony VP project: [docs/api.md](https://github.com/alexscotti/symphonyvp/blob/main/docs/api.md).
+- **Active Profile** — selects the active Symphony profile.
+- **Profile tuning** — curated schema-driven controls for Display Peak, Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space, when supported by the connected schema.
+- **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames, when supported by the processor schema.
+- **Compare (30 s)** — invokes Symphony's temporary processing bypass endpoint.
 
-The API currently documents no authentication. Keep the device on a trusted LAN; do not expose its control API to the public internet.
+The complete schema is retained internally, but the Remote exposes only the curated everyday controls. Choices, numeric ranges, steps, Display Peak stops, and `when` dependencies are taken from the device schema. Controls that are not applicable to the active configuration are unavailable rather than being presented as actionable.
+
+### Embedded Live Dashboard
+
+The integration includes an embedded, read-only Web View dashboard with:
+
+- Compression Curve view.
+- Source vs. Screen view.
+- Live signal and processing metrics.
+- Curve markers and status information.
+
+The dashboard is served by the integration on HTTP port `9990` by default. It consumes the integration's in-memory device state and shared SSE feed; it does not open a second connection to Symphony VP. If the optional dashboard server cannot start, native sensors and controls continue to initialize.
+
+## API and connection model
+
+- Symphony VP base URL: `http://<host>:<port>/`; default API port is `80`, with a configurable custom port.
+- Initial setup reads `/api/info`, `/api/status`, `/api/schema`, and `/api/settings`.
+- Ongoing telemetry uses `GET /api/live` (SSE), not frequent status polling.
+- Profile selection and profile writes use the documented active/profile endpoints.
+- Processor writes use `PATCH /api/processor`.
+- Compare uses `POST /api/compare` for the documented 30-second bypass.
+- One shared API client/session is used per configured device.
+
+The upstream API currently documents no authentication. Keep the processor API on a trusted LAN and do not expose it directly to the public internet.
+
+## Requirements
+
+- Unfolded Circle Remote 2 or Remote 3 with Core API **0.22.0 or newer**.
+- Symphony VP with its HTTP API enabled.
+- Network reachability from the integration runtime to the processor.
+- Python 3.11+ for source/development execution.
+- Runtime dependencies are pinned in `requirements.txt`: `ucapi==0.8.0`, `ucapi-framework==1.10.0`, and `aiohttp>=3.9.0,<4`.
+
+## Configuration
+
+Add **Symphony VP** in the Remote's integration settings and provide:
+
+- Device Name.
+- IP Address or Hostname.
+- HTTP Port (defaults to `80`).
+
+The embedded dashboard has separate network settings:
+
+| Environment variable | Default | Purpose |
+|---|---:|---|
+| `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | Dashboard HTTP port |
+| `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Dashboard bind address |
+| `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Explicit base URL override reachable by the Remote |
+
+For an external integration host, ensure the Remote can reach the host and port. Set the URL override when Docker port mapping, reverse proxying, or network routing makes automatic address selection unsuitable.
 
 ## Validation status
 
-Automated tests and source compilation passed in GitHub Actions run #19 (ID `49151239780`) for commit `986e38e6f615835ea41abe88176aef9e08ceb48a`. A README-only commit followed that run; re-run CI for the current branch head before treating the latest revision as CI-verified.
+| Area | Current status |
+|---|---|
+| Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
+| Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
+| Compare action | Implemented; live action behavior still needs explicit confirmation |
+| SSE connection lifecycle | Implemented; unit test covers disconnect and recovery |
+| Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
+| Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
+| Exhaustive control validation | Outstanding |
+| Release package | Must be built and inspected on the ARM64 workflow before release |
 
-The following still require simulator/live-device confirmation: profile and tune writes, processor writes and conditional behavior, Compare, final Remote presentation, and custom-port reconnect behavior. See [docs/TESTING.md](docs/TESTING.md) for the checklist and [docs/DECISIONS.md](docs/DECISIONS.md) for project decisions.
+See [docs/TESTING.md](docs/TESTING.md) for the hardening checklist and [docs/DECISIONS.md](docs/DECISIONS.md) for the branch and engineering decisions.
 
-## Web Control / Web View
+## Development checks
 
-Web Control is the next development phase after native entity validation. The architecture must first be checked against the current supported Unfolded Circle Web View contract; no browser/runtime assumptions should be made. See [docs/WEB_CONTROL.md](docs/WEB_CONTROL.md) and the ready-to-use [implementation prompt](docs/WEB_CONTROL_PROMPT.md).
-
-## Development
-
-- Python 3.11+
-- `ucapi==0.8.0`
-- `ucapi-framework==1.10.0`
-- `aiohttp>=3.9.0,<4`
-
-Run the automated checks from the repository root:
+From the repository root:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -55,9 +103,21 @@ python -m compileall -q intg_symphonyvp tests
 python -m unittest discover -s tests -v
 ```
 
-## Project boundaries
+The GitHub Actions test workflow runs compilation and unittest discovery on Python 3.11. The ARM64 bundle workflow builds the Unfolded Circle install archive and verifies that the executable, driver metadata, and packaged dashboard assets are present.
 
-- This repository contains the Unfolded Circle integration only.
-- The Symphony VP firmware/API repository is an external dependency and will not be modified here.
-- `dev/framework-bootstrap` is the active implementation branch; `main` remains untouched unless explicitly authorized.
-- Web View work follows native integration validation and must not regress native entities.
+## Repository layout and branch policy
+
+- `main` is the release target and contains runtime integration code.
+- `feature-validation` is currently synchronized exactly to `main`.
+- `tests-and-docs` holds tests, workflows, development documentation, and the standalone Web Control prototype.
+- `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
+- Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
+- Do not modify the external Symphony VP firmware/API repository or open upstream PRs without an explicit plan.
+
+The old root-level `web-control/` directory is a standalone prototype retained for reference. The packaged dashboard used at runtime is `intg_symphonyvp/web_control/`.
+
+## Support
+
+- [GitHub Issues](https://github.com/joemacjr92/uc-intg-symphonyvp/issues)
+- [Repository and releases](https://github.com/joemacjr92/uc-intg-symphonyvp)
+- [Unfolded Circle Community](https://unfolded.community/)
