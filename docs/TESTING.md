@@ -418,3 +418,13 @@ After each authorized implementation, add focused tests, mirror runtime files by
 ## ARM64 Test Bundle workflow trigger policy
 
 The `Build ARM64 Test Bundle` workflow is manual-only (`workflow_dispatch`). It does not run on pushes or commits. Use the separate Tests workflow for routine commit-level validation; dispatch the ARM64 workflow when an installable Remote bundle is needed for installation or targeted package verification. The manually dispatched workflow still runs compilation and the full unit-test suite before building and uploading the ARM64 archive.
+
+
+## Configurable Web Control HTTP port — implementation coverage
+
+- Added integration-level persistence in `web_control.json`; missing files use the default port `9990`.
+- Added a shared Dashboard HTTP Port field to the existing device add/update setup form. Values are validated as integer ports in the range `1`–`65535`; the form indicates that a restart is required.
+- `UC_SYMPHONY_WEBVIEW_PORT` overrides the saved value. `UC_SYMPHONY_WEBVIEW_BIND` remains independent, and `UC_SYMPHONY_WEBVIEW_URL` overrides only the advertised base URL.
+- The resolved listener port is also passed into automatic Web View URL generation to prevent a listener/advertisement mismatch.
+- Added unit coverage for defaulting, persistence/reload, environment precedence, invalid values, setup persistence, and listener/URL port consistency.
+- Runtime changes are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`. Automated test execution is pending; do not mark this task validated until the Tests workflow passes.
