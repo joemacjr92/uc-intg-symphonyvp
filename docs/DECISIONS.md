@@ -340,3 +340,10 @@ P4 checkpoint: `feature-validation` is at `c2a86e7a73ffef449275b0a4bc7605f5a2229
 
 
 P4 automated validation closure: Tests #251 (run ID `49353439201`) passed compilation and all 75 unit tests on exact `tests-and-docs` source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. No ARM64, simulator, physical Remote, or live-device validation was performed.
+
+
+## P5 release engineering — main branch preparation (2026-12-14)
+
+The approved branch-policy transition has begun. `main` was fast-forwarded to the validated P4 runtime baseline (`c2a86e7a73ffef449275b0a4bc7605f5a22297c6`) and now carries the automated test suite and the Tests workflow. The workflow runs on pushes to `main` and pull requests. `tests-and-docs` remains the home for development documentation and the mirrored test suite; `feature-validation` remains runtime-only. Do not merge the divergent `tests-and-docs` history into `main`.
+
+The public README on `main` now reflects the current 31-sensor implementation and Display Peak number control (0–10,000 nits, one-nit increments). `aiohttp` is pinned to `3.14.5` in both dependency manifests, matching the version used by the successful 75-test CI run. No LICENSE has been selected or added. No release workflow, tag, or GitHub Release has been created. The ARM64 Test Bundle remains manual-only.
