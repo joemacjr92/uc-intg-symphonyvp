@@ -146,3 +146,28 @@ python -m unittest discover -s tests -v
 ```
 
 Record results against the exact commit tested. Use **Not tested**, **Pass**, **Fail**, or **Blocked** for individual checks, and retain logs/API responses for failures.
+
+
+## Implementation log — Priority 1.1 (14 December 2026)
+
+**Offline startup/schema recovery — implementation in progress; validation not yet passed.**
+
+Runtime changes are on `feature-validation`:
+
+- `d5e88715effdc4f1ae9ba3f8d203375e7b3a2d6e` adds a persisted per-device `schema_cache` configuration field.
+- `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b` initializes the device from that cache, retains it across disconnects, allows the existing `PollingDevice` worker to start after an unavailable initial discovery, and retries discovery with bounded exponential backoff (1–30 seconds).
+- Successful rediscovery refreshes status/schema/settings and emits the device-connected event so the driver can register schema-derived entities that were not available from an empty cache.
+
+A regression test was added:
+
+- `341b381602778203cf5c30e719b087069b02eda2` adds `test_initial_offline_startup_recovers_using_cached_schema` to `tests/test_device.py`.
+- The corresponding runtime `config.py` and `device.py` changes were mirrored onto `tests-and-docs` in commits `cece5f9694661748991fe66b00ab90723ce4600a` and `2c47812eee10ed920755521eb42869b518fcf24b` so that its CI checkout exercises the implementation under test. This does not merge branches or change branch policy.
+
+Validation status for this change:
+
+- Automated tests / compilation: **Not tested**. No successful CI run has been confirmed for the new test commit.
+- Simulator: **Not tested**.
+- Physical Remote: **Not tested**.
+- Live Symphony VP recovery: **Not tested**.
+
+Do not mark Priority 1.1 complete until the offline-startup, delayed-availability, repeated-failure, and recovery regression coverage passes on the exact candidate commit.
