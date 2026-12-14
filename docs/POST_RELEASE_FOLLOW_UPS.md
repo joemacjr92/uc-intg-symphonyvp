@@ -32,7 +32,7 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 ## 2. Serialize disconnect with the initial connection attempt
 
 **Priority:** High — connection lifecycle correctness  
-**Status:** Open; race reproduced and a candidate fix reported in a scratch copy, not yet applied or validated in the repository.
+**Status:** Next implementation focus; not implemented in the repository. A candidate lock-based fix was observed in a scratch copy only. Inspect framework lifecycle/cancellation semantics before coding.
 
 ### Finding
 
@@ -85,7 +85,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 ## 4. Make Compare a momentary toggle control
 
 **Priority:** Medium — Remote interaction correctness  
-**Status:** Open; intended interaction model agreed, implementation and validation not yet completed.
+**Status:** Second implementation focus (after item 2); not implemented. Revalidate authoritative API/status behavior before choosing the control model.
 
 ### Finding
 
@@ -118,3 +118,15 @@ On 2026-12-14, `feature-validation` was deliberately reset to the exact `main` c
 - Do not assume scratch-copy fixes are production fixes. Reproduce and validate each change in the repository.
 
 The proposed v0.1.1 scope is these four items. Do not add unrelated enhancements to this corrective pass without discussing them first.
+
+
+## Next-session execution order — items 2 and 4
+
+The next development session is explicitly scoped to these two items, in order:
+
+1. **Item 2 — disconnect race.** Inspect `device.py`, recovery-worker lifecycle, and pinned `ucapi-framework==1.10.0` cancellation semantics. Add a deterministic event/barrier regression test before applying a narrow lock/lifecycle fix. Verify disconnect cannot be undone by a delayed initial connection and that normal reconnect remains possible.
+2. **Item 4 — Compare toggle.** Revalidate the authoritative Symphony VP API and live/status/SSE representation of Compare active state, early stop, and automatic expiry. Do not rely solely on the unverified earlier note about `seconds: 0`. Reuse existing SSE telemetry; do not add polling or another API session. Confirm UC interaction capabilities and define stale/unknown/error behavior before coding.
+
+For both items, runtime changes belong on `feature-validation`; tests and development documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Keep `main` and v0.1.0 immutable. No merge, tag, release, force-push, or manual ARM64 dispatch without separate approval.
+
+Item 1's corrected physical Remote range/write check remains outstanding and must not be represented as passed. Item 3's README correction is complete.
