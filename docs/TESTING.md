@@ -7,7 +7,7 @@ This plan distinguishes implemented code, automated coverage, user-reported live
 
 ## Current baseline
 
-The runtime release candidate is on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` is synchronized to the same commit.
+The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, two runtime commits ahead with the Priority 1.1 offline-startup/schema-cache implementation.
 
 Implemented runtime areas:
 
@@ -25,9 +25,9 @@ Implemented runtime areas:
 - The user reports that the existing **23 tests pass**.
 - The user inspected the controls against a locally running real Symphony VP API server and reports that the displayed values were correct.
 - An initial physical Remote smoke test previously succeeded for several sensors and the Web View.
-- These results do not cover the newly reported startup/reconnect races, concurrent writes, external changes to settings, or the failure cases below. Record exact commit and test scope when rerunning.
+- The Priority 1.1 regression coverage now exercises offline registration, delayed discovery, repeated failed attempts, recovery without another connect request, and cached tune-control creation. Concurrent writes and external settings changes remain untested.
 
-The recorded GitHub Actions Tests run **#38** (ID `49222666334`) passed on 14 December 2026 for `dev/framework-bootstrap` commit `e0cf48dc0416d11d4e454b73b21966d9a77fa312`. It is not a CI result for current `main` at `bca18c9`.
+The earlier GitHub Actions Tests run **#38** (ID `49222666334`) passed on `dev/framework-bootstrap`. More recently, Tests run **#58** (ID `49310079129`) passed on `tests-and-docs` commit `e9dc539879922409a5562d1fc2513530a26124de`: dependency installation, compilation, and all 27 unit tests passed against the pinned `ucapi-framework==1.10.0` and `ucapi==0.8.0`. This validates the Priority 1.1 automated test scope, not physical Remote behavior.
 
 ## Priority 1 — connection and write correctness
 
@@ -35,11 +35,11 @@ These are release blockers. Implement each with focused regression tests before 
 
 ### 1. Recover when the processor is unavailable at initial connection
 
-- [ ] Allow native entities to be created while the processor is offline by retaining/caching the last known schema and using it for entity registration.
-- [ ] Add a per-device retry/recovery loop for initial API discovery and connection.
-- [ ] Retry after wake/subscribe without relying on a single immediate attempt; use bounded backoff so slow Wi-Fi and a processor that boots later can recover.
-- [ ] Ensure a successful later connection refreshes status, schema/settings as appropriate, and updates entity availability.
-- [ ] Test boot with processor off, processor becoming available later, slow connection, repeated failures, and recovery without another Remote subscribe/wake event.
+- [x] Allow native entities to be created while the processor is offline by retaining/caching the last known schema and using it for entity registration.
+- [x] Add a per-device retry/recovery loop for initial API discovery and connection.
+- [x] Retry after wake/subscribe without relying on a single immediate attempt; use bounded backoff so slow Wi-Fi and a processor that boots later can recover.
+- [x] Ensure a successful later connection refreshes status, schema/settings as appropriate, and updates entity availability.
+- [x] Test boot with processor off, processor becoming available later, slow connection, repeated failures, and recovery without another Remote subscribe/wake event.
 
 ### 2. Serialize concurrent control writes
 
@@ -150,24 +150,23 @@ Record results against the exact commit tested. Use **Not tested**, **Pass**, **
 
 ## Implementation log — Priority 1.1 (14 December 2026)
 
-**Offline startup/schema recovery — implementation in progress; validation not yet passed.**
+**Offline startup/schema recovery — implementation and automated regression coverage complete; simulator and physical validation remain outstanding.**
 
-Runtime changes are on `feature-validation`:
+Runtime changes remain isolated to `feature-validation`:
 
-- `d5e88715effdc4f1ae9ba3f8d203375e7b3a2d6e` adds a persisted per-device `schema_cache` configuration field.
-- `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b` initializes the device from that cache, retains it across disconnects, allows the existing `PollingDevice` worker to start after an unavailable initial discovery, and retries discovery with bounded exponential backoff (1–30 seconds).
-- Successful rediscovery refreshes status/schema/settings and emits the device-connected event so the driver can register schema-derived entities that were not available from an empty cache.
+- `d5e88715effdc4f1ae9ba3f8d203375e7b3a2d6e` adds the persisted per-device `schema_cache` configuration field.
+- `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b` initializes the device from that cache, retains it across disconnects, allows the pinned `PollingDevice` worker to start after unavailable initial discovery, and retries discovery with bounded exponential backoff (1–30 seconds).
 
-A regression test was added:
+Regression coverage is maintained on `tests-and-docs`, with matching runtime files so CI exercises the same implementation:
 
-- `341b381602778203cf5c30e719b087069b02eda2` adds `test_initial_offline_startup_recovers_using_cached_schema` to `tests/test_device.py`.
-- The corresponding runtime `config.py` and `device.py` changes were mirrored onto `tests-and-docs` in commits `cece5f9694661748991fe66b00ab90723ce4600a` and `2c47812eee10ed920755521eb42869b518fcf24b` so that its CI checkout exercises the implementation under test. This does not merge branches or change branch policy.
+- `953a719c02f87ba55e7b50bbb1f97fe874e901ff` covers repeated offline attempts and verifies recovery creates only one live SSE stream.
+- `7f30b969da6d752e9f43691e0a4cbe1a5beb9be7` verifies schema-derived tune controls are built from the persisted schema cache.
+- `d145506b90f42f3561978ccf8517bb206e37017e` exercises the pinned framework's `async_add_configured_device()` path and verifies the cached brightness entity is registered while the processor is offline.
+- `bf8fbc0af26c381939a4348fb6c5795b4481795b` adds a slow initial-discovery test.
+- `e9dc539879922409a5562d1fc2513530a26124de` verifies the cached entity is unavailable while offline and becomes available after automatic recovery, without another connect or subscribe call.
 
-Validation status for this change:
+**Automated validation:** GitHub Actions Tests run **#58**, ID `49310079129`, passed on exact commit `e9dc539879922409a5562d1fc2513530a26124de`. Dependency installation, `compileall`, and all **27 unit tests** passed using Python 3.11 and the repository-pinned UCAPI dependencies.
 
-- Automated tests / compilation: **Not tested**. No successful CI run has been confirmed for the new test commit.
-- Simulator: **Not tested**.
-- Physical Remote: **Not tested**.
-- Live Symphony VP recovery: **Not tested**.
+**Still not tested:** Unfolded Circle simulator, physical Remote, and recovery against the user's live Symphony VP processor. The final physical Remote checklist remains a release gate; automated success does not substitute for that validation.
 
-Do not mark Priority 1.1 complete until the offline-startup, delayed-availability, repeated-failure, and recovery regression coverage passes on the exact candidate commit.
+Priority 1.1 automated coverage is complete. Proceed to Priority 1.2 (concurrent control-write serialization) while keeping physical validation outstanding.
