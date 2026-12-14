@@ -426,6 +426,30 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await device.disconnect()
             await self.stop_server()
 
+    async def test_compare_toggle_uses_timer_not_saved_processing_bypass(self):
+        port = await self.start_server()
+        self.compare_setting = "bypass"
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-saved-bypass", "Compare Saved Bypass", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: device.compare_active is False)
+            self.assertEqual(device.status["processing"], "bypass")
+            self.assertEqual(device.status["setting"], "bypass")
+
+            self.assertTrue(await device.toggle_compare())
+            self.assertTrue(device.compare_active)
+            self.assertEqual(self.compare_requests, [30])
+
+            self.assertTrue(await device.toggle_compare())
+            self.assertFalse(device.compare_active)
+            self.assertEqual(self.compare_requests, [30, 0])
+            self.assertEqual(device.status["processing"], "bypass")
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
     async def test_compare_auto_expiry_is_seen_through_existing_sse_stream(self):
         port = await self.start_server()
         device = SymphonyVPDevice(SymphonyVPConfig(
