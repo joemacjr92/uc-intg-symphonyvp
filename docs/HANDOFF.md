@@ -708,3 +708,61 @@ The Compare start/stop toggle remains a documented follow-up and must not displa
 - The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
 - `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
 - This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
+
+---
+
+# Current handoff — release validation complete; backup schema-cache review next (14 December 2026)
+
+## Repository and branch policy
+
+Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
+
+- `main` is the release target.
+- `feature-validation` is the runtime development branch.
+- `tests-and-docs` contains automated tests, workflows, and development documentation; runtime files are mirrored byte-for-byte when runtime changes are made.
+- Do not merge the divergent `tests-and-docs` history wholesale into `main`.
+- No force-push, unapproved branch-policy change, external Symphony VP project modification, tag, or GitHub Release.
+- Recheck live branch heads and CI before the next task; historical SHAs in this handoff are checkpoints, not assumptions about current state.
+
+## Current verified release status
+
+- All 16 runtime files were previously verified byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
+- `main` head at release validation: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- `tests-and-docs` documentation baseline before this update: `a47bd3f7bf16aeb95a550d3234c5b44c793c6ef6` (`docs/TESTING.md` blob); recheck the branch head independently.
+- `feature-validation` last recorded runtime head: `4ae7d4e0f1b32c37c813f495ec9100d0b071855f`; recheck before runtime work.
+- Tests workflow #287 (run ID `49362188491`) passed all 75 tests on exact `main` commit `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- ARM64 release-package workflow run `49366193894` completed successfully for manual dispatch targeting `main` at that same commit. The build and package validation passed; the release-attachment job was skipped as expected because this was not a published Release.
+- Uploaded artifact: `release-package-0.1.0`, artifact ID `16798381147`, approximately 16.5 MB, expires 30 days after upload. SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
+- Physical Remote install/upgrade validation passed. The user confirmed sensors, selects, and Web Control worked. The package lifecycle test was explicitly reported as passed.
+- The repository license is MPL-2.0; the root `LICENSE` file is present and the README/package metadata were updated.
+- No version tag or GitHub Release has been created. The manual ARM64 artifact is not a published release asset.
+
+## Next task — review backup configuration schema cache
+
+The user exported the Remote's configuration backup after the package lifecycle test and asked why the integration entry was so populated. The inspected JSON contains one Symphony VP device entry with host/port plus a substantial `schema_cache` object for processor and profile schemas, including groups and parameter metadata.
+
+The schema cache contains definitions/metadata, not a snapshot of active picture settings or secret credentials. However, the correct persistence boundary and lifecycle behavior still need code-level verification.
+
+Review only; do not start implementation until findings and a proposed behavior are presented.
+
+1. Read `docs/DECISIONS.md`, `docs/TESTING.md`, and this handoff completely, then inspect live branch heads and CI.
+2. Trace how the schema cache is added to the device configuration, serialized into UC configuration/backup, restored on startup, retained on disconnect, and refreshed after successful API discovery.
+3. Inspect schema/API version handling and what happens if a restored cache is old, incomplete, malformed, or incompatible with the currently connected Symphony VP.
+4. Review the offline-startup/entity-registration tests, cache-retention tests, and refresh/recovery tests. Confirm exactly which behaviors depend on the persisted cache.
+5. Assess whether the size and content are appropriate for UC configuration backup, or whether a separate persistence mechanism is warranted. Do not assume that moving it out of the backup is automatically safer; it could break offline registration or restore semantics.
+6. Present evidence, trade-offs, and a narrow recommendation. Only after approval, implement the chosen design and add regression coverage.
+
+Relevant existing decision: `docs/DECISIONS.md` says to persist the last-known schema per device in configuration so schema-derived entities can register while the processor is offline, retain it across disconnects, and refresh it after successful discovery. This review must explicitly validate that decision against the actual current code and UC backup behavior; do not silently reverse it.
+
+## After the backup review
+
+Return to final release readiness:
+- Review final release notes and outstanding known limitations.
+- Reconfirm exact release candidate source, tests, and ARM64 artifact evidence.
+- Obtain separate explicit approval before creating `v0.1.0` or publishing a GitHub Release.
+- Do not dispatch the manual ARM64 workflow again without a specific reason and explicit approval.
+
+## Standing validation distinctions
+
+Continue to distinguish implementation, unit/CI, simulator, physical Remote, live-device, ARM64 manual artifact build, tag-triggered build, and published Release evidence. Do not claim the manual artifact is attached to a Release. Do not repeat P1/P2 physical checks the user previously deferred/skipped.
+
