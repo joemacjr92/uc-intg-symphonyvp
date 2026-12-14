@@ -85,8 +85,8 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
 | Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
-| SSE connection lifecycle | Implemented; unit test covers disconnect and recovery |
-| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow passed; latest full CI also passed |
+| SSE connection lifecycle | Implemented; offline recovery test now waits for the server-observed replacement SSE request; corrected CI pending |
+| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow have passed on prior checkpoints; latest CI discrepancy is under test-only correction |
 | Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
 | Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
 | Exhaustive control validation | Outstanding |
@@ -126,8 +126,10 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 
 ## Latest development validation
 
-- [Tests #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) — passed against `tests-and-docs` checkpoint `a07a159`.
-- [ARM64 Test Bundle #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650) — passed against the same checkpoint.
-- The runtime `device.py` mirror is byte-identical between `feature-validation` and `tests-and-docs`.
-- Automated CI is green. Simulator and physical Remote validation of P1/P2.1 remain outstanding.
-- Next planned work: Priority 2.2 dashboard heartbeat and update-rate control. Do not begin without explicit direction.
+- [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) — passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
+- [ARM64 Test Bundle #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098096) — failed in the preliminary unit-test stage on that same commit; the ARM64 package build was skipped.
+- The failure was an early assertion in the offline-recovery test: device discovery/settings-worker startup preceded the server-observed replacement SSE request. The test now waits for that request explicitly.
+- Test-only correction: `063c6a70872a5994ec46356ce84b7a1038e0dff9` on `tests-and-docs`; CI for this commit is pending.
+- Runtime `device.py` remains byte-identical between `feature-validation` and `tests-and-docs`; no runtime change was made.
+- Simulator and physical Remote validation of P1/P2.1 remain outstanding.
+- Next task: verify the corrected test and its CI. Do not start Priority 2.2 until separately authorized.
