@@ -1,66 +1,68 @@
-# Prompt: Start Symphony VP Web Control Work
+# Next Session Handoff — Hardening and First Release
 
-We are continuing the existing Unfolded Circle integration project:
+**Project:** Symphony VP Unfolded Circle integration  
+**Repository:** https://github.com/joemacjr92/uc-intg-symphonyvp  
+**Release target:** `0.1.0`  
+**Checkpoint:** 14 December 2026
 
-Repository: https://github.com/joemacjr92/uc-intg-symphonyvp
-Active branch: `dev/framework-bootstrap`
-Local checkout (if available): `C:\Users\josep\Projects\uc-intg-symphonyvp`
+## Start here
 
-Read these project documents first:
+Read these files on `tests-and-docs` first:
+
 - `README.md`
 - `docs/DECISIONS.md`
 - `docs/TESTING.md`
 - `docs/WEB_CONTROL.md`
 
-## Project context
+Then inspect the actual current branch heads and source. Do not assume this handoff is more current than Git.
 
-This is a native Unfolded Circle integration for Symphony VP. The native layer already includes:
-- 20 curated sensors, including signal/input state, Dolby Vision/LLDV, output format, processing/engine state, peak/brightness/gamut, picture delay, and audio telemetry.
-- Active Profile selector and Compare (30 s) button.
-- Curated profile controls: Display Peak (discrete schema stops), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space where supplied by the schema.
-- Curated processor selects for Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames where supplied by the schema.
-- Configurable HTTP port (default 80).
-- A shared API client and `/api/live` SSE status stream.
+## Current branch layout
 
-Important: automated tests have passed at a prior checkpoint, but processor writes, Compare, conditional presentation, and the final Remote UI still require simulator/live-device verification. Do not state they are live verified. Ask for or use the latest user test results before changing behavior that depends on them.
+- `main` is the release target and currently points to `bca18c93835ae10347004800aa4bdb09a85c8777`.
+- `feature-validation` is currently an exact match to `main`.
+- `tests-and-docs` contains tests, workflows, docs, and the standalone Web Control prototype.
+- `archive/feature-validation-pre-main-sync` preserves the old validation branch head at `e131c4c`.
 
-## First task: establish the supported Web View contract
+Do not merge or force-update branches without an explicit plan. Keep tests and development docs on `tests-and-docs`. Do not change the external Symphony VP repository or open upstream PRs.
 
-Do not begin by writing UI code.
+## Implemented runtime scope
 
-1. Inspect the current branch head and working tree. Preserve existing user changes.
-2. Inspect the current integration architecture, manifest, dependency versions, setup/configuration flow, API client, device lifecycle, entity factories, and tests.
-3. Consult current official Unfolded Circle documentation and maintained example integrations for the exact Web View/Web Control feature supported by the project's target Remote/core version and `ucapi` / `ucapi-framework` versions.
-4. Determine precisely how the Web View is declared, served, loaded, authenticated/authorized, updated, and connected to integration commands/events. Do not infer or invent APIs.
-5. Determine whether the supported architecture is Remote-hosted, integration-served, or another model. Explain the choice and its limitations.
-6. Map the existing Symphony state/settings methods to a proposed Web View state and command contract.
-7. Produce a concise architecture proposal, file-change plan, risks, and test plan. Stop for review if a material platform/API decision is uncertain.
+- 31 native telemetry sensors.
+- Active Profile selector.
+- Curated profile tune selects/numbers based on Symphony schema.
+- Curated processor choice controls based on processor schema.
+- Compare action for the documented 30-second bypass.
+- Configurable Symphony API port, default 80.
+- One shared API client/session per device and upstream `/api/live` SSE telemetry.
+- Embedded read-only dashboard served from `intg_symphonyvp/web_control/static/`.
+- Native Web View entity, device-specific dashboard URLs, local dashboard SSE bridge.
+- Dashboard server default port 9990, configurable bind and published URL.
 
-## Implementation guardrails
+The root `web-control/` directory is an earlier standalone prototype, not the runtime implementation.
 
-- Work only in `joemacjr92/uc-intg-symphonyvp` on `dev/framework-bootstrap`.
-- Do not change `main`, create/merge upstream PRs, or modify the Symphony VP firmware/API repository without explicit approval.
-- Reuse the existing configured host and HTTP port, device abstraction, schema/settings cache, and shared API client wherever possible.
-- Use the existing `/api/live` SSE stream for telemetry. Do not add frequent status polling or a second independent long-lived API session.
-- Use only documented Symphony VP API endpoints and schema-valid values.
-- Respect all schema `when` dependencies.
-- Keep the Web View curated; do not expose every advanced schema field.
-- Keep native entities fully functional if the Web View fails or is unsupported.
-- Separate UI presentation from API/device logic.
-- Model loading, pending, success, failure, disconnected, and stale states explicitly.
-- Reflect server-returned state after a write; do not assume success from an optimistic UI update.
-- Add focused tests and run compileall plus the complete unittest suite after implementation.
-- Clearly label each result as implemented, unit/CI tested, simulator tested, or live-device verified.
+## Validation evidence
 
-## UX goal
+- Initial Remote smoke test: user reported several sensors and the Web View working.
+- GitHub Actions Tests run #38 passed on `dev/framework-bootstrap`, commit `e0cf48dc0416d11d4e454b73b21966d9a77fa312`, including Priority 1 sensor tests.
+- That CI result is not a CI result for current `main` SHA `bca18c9`.
+- Seven test modules exist. The sensor test on `tests-and-docs` must match the expanded 31-sensor/Priority 1 test version before treating the branch test suite as current.
+- No claim is made that all profile/processor writes, Compare behavior, network variants, or packaging have been exhaustively tested.
 
-Create a responsive, information-dense but readable control surface for:
-- Current input/output signal and Dolby Vision state.
-- Tone-mapping profile and everyday tune controls.
-- Processor state and applicable Look-ahead controls.
-- Useful telemetry such as frame/smoothed peak, gamut, picture delay, and audio status.
-- A clearly labeled temporary Compare (30 s) action.
+## Mission for this session
 
-Treat this as a starting UX direction, not a fixed layout. Use the actual supported Web View viewport, components, and bridge contract to shape the design.
+Perform a focused release-hardening pass, not a feature-development sprint.
 
-Begin with platform/API research and an architecture proposal. Do not code against guessed Web View interfaces.
+1. Confirm branch heads and inspect the exact diff for the candidate.
+2. Review API client, device lifecycle, setup probe/flow, profile and processor writes, Compare, sensor extraction, Web View server lifecycle, and packaging.
+3. Look for crashes from malformed/partial API data, task leaks, reconnect races, stale state, missing timeouts, session cleanup issues, and multi-device isolation problems.
+4. Update/add focused tests for actual defects found.
+5. Run clean Python 3.11 dependency installation, compileall, and the full unittest suite.
+6. Build the ARM64 Unfolded Circle bundle and inspect the archive layout and packaged dashboard assets.
+7. Perform final Remote installation/smoke checks and record exact results.
+8. Only when the release gate in `docs/TESTING.md` is met, prepare/tag/publish `v0.1.0`.
+
+Do not undertake broad refactoring or add new features unless a release-blocking defect requires it. Preserve the current working behavior and make small, reviewable changes.
+
+## Required reporting discipline
+
+For every check, report one of: **Not tested**, **Pass**, **Fail**, or **Blocked**. Distinguish unit-tested, simulator-tested, and physical-Remote smoke-tested behavior. Tie CI evidence to its exact commit SHA. Do not call the release complete until the ARM64 archive has been built and installed successfully.
