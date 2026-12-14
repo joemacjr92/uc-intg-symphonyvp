@@ -797,3 +797,30 @@ Do not dispatch another manual ARM64 build; the existing artifact already provid
 ## Standing validation distinctions
 
 Always distinguish implementation, unit/CI, simulator, physical Remote, live-device, manual ARM64 artifact build, tag-triggered build, and published Release evidence. A successful manual artifact is not a tag-triggered build and is not a published Release asset.
+
+
+---
+
+# Handoff update — malformed optional Web View URL review (14 December 2026)
+
+## Finding
+
+A review of the current implementation confirmed that malformed optional `UC_SYMPHONY_WEBVIEW_URL` values are already handled in both `main` and `feature-validation`. In `intg_symphonyvp/webview.py`, `create_webview()` validates the advertised base URL inside a `try` block, catches the expected `ValueError`, logs a warning, and returns no Web View entity. The two branches' `webview.py` files were confirmed byte-identical (blob `de7f5300e03738ec1be5eb6354abf25949c9e9b0`).
+
+This is not a missing runtime fix and no duplicate exception handler should be added. The guard is deliberately narrow: unrelated construction/programming errors must not be swallowed.
+
+## Remaining test follow-up
+
+Add regression coverage on `tests-and-docs` for:
+
+1. A malformed override such as `192.168.1.5:9990`, with the dashboard server marked as running, causes `create_webview()` to return an empty list and logs the configuration warning.
+2. The driver still registers the native sensor and available tuning entities when the optional Web View is suppressed.
+3. A valid advertised URL still creates the Web View entity.
+
+First inspect the existing test layout and factory/registry test seams; reuse existing fixtures and avoid changing runtime code unless the test demonstrates a real defect. Do not broaden the catch to all exceptions. This test-only follow-up is useful hardening, but it is not a release blocker unless it uncovers a defect.
+
+## Release preparation status
+
+The release candidate and evidence recorded in the preceding handoff remain the baseline: `main` candidate `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`, 75-test exact-head CI pass, successful manual ARM64 package build/archive validation, and user-confirmed physical Remote package lifecycle validation. Recheck live branch heads and workflow evidence before acting; do not assume historical SHAs are still current.
+
+No repository runtime changes, tags, or GitHub Releases were made during this review. The user has not yet authorized creation of `v0.1.0` or publication of the GitHub Release. The next chat should prepare and independently verify the release procedure, not execute it. Obtain explicit approval before creating the tag or publishing the Release.
