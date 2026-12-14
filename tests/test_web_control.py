@@ -2,11 +2,13 @@
 import asyncio
 import os
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
+from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.web_control import WebControlServer, webview_base_url
+from intg_symphonyvp.webview import create_webview
 
 
 class WebControlTests(unittest.IsolatedAsyncioTestCase):
@@ -54,6 +56,26 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
                 break
         self.assertTrue(heartbeat_seen)
         response.close()
+
+
+    def test_invalid_optional_webview_url_suppresses_only_webview_entity(self):
+        config = SymphonyVPConfig("living_room", "Living Room", "192.0.2.20")
+        with patch.dict(os.environ, {"UC_SYMPHONY_WEBVIEW_URL": "ftp://example.test/dashboard"}):
+            with patch("intg_symphonyvp.webview.web_control_server", Mock(is_running=True)):
+                with self.assertLogs("intg_symphonyvp.webview", level="WARNING") as captured:
+                    entities = create_webview(config, Mock())
+
+        self.assertEqual(entities, [])
+        self.assertIn("optional URL configuration is invalid", captured.output[0])
+        self.assertIn("living_room", captured.output[0])
+
+    def test_valid_optional_webview_url_still_creates_entity(self):
+        config = SymphonyVPConfig("living_room", "Living Room", "192.0.2.20")
+        with patch.dict(os.environ, {"UC_SYMPHONY_WEBVIEW_URL": "https://example.test:8443/dashboard"}):
+            with patch("intg_symphonyvp.webview.web_control_server", Mock(is_running=True)):
+                entities = create_webview(config, Mock())
+
+        self.assertEqual(len(entities), 1)
 
     def test_explicit_url_override(self):
         old = os.environ.get("UC_SYMPHONY_WEBVIEW_URL")
