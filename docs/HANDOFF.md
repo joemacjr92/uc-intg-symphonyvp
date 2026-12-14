@@ -381,3 +381,18 @@ Do not start coding until the setup/configuration architecture has been inspecte
 - Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
 - Keep automated tests/CI, ARM64 package build, simulator validation, physical Remote validation, and live-device verification distinct.
 - Do not repeat deferred/skipped P1/P2 physical checks unless the user explicitly reopens them.
+
+
+---
+
+# Handoff update — 14 December 2026 (ARM64 bundle workflow made manual-only)
+
+- Updated `.github/workflows/build-test-bundle.yml` on `tests-and-docs` so `Build ARM64 Test Bundle` is triggered only by `workflow_dispatch`; push triggers were removed.
+- Routine commits continue to run the lightweight Tests workflow. The ARM64 build/test bundle is now run on demand when an installable bundle or package-level verification is needed.
+- The manually dispatched ARM64 workflow still performs compilation and unit tests before the ARM64 PyInstaller build and archive upload.
+- Workflow change commit: `ff85af3bd4492cecdeae2a4aa8c75406b65323e2`.
+- No runtime files or `feature-validation` files were changed. `main` remains untouched. No ARM64 run has been dispatched as part of this change.
+
+## Immediate next task — configurable dashboard HTTP port
+
+Resume the setup/configuration design decision before implementation. The proposed approach is one integration-level persisted setting, default `9990`, exposed in the existing setup flow and shared across configured devices. Do not place it in each device's `SymphonyVPConfig`. Resolve precedence with `UC_SYMPHONY_WEBVIEW_PORT`; keep `UC_SYMPHONY_WEBVIEW_BIND` independent and `UC_SYMPHONY_WEBVIEW_URL` as an advertised URL override. Await user confirmation of the setup-screen placement and restart behavior before coding.
