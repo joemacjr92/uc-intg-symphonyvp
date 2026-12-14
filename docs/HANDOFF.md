@@ -1,4 +1,4 @@
-# Development Handoff — 14 December 2026 (historical notes; current checkpoint at end)
+# Development Handoff — 14 December 2026 (historical notes; latest P5 checkpoint at end)
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
@@ -14,7 +14,7 @@ This is the starting point for the next development conversation. Read this file
 
 All 16 runtime files were rechecked and are byte-identical between `feature-validation` and `tests-and-docs`. Tests #213 passed compilation and all 63 unit tests on exact source/test commit `78e5777558205a9a95bb0291c5571b88c1122951`; the current `tests-and-docs` head includes documentation-only updates after that tested commit.
 
-This file retains historical handoff notes below for chronology. The authoritative current task is in the final “P3 multiple-device routing and SSE isolation” section. Recheck live heads and workflows before work; never assume this checkpoint remains current.
+This file retains historical handoff notes below for chronology. The authoritative current handoff is the final P5 checkpoint. Recheck live heads and workflows before work; never assume an older checkpoint remains current.
 
 ## Completed implementation
 
@@ -601,3 +601,53 @@ All 16 runtime files were checked by Git blob SHA and match across `main`, `feat
 The first `main` CI run (#256) passed compilation and 75 tests on `7605b7cc9270c7cf12cd91fcb1342499032c4919`. The current main SHA still needs an exact-head CI run. Do not claim the latest SHA is fully CI-validated until that run is observed.
 
 Next work: get exact-head CI evidence, implement and review the tag-triggered ARM64 release workflow (not the manual Test Bundle), complete the packaging/reference cleanup audit, obtain the user's license decision, perform the package lifecycle checks on the Remote, then update release notes. Creating a tag or publishing a release remains a separate explicit approval. Keep `main` free of development-only documentation and do not merge the divergent `tests-and-docs` branch wholesale.
+
+
+---
+
+# Current handoff — P5 release engineering and Compare behavior clarification (14 December 2026)
+
+## Verified live branch state
+
+- `main`: `3a516079c158f56d74f617a5e9a77beae05fe896` — release-preparation branch.
+- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` — runtime-only development branch through P4.
+- `tests-and-docs`: `70f441cdba2120401bd4797156674116d2c72ffb` — development tests/workflows/docs and byte-identical runtime mirror.
+- Tests workflow #262 (run ID `49356032963`) passed compilation and all 75 tests on the exact current `main` head. [View run](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49356032963).
+- All 16 runtime files were checked by Git blob SHA and are byte-identical across `main`, `feature-validation`, and `tests-and-docs`. This verifies runtime file content, not strict branch ancestry.
+
+## Current project status
+
+- P1–P4 implementation and automated test/CI work is complete as recorded in this handoff and `TESTING.md`.
+- P4 passed Tests #251 on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4` (compilation and 75 tests).
+- P5 main-branch promotion/release preparation is in place; exact-head CI on `main` is now confirmed by Tests #262.
+- ARM64 Test Bundle is still manual-only and was not dispatched for this checkpoint.
+- No tag or GitHub Release exists. No LICENSE has been selected or added.
+- No release workflow has yet been created. No physical Remote package lifecycle validation has been performed.
+
+## Compare action — verified behavior and agreed future design
+
+- Current native action: `Compare (30 s)`; it sends `POST /api/compare` with `seconds: 30` and starts the temporary processing bypass.
+- The current integration action is start-only. It does not stop comparison early, does not toggle on a second press, and does not change its label. Symphony VP restores processing automatically after 30 seconds.
+- Upstream API supports stopping early with `POST /api/compare` and `{"seconds":0}`.
+- Agreed direction: a single fixed-label UC button should start comparison when inactive and stop it when active. Do not assume UC supports dynamically changing the button label/state. The Remote starts/stops the bypass; the visual A/B comparison is made by looking at the display.
+- This toggle is not implemented. Before coding, inspect whether authoritative `compare_s` (or equivalent) is already available and reliably updated through the existing `/api/live` SSE/status flow. Do not add a second API session or frequent polling. Define behavior for unknown/stale state and command failures, then add focused tests for start, early stop, timeout/auto-restore, state transitions, and failures.
+
+## Immediate next work — continue P5 release engineering
+
+The next chat should resume P5, not reopen P1–P4 or start the Compare enhancement by default. Follow the authoritative checklist in `docs/TESTING.md` and inspect current files/workflows before editing.
+
+1. Review the current `main` tree and existing ARM64 Test Bundle workflow. Design and implement a separate tag-triggered ARM64 release workflow that checks out the exact tag, validates the version against `driver.json` and `pyproject.toml`, installs/builds in the supported Unfolded Circle ARM64 environment, runs compile/tests, validates archive structure/executable permissions/required assets, generates SHA-256, and attaches archive plus checksum to a GitHub Release.
+2. Keep the existing ARM64 Test Bundle workflow manual-only. Do not dispatch it unless explicitly approved.
+3. Audit root `web-control/` (including `index.html.old`) and `docs/WEB_CONTROL_PROMPT.md` for packaging/runtime references. Do not delete files until the audit proves they are obsolete and the cleanup is explicitly presented for approval. Keep `docs/WEB_CONTROL.md`.
+4. Ask the user to choose a license before adding a LICENSE file; do not choose one on their behalf.
+5. Plan the separate physical Remote package lifecycle validation: clean install, startup, restart, upgrade, removal, and reinstall. Do not conflate this with the P1/P2 functional tests the user deferred/skipped.
+6. Prepare release notes and a release-readiness summary. Obtain separate explicit approval before creating a version tag or publishing a GitHub Release.
+
+## Standing rules
+
+- Runtime changes: `feature-validation` only; mirror runtime files byte-for-byte to `tests-and-docs` and verify.
+- Tests, workflows, and development docs: `tests-and-docs`. `main` remains the release target and already has the approved Tests workflow/test suite; do not merge divergent `tests-and-docs` history wholesale.
+- No tag, release, force-push, unapproved branch-policy change, external Symphony VP repository change, or manual ARM64 workflow dispatch without explicit user approval.
+- Do not repeat deferred/skipped P1/P2 physical functional tests.
+- Keep implementation, unit/CI, ARM64 package build, simulator, physical Remote, and live-device evidence distinct.
+- Before any work, read `docs/DECISIONS.md`, `docs/TESTING.md`, and this handoff, then recheck live branch heads and CI. Do not trust historical checkpoint SHAs without verification.
