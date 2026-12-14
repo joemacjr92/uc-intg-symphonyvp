@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through P3.2 is on `feature-validation` (`cfc7a86`). The matching runtime mirror, regression tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Tests #167 and ARM64 Test Bundle #131 passed on exact source/test commit `3514011`; later commits update documentation only. The Display Peak Number write path passed physical Remote verification. Simulator validation remains unperformed, and the user has deferred/skipped the remaining P1/P2 physical checks. Remaining P3–5 work is not complete; this is not a `0.1.0` release.
+> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c9`. Runtime hardening through P3.2 and the Web Control idle-curve reset are on `feature-validation` (`f9beb4b`). The matching runtime mirror, regression tests, CI workflows, and development documentation are maintained on `tests-and-docs` (latest verified pre-doc-update head `e8c7c56`). Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit `061912a`. The user has now visually confirmed the idle-curve reset on the installed dashboard: the curve clears when content stops, stays blank across graph-tab changes while idle, and repopulates when processing resumes. Display Peak's Number write path also passed physical Remote verification. Simulator validation remains unperformed, and the remaining P1/P2 physical checks remain deferred/skipped by user choice. Remaining P3–5 work is not complete; this is not a `0.1.0` release.
 
 ## Current capabilities
 
@@ -157,3 +157,10 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 ## Web Control — idle curve reset
 
 When content stops, the dashboard now clears the cached LUT and its rendered curve/fill/markers, returning to the blank graph state shown at startup. Axes and layout remain in place, and the graph repopulates when a new active LUT arrives. Regression coverage was added. Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117, including the ARM64 install archive build and upload.
+
+
+## Web Control idle-curve reset — manual visual validation closure
+
+**PASS — user-confirmed on 14 December 2026.** After installing the updated ARM64 bundle, the user confirmed all expected states: the curve clears when content stops, remains blank when switching graph tabs while idle, and repopulates when processing resumes. This closes the manual visual check for the client-side rendering fix. It does not require a physical Remote control-path test.
+
+The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passing on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`. The runtime source branch is `feature-validation` at `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; the test/docs branch head before this documentation update was `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`.
