@@ -651,3 +651,45 @@ The next chat should resume P5, not reopen P1–P4 or start the Compare enhancem
 - Do not repeat deferred/skipped P1/P2 physical functional tests.
 - Keep implementation, unit/CI, ARM64 package build, simulator, physical Remote, and live-device evidence distinct.
 - Before any work, read `docs/DECISIONS.md`, `docs/TESTING.md`, and this handoff, then recheck live branch heads and CI. Do not trust historical checkpoint SHAs without verification.
+
+
+---
+
+# Handoff update — 14 December 2026 (P5 ARM64 release workflow added)
+
+## Verified branch and CI state
+
+- `main`: `ae5a0a62e83266f6712118675804cb85d20b5834` — release workflow added.
+- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` — runtime-only branch, unchanged.
+- `tests-and-docs`: `4a9328fbf0d76a8fcea286d28dbe24fbfdd6b161` before this handoff documentation update.
+- Tests #268 (run ID `49360123245`) passed on exact `main` commit `ae5a0a62e83266f6712118675804cb85d20b5834`.
+- GitHub Actions recognizes `.github/workflows/release-arm64.yml` as an active workflow.
+- No tag, GitHub Release, manual dispatch, or ARM64 package build was performed.
+
+## Release workflow design
+
+The user approved keeping the release workflow on `main`, without merging the divergent `tests-and-docs` history. The workflow has:
+- `push.tags: v*` — build and validate the exact tagged commit; upload the archive and SHA-256 as workflow artifacts.
+- `workflow_dispatch` — explicitly select a branch, tag, or commit; build and validate it; upload workflow artifacts only.
+- `release.published` — rebuild the exact published release tag and attach the archive/checksum to the existing GitHub Release.
+- No ordinary branch-push or pull-request trigger; no automatic tag or Release creation.
+
+The pipeline validates version metadata, runs compileall and unit tests, uses the existing Unfolded Circle ARM64 PyInstaller image, checks the Remote bundle layout, executable bit, driver metadata and all dashboard static assets, creates the archive, and generates/checks SHA-256.
+
+The existing `.github/workflows/build-test-bundle.yml` on `tests-and-docs` remains manual-only and was not changed or dispatched. The new workflow's actual ARM64 build and Release attachment remain **Not tested** until an authorized tag/manual/release event is run.
+
+## Obsolete prototype audit
+
+The root `web-control/` directory on `tests-and-docs` is a standalone disposable PoC with its own server, requirements, and static files. The packaged runtime is exclusively under `intg_symphonyvp/web_control/`; the Test Bundle workflow packages only `intg_symphonyvp/web_control/static/`. `docs/WEB_CONTROL.md` accurately documents the packaged runtime and should be kept. `docs/WEB_CONTROL_PROMPT.md` is an old development handoff, not an active workflow input.
+
+No files have been deleted. Proposed cleanup is to remove the entire root `web-control/` directory and `docs/WEB_CONTROL_PROMPT.md`, then adjust the README and `docs/WEB_CONTROL.md` wording that currently says the prototype is retained. Await explicit user approval before deletion.
+
+## Next steps
+
+1. Obtain approval for the proposed obsolete-prototype cleanup, then remove only those audited paths and update references.
+2. Obtain the user's license selection before adding a LICENSE file.
+3. Perform the separate physical Remote package lifecycle checks: clean install, startup, restart, upgrade, removal, and reinstall. Do not repeat the P1/P2 functional tests already deferred/skipped.
+4. Prepare release notes/readiness summary.
+5. Do not create a tag or publish a GitHub Release without separate explicit approval. Do not dispatch the new manual workflow unless specifically requested.
+
+The Compare start/stop toggle remains a documented follow-up and must not displace P5 release engineering unless the user reprioritizes it.
