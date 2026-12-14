@@ -6,7 +6,9 @@ from unittest.mock import PropertyMock, patch
 
 from ucapi import StatusCodes
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
-from ucapi.number import Commands as NumberCommands, States as NumberStates
+from ucapi.number import (
+    Commands as NumberCommands, DisplayMode, Options as NumberOptions, States as NumberStates,
+)
 from ucapi_framework import ButtonEntity
 from ucapi_framework import NumberEntity, SelectEntity
 
@@ -26,6 +28,8 @@ SCHEMA = {
          "min": -2, "max": 2, "step": 0.25, "unit": "EV", "default": 0},
         {"key": "conditional", "label": "Conditional", "type": "number",
          "min": 0, "max": 10, "step": 1, "when": {"curve": ["spline"]}},
+        {"key": "display_peak", "label": "Display Peak", "type": "number",
+         "stops": [20, 30, 48, 100, 200]},
     ],
 }
 SETTINGS = {
@@ -76,10 +80,17 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
 
     def test_factory_builds_controls_from_schema(self):
         entities = create_tune_entities(self.config, self.device)
-        self.assertEqual(len(entities), 4)
+        self.assertEqual(len(entities), 5)
         self.assertIsInstance(entities[0], SymphonyProfileSelect)
         self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
-        self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 1)
+        self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 2)
+        display_peak = next(e for e in entities
+                            if isinstance(e, SymphonyTuneNumber)
+                            and e._entry.get("key") == "display_peak")
+        self.assertEqual((display_peak._minimum, display_peak._maximum, display_peak._step),
+                         (0, 10000, 1))
+        self.assertEqual(display_peak.options[NumberOptions.DISPLAY_MODE], DisplayMode.STEPPER)
+        self.assertEqual(display_peak.options[NumberOptions.UNIT], "nits")
 
     async def test_factory_builds_controls_from_persisted_schema_cache(self):
         config = SymphonyVPConfig(
@@ -98,13 +109,64 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await device.disconnect()
 
-    def test_display_peak_uses_schema_stops(self):
+    async def test_display_peak_accepts_continuous_values_within_bounds(self):
         entry = {"key": "display_peak", "type": "number", "stops": [20, 30, 48, 100, 200]}
-        entity = SymphonyTuneSelect(self.config, self.device, entry)
-        self.assertEqual(entity._choices(), [
-            (20, "20 nits"), (30, "30 nits"), (48, "48 nits"),
-            (100, "100 nits"), (200, "200 nits"),
-        ])
+        entity = next(e for e in create_tune_entities(self.config, self.device)
+                      if isinstance(e, SymphonyTuneNumber)
+                      and e._entry.get("key") == "display_peak")
+        result = await entity._handle_command(
+            entity, NumberCommands.SET_VALUE, {"value": 1234}
+        )
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.active_profile["display_peak"], 1234)
+
+    async def test_display_peak_rejects_values_outside_zero_to_ten_thousand(self):
+        entity = next(e for e in create_tune_entities(self.config, self.device)
+                      if isinstance(e, SymphonyTuneNumber)
+                      and e._entry.get("key") == "display_peak")
+        for value in (-1, 10001):
+            result = await entity._handle_command(
+                entity, NumberCommands.SET_VALUE, {"value": value}
+            )
+            self.assertEqual(result, StatusCodes.BAD_REQUEST)
+
+    async def test_display_peak_increment_decrement_uses_one_nit_and_clamps(self):
+        device = SymphonyVPDevice(self.config)
+        device._schema = {
+            "profile": [{"key": "display_peak", "type": "number",
+                         "stops": [20, 100, 1000]}],
+            "processor": [],
+        }
+        device._settings = {
+            "active_profile": "p1",
+            "profiles": [{"id": "p1", "name": "Cinema", "display_peak": 9999}],
+        }
+        device.push_update = lambda: None
+        writes = []
+
+        async def request(method, path, payload):
+            self.assertEqual((method, path), ("PATCH", "/api/profiles/p1"))
+            writes.append(payload["display_peak"])
+            device._settings["profiles"][0]["display_peak"] = payload["display_peak"]
+            return copy.deepcopy(device._settings)
+
+        device._client.request = request
+        entry = {"key": "display_peak", "label": "Display Peak", "type": "number",
+                 "min": 0, "max": 10000, "step": 1}
+        entity = SymphonyTuneNumber(self.config, device, entry)
+        try:
+            with patch.object(
+                SymphonyVPDevice, "is_connected", new_callable=PropertyMock, return_value=True
+            ):
+                results = [
+                    await entity._handle_command(entity, NumberCommands.INCREMENT, None),
+                    await entity._handle_command(entity, NumberCommands.INCREMENT, None),
+                    await entity._handle_command(entity, NumberCommands.DECREMENT, None),
+                ]
+            self.assertEqual(results, [StatusCodes.OK] * 3)
+            self.assertEqual(writes, [10000, 10000, 9999])
+        finally:
+            await device.disconnect()
 
     async def test_profile_selector_disambiguates_duplicate_names(self):
         entity = SymphonyProfileSelect(self.config, self.device)
