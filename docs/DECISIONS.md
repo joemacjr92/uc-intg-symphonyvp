@@ -139,3 +139,15 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Publish entity/dashboard updates only when the settings payload changes.
 - Cancel and await the refresh task on SSE loss and explicit disconnect before closing the shared API client.
 - Automated regression coverage exercises external profile switching, transient refresh failure, recovery, single-flight behavior, and task cleanup. CI status is recorded in `TESTING.md`.
+
+
+## Current checkpoint — Priority 2.1 (14 December 2026)
+
+- `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
+- `feature-validation` is at `2be696c7c80703fc81baaaf2d9b3bcedd84cab75`, containing Priority 1.1–1.3 and Priority 2.1 runtime changes.
+- `tests-and-docs` contains the matching runtime mirror, 33-test suite, workflows, and engineering docs. At the time of this checkpoint its head was `d62ac36cdfa813014eb57688ff03234bcb3392d5`.
+- Runtime `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
+- Priority 2.1 runtime commits: `cc7498dac408174a1a27a325782b144e33db355d` (settings worker) and `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (serialize refresh with processor writes).
+- Priority 2.1 regression test commits: `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f230c19b3a80758683ab570b34bb478`.
+- GitHub Actions Tests run #94 passed on `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed. ARM64 Test Bundle run #58 for that same source was still running at the time of this checkpoint.
+- No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
