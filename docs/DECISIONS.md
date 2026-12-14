@@ -239,3 +239,25 @@ No runtime code change, merge to `main`, tag, release, force-push, branch-policy
 The implementation is on `feature-validation` and mirrored byte-for-byte to `tests-and-docs` in `intg_symphonyvp/device.py` and `intg_symphonyvp/tune.py`. The Remote entity is a Number with range 0–10,000 nits and step 1. Schema-suggested `stops` are informational only and do not restrict values. The preferred display mode is stepper; slider presentation remains available through the entity display-mode override or an activity slider bound to the same `value` feature. Increment/decrement is serialized with other profile writes and clamps at the bounds.
 
 Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 tests passed and the ARM64 install bundle was created/uploaded. Later commits on `tests-and-docs` are documentation-only. Physical Remote verification passed on 14 December 2026: the user confirmed that changes made through the Display Peak Number entity were sent successfully and appeared in the Symphony VP web UI. This validates the tested Remote-to-processor write path, without implying exhaustive boundary or simulator testing.
+
+
+## Priority 3.2 — dashboard lifecycle cleanup (14 December 2026)
+
+- The pinned `ucapi-framework==1.10.0` source was inspected at the exact `v1.10.0` tag.
+- `BaseConfigManager.remove()` calls the configured remove handler only after removing the matching configuration record. `BaseConfigManager.clear()` calls the remove handler with `None` after clearing the configuration.
+- The framework's `BaseIntegrationDriver.on_device_removed()` calls `remove_device()` for one removed configuration or `clear_devices()` for a full clear. This framework cleanup removes device instances/entities and schedules their disconnect, but it does not know about this integration's independent Web Control registry.
+- Override `SymphonyVPDriver.on_device_removed()` to capture the device instance(s) before delegating to the framework, then unregister only those captured instances from `web_control_server`. Capture-before-super is required because the framework removes instances from its internal map.
+- Do not unregister from `SymphonyVPDevice.disconnect()`: ordinary Remote disconnect, standby, network loss, and later reconnect do not mean that the configured device was removed.
+- On unregister, drain each bounded subscriber queue before enqueueing its close sentinel. This prevents a full telemetry queue from dropping the close signal and leaving an SSE subscriber attached.
+- Regression coverage verifies single removal, full configuration clear, normal disconnect preservation, active SSE subscriber closure, route removal, and full-queue sentinel delivery.
+
+## Current checkpoint — Priority 3.2 complete (14 December 2026)
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
+- `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` — P3.2 runtime implementation.
+- `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca` — matching runtime mirror, P3.2 regression tests, and prior docs.
+- Runtime mirror identity: `intg_symphonyvp/driver.py` blob `c4696dfcf0d5be247797d3474c8cd1a731b2506a`; `intg_symphonyvp/web_control/__init__.py` blob `fb709a52876a16c7fe7965b2e2abd1e11a1611d9`. Both are byte-identical across `feature-validation` and `tests-and-docs`.
+- Tests run **#167** (ID `49337989051`) passed on exact test/source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
+- ARM64 Test Bundle run **#131** (ID `49337989078`) passed on that same commit, including the ARM64 executable, Remote bundle, archive, and artifact upload.
+- Display Peak Number entity physical Remote validation also passed: the user confirmed the value change was sent successfully and appeared in the Symphony VP web UI.
+- Remaining P3 work includes configurable dashboard HTTP port setup/persistence, runtime bind-failure isolation, and multiple-device routing coverage. Do not merge to `main`, tag, release, or alter branch policy without explicit approval.
