@@ -96,10 +96,10 @@ Do not generalize a successful sensor/Web View smoke test into proof that every 
 
 - `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; no changes were made to it.
 - `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, containing the Priority 1.1 offline-startup/schema-cache runtime changes.
-- `tests-and-docs` contains the matching runtime files, regression tests, and development documentation. Inspect its live head before relying on this checkpoint.
+- `tests-and-docs` is at `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`; it contains the matching runtime files, Priority 1.1 regression tests, and current development documentation.
 - `archive/feature-validation-pre-main-sync` remains the preserved pre-sync archive branch; no branch was force-updated.
 - The project pins `ucapi-framework==1.10.0` and `ucapi==0.8.0`. The Priority 1.1 regression now exercises that framework's `async_add_configured_device()` flow, including entity registration from the cached schema while the processor is offline.
-- GitHub Actions Tests run **#58** (ID `49310079129`) passed on `tests-and-docs` commit `e9dc539879922409a5562d1fc2513530a26124de`: dependency installation, Python compilation, and all 27 unit tests passed.
+- GitHub Actions Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, Python compilation, and the full unit-test suite passed. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including PyInstaller build, bundle preparation, archive creation, and artifact upload.
 - Priority 1.1 implementation and automated coverage are complete. Simulator, physical Remote, and live-device recovery validation remain **Not tested**.
 - Initial physical Remote smoke test previously succeeded for several sensors and the Web View page. It does not validate the new offline-startup behavior.
 
