@@ -63,7 +63,7 @@ Latest relevant workflow evidence before the test correction:
 - [ARM64 Test Bundle #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098096) failed in its preliminary unit-test job on that same commit; the ARM64 bundle build was skipped.
 - The failure was traced to the test asserting the second SSE stream before the mock server had observed its request. Runtime discovery marks the device connected and starts the settings worker before the poll loop opens the SSE request.
 - Test-only correction committed to `tests-and-docs` as `063c6a70872a5994ec46356ce84b7a1038e0dff9`: wait for `live_streams_started == 2` before asserting one active stream.
-- **The correction's CI runs are pending.** Do not call the discrepancy resolved or claim the branch green until both the Tests and ARM64 workflows complete. The runtime remains unchanged. See `TESTING.md` for details.
+- Tests run #112 (ID `49318032205`) passed all 33 tests, and ARM64 Test Bundle run #76 (ID `49318032426`) passed the full ARM64 packaging workflow on the exact corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`. The discrepancy is resolved as a test synchronization race; runtime remains unchanged. See `TESTING.md` for details.
 
 ## Validation still outstanding
 
@@ -76,12 +76,12 @@ Automated success is not physical validation. Keep these categories separate:
 
 The physical Remote checklist is in `TESTING.md`.
 
-## Immediate next task — verify the offline-recovery test correction
+## Resolved — offline-recovery test synchronization
 
-- Check the Tests and ARM64 Test Bundle Actions runs triggered by commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
-- Confirm the test waits for the mock server to observe the second `/api/live` request before asserting `live_streams_started == 2` and `active_live_streams == 1`.
-- If the full suite passes, rerun the test repeatedly or otherwise stress the recovery timing if practical. Do not change runtime unless a failure persists with evidence of a real lifecycle defect.
-- Update this handoff, TESTING.md, DECISIONS.md, and README validation status with exact workflow results.
+- Confirmed the corrected test waits for the mock server to observe the second `/api/live` request before asserting `live_streams_started == 2` and `active_live_streams == 1`.
+- Tests #112 passed all 33 tests and ARM64 Test Bundle #76 passed the full package workflow on exact commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
+- No runtime change was necessary. The discrepancy was the test asserting stream count before the replacement request reached the mock server.
+- Next: proceed with simulator/physical Remote validation of P1/P2.1, or ask before starting Priority 2.2. Do not assume P2.2 is authorized.
 
 **Do not begin Priority 2.2** (dashboard heartbeat and update-rate control) during this investigation. It remains planned work, not authorized work. Simulator and physical Remote validation of P1/P2.1 remain outstanding release gates.
 
