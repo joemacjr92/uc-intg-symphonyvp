@@ -22,16 +22,28 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             return handler
 
         async def live(_request):
+            self.live_streams_started += 1
+            self.active_live_streams += 1
             response = web.StreamResponse()
-            await response.prepare(_request)
-            while not self.stop.is_set():
-                await response.write(b'data: {"engine": {"frame_avg_nits": 12}}\n\n')
-                await asyncio.sleep(0.1)
-            return response
+            try:
+                await response.prepare(_request)
+                while not self.stop.is_set():
+                    await response.write(b'data: {"engine": {"frame_avg_nits": 12}}\n\n')
+                    await asyncio.sleep(0.1)
+                return response
+            finally:
+                self.active_live_streams -= 1
 
         self.stop = asyncio.Event()
+        if not hasattr(self, "live_streams_started"):
+            self.live_streams_started = 0
+            self.active_live_streams = 0
         app = web.Application()
-        app.router.add_get("/api/status", reply({"api_version": 1}))
+
+        async def status(_request):
+            return web.json_response({"api_version": 1})
+
+        app.router.add_get("/api/status", status)
         app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
         app.router.add_get("/api/settings", reply({"profiles": []}))
         app.router.add_get("/api/live", live)
@@ -50,6 +62,7 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         updates = []
         device.push_update = lambda: updates.append(device.is_connected)
         self.assertTrue(await device.connect())
+        poll_task = device._poll_task
         try:
             await wait_for(lambda: device.status and "engine" in device.status)
             self.assertTrue(device.is_connected)
@@ -62,6 +75,9 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await self.start_server(port)
             await wait_for(lambda: device.is_connected)
             await wait_for(lambda: updates[-1])
+            self.assertIs(device._poll_task, poll_task)
+            self.assertEqual(self.live_streams_started, 2)
+            self.assertEqual(self.active_live_streams, 1)
         finally:
             await device.disconnect()
             await self.stop_server()
@@ -98,6 +114,51 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await device.disconnect()
             await self.stop_server()
 
+
+    async def test_repeated_offline_attempts_recover_with_one_live_stream(self):
+        schema = {
+            "profile": [
+                {"key": "brightness", "type": "number", "min": -2, "max": 2, "step": 0.25}
+            ],
+            "processor": [],
+        }
+        port = await self.start_server()
+        await self.stop_server()
+
+        config = SymphonyVPConfig(
+            "retry", "Retry VP", "127.0.0.1", port, schema_cache=schema
+        )
+        device = SymphonyVPDevice(config)
+        attempts = []
+        original_get = device._client.get
+
+        async def counted_get(path):
+            if path == "/api/status":
+                attempts.append(path)
+            return await original_get(path)
+
+        device._client.get = counted_get
+        self.assertTrue(await device.connect())
+        try:
+            self.assertFalse(device.is_connected)
+            await wait_for(lambda: len(attempts) >= 3, timeout=8)
+            self.assertFalse(device.is_connected)
+
+            # Recovery must use the existing polling worker, without another connect().
+            await self.start_server(port, schema=schema)
+            await wait_for(lambda: device.is_connected, timeout=8)
+            self.assertGreaterEqual(len(attempts), 4)
+            self.assertEqual(self.live_streams_started, 1)
+            self.assertEqual(self.active_live_streams, 1)
+
+            await asyncio.sleep(1.2)
+            self.assertEqual(self.live_streams_started, 1)
+            self.assertEqual(self.active_live_streams, 1)
+            self.assertEqual(device.schema, schema)
+            self.assertEqual(config.schema_cache, schema)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
 
 if __name__ == "__main__":
     unittest.main()
