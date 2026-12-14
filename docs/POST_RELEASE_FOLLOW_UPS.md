@@ -1,0 +1,81 @@
+# Post-release follow-ups
+
+**Tracking status:** Open — identified after publication of v0.1.0  
+**Target:** Proposed v0.1.1 corrective release  
+**Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
+
+This document tracks three findings identified after the v0.1.0 release. These are follow-up work items, not changes already implemented or validated. Keep the published v0.1.0 tag and Release immutable; address the items in a subsequent development cycle.
+
+## 1. Display Peak must use the device schema limits
+
+**Priority:** High — control correctness  
+**Status:** Open; scratch-copy behavior reported, repository fix and regression tests not yet applied.
+
+### Finding
+
+The Remote Number entity currently exposes a 0–10,000 nit range, but Symphony VP's schema has specified **20–4000 nits** since the firmware's first release. Against the live server, a value of 137 saved successfully, while 0, 10, 5000, and 10,000 were rejected. The earlier physical validation did not probe the limits, so it did not catch the mismatch.
+
+A scratch-copy change that removed the Display Peak special case in `create_tune_entities()` in `tune.py` caused the control to use the device-provided limits and display 20–4000.
+
+### Planned work
+
+- [ ] Inspect the current implementation and schema handling in `tune.py`.
+- [ ] Remove the Display Peak-specific range override from `create_tune_entities()`; use the same schema-derived min/max/step handling as other numeric controls.
+- [ ] Update the three tests that currently assert the old 0–10,000 range.
+- [ ] Add/adjust regression coverage to assert the schema-provided 20–4000 limits are exposed and invalid out-of-range values are not accepted by the integration.
+- [ ] Update the public README and `docs/DECISIONS.md` to remove the incorrect 0–10,000 claim and document that Display Peak follows the device schema.
+- [ ] Verify a valid in-range value can be written to the live Symphony VP server; verify values outside the supported range are rejected or constrained consistently with the API contract.
+
+**Acceptance criteria:** The Remote entity exposes 20–4000 nits from the current device schema, no Display Peak-specific hard-coded range remains, and tests/documentation agree with the device contract.
+
+## 2. Serialize disconnect with the initial connection attempt
+
+**Priority:** High — connection lifecycle correctness  
+**Status:** Open; race reproduced and a candidate fix reported in a scratch copy, not yet applied or validated in the repository.
+
+### Finding
+
+A device disconnected during a slow first connection attempt was observed to become live approximately 10 seconds later. This indicates that the in-progress connection/recovery path can complete after disconnect has been requested.
+
+In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` fixed the observed race.
+
+### Planned work
+
+- [ ] Inspect the current `connect()`, `disconnect()`, recovery-worker, and cancellation lifecycle before changing code.
+- [ ] Confirm the lock ordering and cancellation behavior; avoid deadlocks or waiting indefinitely for a stalled connection.
+- [ ] Serialize `disconnect()` against the in-progress initial connection using `_connect_lock`, or implement an equivalent lifecycle-safe solution if inspection shows a better approach.
+- [ ] Add a deterministic regression test: hold the first connection/discovery attempt open, request disconnect, then release the delayed attempt; assert the device remains disconnected and no late recovery/SSE worker leaves it live.
+- [ ] Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation, and reconnect after a completed disconnect.
+
+**Acceptance criteria:** A disconnect requested during a slow initial connection cannot be undone by that stale connection attempt; normal reconnect remains possible and all lifecycle tests pass.
+
+## 3. Correct and complete the public README
+
+**Priority:** Medium — documentation accuracy  
+**Status:** Open.
+
+### Findings
+
+- The README states there are **31 sensors**, but its visible sensor list contains **20**.
+- The README does not document the **Dashboard HTTP Port** setup field.
+
+### Planned work
+
+- [ ] Reconcile the actual registered sensor entities against the README list; determine whether the count or list is wrong rather than assuming either value is correct.
+- [ ] Update the sensor count and list so they describe the actual public entities consistently.
+- [ ] Document the Dashboard HTTP Port setup field, including its purpose, default behavior, and any applicable constraints, after verifying those details against the current implementation.
+- [ ] Check the README against the current setup flow and packaged behavior for any related wording that became inaccurate.
+
+**Acceptance criteria:** The published sensor count matches the actual registered sensor entities and the README accurately documents Dashboard HTTP Port setup.
+
+## Implementation and release boundaries
+
+- Runtime changes belong on `feature-validation` only.
+- Tests, workflows, and development documentation belong on `tests-and-docs`; mirror changed runtime files byte-for-byte to `tests-and-docs` for CI.
+- Keep `main` and the published `v0.1.0` tag/Release unchanged.
+- Do not merge, tag, publish, force-push, dispatch a manual ARM64 workflow, or modify the external Symphony VP project without explicit approval.
+- Before implementation, inspect live branch heads, current files, existing tests, and relevant CI workflows. Read `docs/DECISIONS.md`, `docs/TESTING.md`, and `docs/HANDOFF.md`.
+- Keep unit/CI, live Symphony VP, physical Remote, and ARM64 package evidence distinct.
+- Do not assume scratch-copy fixes are production fixes. Reproduce and validate each change in the repository.
+
+The proposed v0.1.1 scope is these three items. Do not add unrelated enhancements to this corrective pass without discussing them first.
