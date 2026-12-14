@@ -232,3 +232,10 @@ The user has concluded the current physical validation effort. Do not continue t
 These statuses describe validation scope, not implementation status. Priorities 1.1–1.3 and 2.1–2.2 remain implemented and automated-CI tested. Do not represent deferred/skipped physical tests as passes. The user has explicitly chosen to address any corresponding production issues if they arise.
 
 No runtime code change, merge to `main`, tag, release, force-push, branch-policy change, or external Symphony VP repository change is authorized by this validation closure.
+
+
+## Display Peak Number entity — validation checkpoint (14 December 2026)
+
+The implementation is on `feature-validation` and mirrored byte-for-byte to `tests-and-docs` in `intg_symphonyvp/device.py` and `intg_symphonyvp/tune.py`. The Remote entity is a Number with range 0–10,000 nits and step 1. Schema-suggested `stops` are informational only and do not restrict values. The preferred display mode is stepper; slider presentation remains available through the entity display-mode override or an activity slider bound to the same `value` feature. Increment/decrement is serialized with other profile writes and clamps at the bounds.
+
+Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 tests passed and the ARM64 install bundle was created/uploaded. Later commits on `tests-and-docs` are documentation-only. Physical Remote verification of the new Number entity is pending and must not be described as passed until the user reports the result.
