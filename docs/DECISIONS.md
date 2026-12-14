@@ -395,3 +395,14 @@ The user explicitly approved removal after the packaging/runtime reference audit
 - The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
 - `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
 - This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
+
+## Backup configuration schema-cache review — open item (14 December 2026)
+
+The existing implementation decision is to persist the last-known schema per device in the integration configuration so schema-derived entities can be registered when Symphony VP is unavailable during startup. The cache is retained across disconnects and refreshed after successful discovery.
+
+The user has now reviewed the Remote's exported backup configuration and observed that the saved integration entry contains a substantial `schema_cache` (processor/profile parameter definitions, groups, labels, options, ranges, defaults, units, help text, and conditional-visibility metadata).
+
+**This is a review item, not a decision to remove or relocate the cache.** Before changing behavior, inspect the current serialization, restore, refresh, and version-compatibility paths and the associated regression tests. Determine whether UC's configuration backup is the intended persistence boundary for offline schema recovery, whether cache size is acceptable, and how stale/incompatible schema data is handled. Preserve offline entity registration and automatic recovery unless a replacement design demonstrably retains those behaviors.
+
+No runtime or backup-format change is authorized by this note. Present findings and a narrow proposal before implementation.
+
