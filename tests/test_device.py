@@ -93,14 +93,19 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         try:
             await wait_for(lambda: device.status and "engine" in device.status)
             self.assertTrue(device.is_connected)
+            settings_task = device._settings_refresh_task
+            self.assertIsNotNone(settings_task)
 
             await self.stop_server()
             await wait_for(lambda: not device.is_connected)
+            self.assertIsNone(device._settings_refresh_task)
+            self.assertTrue(settings_task.done())
             self.assertIsNone(device.status)
             self.assertFalse(updates[-1])
 
             await self.start_server(port)
             await wait_for(lambda: device.is_connected)
+            await wait_for(lambda: device._settings_refresh_task is not None)
             await wait_for(lambda: updates[-1])
             self.assertIs(device._poll_task, poll_task)
             self.assertEqual(self.live_streams_started, 2)
