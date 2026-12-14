@@ -2,7 +2,7 @@
 import asyncio
 import os
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
@@ -120,6 +120,72 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
                 webview_base_url("192.0.2.20", port=self.server.port),
                 "http://127.0.0.1:8123",
             )
+
+    async def test_start_uses_configured_port_for_listener(self):
+        runner = Mock()
+        runner.setup = AsyncMock()
+        runner.cleanup = AsyncMock()
+        site = Mock()
+        site.start = AsyncMock()
+        self.server.configure_port(8123)
+
+        with patch("intg_symphonyvp.web_control.web.AppRunner", return_value=runner):
+            with patch("intg_symphonyvp.web_control.web.TCPSite", return_value=site) as site_factory:
+                with patch.dict(os.environ, {"UC_SYMPHONY_WEBVIEW_BIND": "127.0.0.1"}):
+                    await self.server.start()
+
+        site_factory.assert_called_once_with(runner, "127.0.0.1", 8123)
+        self.assertTrue(self.server.is_running)
+        await self.server.stop()
+
+    async def test_start_cleans_up_when_runner_setup_fails(self):
+        runner = Mock()
+        runner.setup = AsyncMock(side_effect=OSError("runner setup failed"))
+        runner.cleanup = AsyncMock()
+
+        with patch("intg_symphonyvp.web_control.web.AppRunner", return_value=runner):
+            with self.assertRaisesRegex(OSError, "runner setup failed"):
+                await self.server.start()
+
+        runner.cleanup.assert_awaited_once()
+        self.assertFalse(self.server.is_running)
+        self.assertIsNone(self.server._runner)
+        self.assertIsNone(self.server._site)
+
+    async def test_start_cleans_up_bind_failure_and_can_retry(self):
+        runner = Mock()
+        runner.setup = AsyncMock()
+        runner.cleanup = AsyncMock()
+        failed_site = Mock()
+        failed_site.start = AsyncMock(side_effect=OSError("address already in use"))
+        recovered_site = Mock()
+        recovered_site.start = AsyncMock()
+        self.server.configure_port(8124)
+
+        with patch("intg_symphonyvp.web_control.web.AppRunner", return_value=runner):
+            with patch(
+                "intg_symphonyvp.web_control.web.TCPSite",
+                side_effect=[failed_site, recovered_site],
+            ):
+                with self.assertRaisesRegex(OSError, "address already in use"):
+                    await self.server.start()
+
+                self.assertFalse(self.server.is_running)
+                self.assertIsNone(self.server._runner)
+                self.assertIsNone(self.server._site)
+                runner.cleanup.assert_awaited_once()
+
+                await self.server.start()
+
+        self.assertTrue(self.server.is_running)
+        self.assertIs(self.server._runner, runner)
+        self.assertIs(self.server._site, recovered_site)
+        await self.server.stop()
+
+    def test_webview_is_not_advertised_when_dashboard_is_unavailable(self):
+        config = SymphonyVPConfig("living_room", "Living Room", "192.0.2.20")
+        with patch("intg_symphonyvp.webview.web_control_server", Mock(is_running=False)):
+            self.assertEqual(create_webview(config, Mock()), [])
 
     def test_server_rejects_invalid_configured_port(self):
         with self.assertRaises(ValueError):
