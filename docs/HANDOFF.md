@@ -785,7 +785,7 @@ Known product limitations for 0.1.0:
 
 ## Remaining release sequence
 
-1. User reviews/accepts the validation scope above, including the simulator and physical checks not performed.
+1. Validation-scope acceptance is complete: the user accepted the documented simulator and physical checks not performed or deferred.
 2. User reviews `docs/RELEASE_NOTES.md`.
 3. Obtain separate explicit approval to create tag `v0.1.0` and publish the matching GitHub Release.
 4. Only after that approval, create the version tag on the approved exact `main` commit. The tag-triggered workflow must build/test that exact tag and upload its archive/checksum as workflow artifacts.
