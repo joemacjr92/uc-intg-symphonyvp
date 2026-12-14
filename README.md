@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard port configuration, bind-failure isolation, and multi-device HTTP/SSE isolation are implemented on `feature-validation` (`bd820d241380c494f3d6d33ebf21c2a8c959a621`) and mirrored on `tests-and-docs`. Tests #228 passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`. Two-device tests cover independent routes and initial state, bidirectional telemetry isolation, per-device removal, and disconnect/reconnect subscriber preservation. A delayed SSE response-preparation test reproduced and now guards against subscriber registration after device removal. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for this task. No release is approved.
+> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard resilience and P4 setup/API validation are implemented on `feature-validation` and mirrored on `tests-and-docs`. P4 normalizes and validates hostname/IP input, supports IPv6 URL formatting, and requires API version 1 during setup. Focused P4 regression tests have been added; full CI confirmation is pending. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for P4. No release is approved.
 
 ## Current capabilities
 
@@ -66,8 +66,8 @@ The upstream API currently documents no authentication. Keep the processor API o
 Add **Symphony VP** in the Remote's integration settings and provide:
 
 - Device Name.
-- IP Address or Hostname.
-- HTTP Port (defaults to `80`).
+- IP Address or Hostname. Enter a hostname, IPv4 address, or bare IPv6 literal. Surrounding whitespace, an optional `http://` prefix, and trailing slashes are normalized automatically. Do not include a path, credentials, query/fragment, or port in this field.
+- HTTP Port (defaults to `80`). Setup verifies that the processor responds with Symphony VP API version `1`.
 - Dashboard HTTP Port (defaults to `9990`); this setting is shared by all configured devices and requires an integration restart to take effect.
 
 The dashboard port is saved once at integration scope in `web_control.json`, not in each device's connection record. The setup field is available when adding or updating a device, and the selected port applies to every configured device. Changes take effect after restarting the integration.
@@ -94,6 +94,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
 | Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, retry behavior, and multi-device SSE/route isolation have unit coverage |
+| Setup/API validation | Implemented; host normalization, invalid-host rejection, IPv6 URL formatting, API version 1 probe requirement, and strict API port validation covered by focused tests; latest CI pending |
 | Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
