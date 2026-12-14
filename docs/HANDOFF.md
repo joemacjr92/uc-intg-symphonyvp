@@ -414,7 +414,7 @@ Resume the setup/configuration design decision before implementation. The propos
 
 ## Current task status
 
-Implementation, automated tests, runtime mirroring, and CI validation are complete for this task. Tests #202 (run ID `49343759827`) passed on `e2e0bc38c463ed62c3ed61682cc3ed19bdda75e5`; latest Tests #206 (run ID `49343899588`) passed on `67c1dc44793faa1b5a6f51d0fa88c5a0f4740c52`. Compilation and the full unittest suite passed. All five changed runtime files have matching blob SHAs across `feature-validation` and `tests-and-docs`. ARM64 bundle validation was intentionally not run.
+Implementation, automated tests, runtime mirroring, and CI validation are complete for this task. Tests #202 (run ID `49343759827`) passed on `e2e0bc38c463ed62c3ed61682cc3ed19bdda75e5`; latest Tests #208 (run ID `49344138906`) passed on `9a6817a14d96392b5bedcb7cddd504a6589098d5`. Compilation and the full unittest suite passed. All five changed runtime files have matching blob SHAs across `feature-validation` and `tests-and-docs`. ARM64 bundle validation was intentionally not run.
 
 ## Next steps
 
@@ -432,6 +432,6 @@ Standing branch policy remains unchanged: runtime only on `feature-validation`; 
 - `feature-validation`: `ab7b9629025fd57e3207e7ef4b39e905b78c8e3c` — configurable dashboard port runtime.
 - `tests-and-docs`: `67c1dc44793faa1b5a6f51d0fa88c5a0f4740c52` — tests, byte-identical runtime mirror, README and development docs.
 - Runtime file blob identities match across the two development branches for `__init__.py`, `setup_flow.py`, `webview.py`, `web_control/__init__.py`, and `web_control/settings.py`.
-- Tests #206 (run ID `49343899588`) passed on the exact latest `tests-and-docs` head, including compilation and full unittest discovery.
+- Tests #208 (run ID `49344138906`) passed on `tests-and-docs` checkpoint `9a6817a14d96392b5bedcb7cddd504a6589098d5`, including compilation and full unittest discovery.
 - Tests #202 (run ID `49343759827`) also passed on the implementation checkpoint.
 - ARM64 Test Bundle was not dispatched. Its workflow remains manual-only.
