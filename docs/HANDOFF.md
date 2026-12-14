@@ -396,3 +396,31 @@ Do not start coding until the setup/configuration architecture has been inspecte
 ## Immediate next task — configurable dashboard HTTP port
 
 Resume the setup/configuration design decision before implementation. The proposed approach is one integration-level persisted setting, default `9990`, exposed in the existing setup flow and shared across configured devices. Do not place it in each device's `SymphonyVPConfig`. Resolve precedence with `UC_SYMPHONY_WEBVIEW_PORT`; keep `UC_SYMPHONY_WEBVIEW_BIND` independent and `UC_SYMPHONY_WEBVIEW_URL` as an advertised URL override. Await user confirmation of the setup-screen placement and restart behavior before coding.
+
+
+---
+
+# Handoff update — 14 December 2026 (configurable Web Control port implemented)
+
+## Completed implementation scope
+
+- Added a shared integration-level dashboard port setting stored in `web_control.json` alongside the existing integration configuration.
+- Added Dashboard HTTP Port to the existing add/update Symphony VP setup form. Default is `9990`; valid range is `1`–`65535`; changes require an integration restart.
+- Environment precedence: `UC_SYMPHONY_WEBVIEW_PORT` overrides the saved value; otherwise the saved setting is used; otherwise default to `9990`.
+- `UC_SYMPHONY_WEBVIEW_BIND` remains independent. `UC_SYMPHONY_WEBVIEW_URL` remains an advertised URL override and does not change the listener.
+- The server and automatically generated Web View URLs use the same resolved port.
+- Added unit tests for persistence/defaults/precedence/validation/setup and listener URL consistency.
+- ARM64 Test Bundle remains manual-only. Do not dispatch it automatically.
+
+## Current task status
+
+Implementation and runtime mirroring are committed, but the automated Tests workflow result and exact runtime blob-identity verification are still pending. Do not claim validation complete until those checks pass.
+
+## Next steps
+
+1. Verify all changed runtime files are byte-identical between `feature-validation` and `tests-and-docs`.
+2. Check the automatic Tests workflow on the latest `tests-and-docs` commit and fix any failures.
+3. Once tests pass, continue with the remaining P3 tasks: dashboard bind-failure isolation and multiple-device dashboard routing coverage.
+4. Update this handoff with exact branch heads and CI run evidence.
+
+Standing branch policy remains unchanged: runtime only on `feature-validation`; tests/docs and byte-identical runtime mirrors on `tests-and-docs`; `main` untouched. No release, tag, merge, force-push, or external Symphony VP repository changes without explicit approval.
