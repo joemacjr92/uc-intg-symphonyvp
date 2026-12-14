@@ -289,3 +289,13 @@ The next planned implementation task is configurable dashboard HTTP port setup a
 - `UC_SYMPHONY_WEBVIEW_BIND` remains an independent bind-address setting (default `0.0.0.0`). `UC_SYMPHONY_WEBVIEW_URL` remains an advertised base-URL override and does not alter the actual listener.
 - The listener and automatically generated Web View URLs must use the same resolved port. An explicit URL override continues to take precedence for the advertised URL.
 - The setting is stored separately from `config.json`, so device removal/reset does not erase it and multiple configured devices cannot diverge.
+
+
+## Optional dashboard startup failure isolation
+
+- The embedded Web Control dashboard is optional and must never prevent native Unfolded Circle API/device/entity initialization.
+- The dashboard listener must bind to the already-resolved integration-level port exposed by WebControlServer.port; do not independently re-read the environment variable inside start(), because that can bypass the saved setup value and disagree with the Web View URL.
+- Runner setup and TCP site startup are transactional. Any startup exception triggers best-effort runner cleanup, clears runner/site references, and re-raises the original exception for clear integration-level logging.
+- A Web View entity is advertised only while the dashboard server is running. A failed startup therefore leaves native entities available without a stale Web View.
+- No automatic background retry is introduced. After a failed optional startup, recovery occurs on integration restart; the server object must nevertheless be clean enough for an explicit subsequent start attempt.
+- Multiple-device HTTP/SSE isolation is a separate remaining P3 validation item and must not be inferred from the single-device bind-failure tests.

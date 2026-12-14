@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c9`. Runtime hardening through P3.2 and the Web Control idle-curve reset are on `feature-validation` (`f9beb4b`). The matching runtime mirror, regression tests, CI workflows, and development documentation are maintained on `tests-and-docs` (latest verified pre-doc-update head `e8c7c56`). Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit `061912a`. The user has now visually confirmed the idle-curve reset on the installed dashboard: the curve clears when content stops, stays blank across graph-tab changes while idle, and repopulates when processing resumes. Display Peak's Number write path also passed physical Remote verification. Simulator validation remains unperformed, and the remaining P1/P2 physical checks remain deferred/skipped by user choice. Remaining P3–5 work is not complete; this is not a `0.1.0` release.
+> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c9`. P3 dashboard bind-failure isolation is implemented on `feature-validation` (`24f6e74`) and mirrored byte-for-byte on `tests-and-docs` (`78e5777` before this documentation update). Tests #213 passed compilation and all 63 unit tests on exact test commit `78e5777`. The dashboard now uses the resolved saved/environment port for its listener, cleans up partial runner/site state after setup or bind failures, and remains optional to native integration startup. Automated tests verify native initialization continues after bind failure, no Web View is advertised while the dashboard is unavailable, and startup can recover after a failed bind. ARM64 bundle, simulator, and physical Remote validation were not run for this change. Multiple-device isolation is the remaining P3 task; no release is approved.
 
 ## Current capabilities
 
@@ -93,7 +93,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
-| Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, URL override, and idle heartbeat have unit coverage |
+| Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, and retry behavior have unit coverage; multi-device isolation remains pending |
 | Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
@@ -169,3 +169,14 @@ When content stops, the dashboard now clears the cached LUT and its rendered cur
 **PASS — user-confirmed on 14 December 2026.** After installing the updated ARM64 bundle, the user confirmed all expected states: the curve clears when content stops, remains blank when switching graph tabs while idle, and repopulates when processing resumes. This closes the manual visual check for the client-side rendering fix. It does not require a physical Remote control-path test.
 
 The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passing on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`. The runtime source branch is `feature-validation` at `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; the test/docs branch head before this documentation update was `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`.
+
+
+## P3 — dashboard bind-failure isolation
+
+- The optional dashboard listener now uses the resolved integration-level port (self.port), keeping the saved setup value, environment override, and listener consistent.
+- Runner setup and TCP site startup are one cleanup-protected operation. On failure, the runner is cleaned up, runner/site references are reset, and the original startup exception is re-raised for the integration-level logger.
+- Native UC initialization continues when dashboard startup fails; the Web View factory advertises no dashboard entity while the server is unavailable.
+- Regression tests cover configured listener port, runner setup failure cleanup, bind failure cleanup and retry, native initialization after dashboard failure, and Web View suppression.
+- Tests #213 (run ID 49346498187) passed compilation and all 63 unit tests on exact commit 78e5777558205a9a95bb0291c5571b88c1122951.
+- No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this change. The ARM64 workflow remains manual-only.
+- Remaining P3 work: explicit two-device dashboard HTTP/SSE isolation and lifecycle tests.

@@ -406,25 +406,24 @@ The idle-curve fix is now closed: implementation, regression coverage, CI, ARM64
 
 ## Next implementation priorities
 
-Continue with remaining Priority 3 work; do not repeat the completed idle-curve visual check or the P1/P2 physical tests the user deferred/skipped.
+Continue with the remaining Priority 3 work. Configurable dashboard HTTP port/persistence and bind-failure isolation are implemented and automated-CI tested. Do not repeat the completed idle-curve visual check or the P1/P2 physical tests the user deferred/skipped.
 
-1. **Configurable dashboard HTTP port and integration-level persistence.** Inspect the setup/configuration architecture first. The dashboard currently defaults to port `9990`; the planned setup experience should allow a user-configurable port, defaulting to `9990`, with the value persisted at integration/configuration scope and shared consistently across configured devices. Preserve the existing environment-variable behavior only where the architecture requires it; determine and document precedence before implementation.
-2. **Dashboard bind-failure isolation.** A Web Control bind failure must not prevent native integration startup, and no Web View entity should be advertised when the server is unavailable.
-3. **Multiple-device dashboard routing coverage.** Verify requests and SSE subscriptions are isolated to the correct configured device.
+1. **Multiple-device dashboard routing and SSE isolation.** Add tests with at least two configured devices. Verify each HTTP dashboard route and SSE subscription uses only its own device's status/connection events; removing one device must not affect the other; disconnect/reconnect must preserve the remaining registrations.
 
-After each authorized implementation, add focused tests, mirror runtime files byte-for-byte between `feature-validation` and `tests-and-docs`, run both CI workflows, and update the handoff. Do not merge to `main`, tag, release, or change branch policy without explicit approval.
+After the multi-device work, reassess any remaining P3–P5 items from the live repository and current validation plan. Keep automated CI, simulator, physical Remote, ARM64 package, and production observations distinct. Do not merge to main, tag, release, or change branch policy without explicit approval.
 
 
-## ARM64 Test Bundle workflow trigger policy
+## Dashboard bind-failure isolation — P3 implementation and CI evidence (14 December 2026)
 
-The `Build ARM64 Test Bundle` workflow is manual-only (`workflow_dispatch`). It does not run on pushes or commits. Use the separate Tests workflow for routine commit-level validation; dispatch the ARM64 workflow when an installable Remote bundle is needed for installation or targeted package verification. The manually dispatched workflow still runs compilation and the full unit-test suite before building and uploading the ARM64 archive.
+**Implemented and automated-CI passing.**
 
-
-## Configurable Web Control HTTP port — implementation coverage
-
-- Added integration-level persistence in `web_control.json`; missing files use the default port `9990`.
-- Added a shared Dashboard HTTP Port field to the existing device add/update setup form. Values are validated as integer ports in the range `1`–`65535`; the form indicates that a restart is required.
-- `UC_SYMPHONY_WEBVIEW_PORT` overrides the saved value. `UC_SYMPHONY_WEBVIEW_BIND` remains independent, and `UC_SYMPHONY_WEBVIEW_URL` overrides only the advertised base URL.
-- The resolved listener port is also passed into automatic Web View URL generation to prevent a listener/advertisement mismatch.
-- Added unit coverage for defaulting, persistence/reload, environment precedence, invalid values, setup persistence, and listener/URL port consistency.
-- Runtime changes are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`. Tests workflow **#202** (run ID `49343759827`) passed on implementation commit `e2e0bc38c463ed62c3ed61682cc3ed19bdda75e5`; the latest Tests workflow **#208** (run ID `49344138906`) also passed on `9a6817a14d96392b5bedcb7cddd504a6589098d5`. Both completed compilation and the full unittest suite. ARM64 package validation was not run because the bundle workflow is manual-only and no installable bundle was needed.
+- WebControlServer.start() now binds using the resolved self.port, rather than re-reading only the environment/default. This ensures the saved integration-level dashboard port is the actual listener port when no environment override is present.
+- Runner setup and TCP site startup are protected by the same failure cleanup path. A failure attempts runner cleanup, clears both runner and site references, logs cleanup errors without masking the original startup exception, and re-raises the startup failure.
+- The integration's existing optional-server exception boundary remains in place: native UC API initialization and configured-device registration proceed after dashboard startup failure.
+- Web View creation continues to require web_control_server.is_running, so an unavailable dashboard is not advertised.
+- New regression tests cover configured-port listener selection, runner setup failure cleanup, bind failure cleanup, a subsequent successful start, native initialization after dashboard bind failure, and Web View suppression.
+- Runtime source commit: 24f6e74cf32c6c999c0919e0a372675db6a1d852 on feature-validation.
+- Mirrored runtime and tests commit: 78e5777558205a9a95bb0291c5571b88c1122951 on tests-and-docs.
+- Tests workflow #213 (run ID 49346498187) passed on exact commit 78e5777558205a9a95bb0291c5571b88c1122951: compilation succeeded and all 63 unit tests passed.
+- ARM64 Test Bundle was not dispatched. Simulator, physical Remote, and live Symphony VP validation were not performed for this change.
+- Multiple-device HTTP/SSE isolation remains the next P3 task.

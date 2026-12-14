@@ -435,3 +435,45 @@ Standing branch policy remains unchanged: runtime only on `feature-validation`; 
 - Tests #208 (run ID `49344138906`) passed on `tests-and-docs` checkpoint `9a6817a14d96392b5bedcb7cddd504a6589098d5`, including compilation and full unittest discovery.
 - Tests #202 (run ID `49343759827`) also passed on the implementation checkpoint.
 - ARM64 Test Bundle was not dispatched. Its workflow remains manual-only.
+
+
+---
+
+# Handoff update — 14 December 2026 (P3 dashboard bind-failure isolation complete)
+
+## Current verified checkpoint
+
+- main: bca18c93835ae10347004800aa4bdb09a85c8777 — untouched.
+- feature-validation: 24f6e74cf32c6c999c0919e0a372675db6a1d852 — transactional dashboard startup and configured listener port.
+- tests-and-docs: 78e5777558205a9a95bb0291c5571b88c1122951 before this documentation-only update — byte-identical runtime mirror and P3 regression tests.
+- Tests #213 (run ID 49346498187) passed on exact commit 78e5777558205a9a95bb0291c5571b88c1122951. Compilation passed and all 63 unit tests passed.
+- All 16 runtime files were verified byte-identical across feature-validation and tests-and-docs.
+- ARM64 Test Bundle was not dispatched; its workflow remains manual-only. No simulator, physical Remote, or live Symphony VP validation was performed for this task.
+
+## P3 bind-failure implementation
+
+- WebControlServer.start() now uses self.port, so the actual listener follows the resolved integration setting/environment precedence instead of independently reading the environment/default.
+- AppRunner.setup() and TCPSite.start() are both inside the protected startup sequence.
+- Any startup failure triggers best-effort runner cleanup, resets runner/site references, and re-raises the original exception.
+- The existing integration-level handler logs the optional dashboard startup failure and continues native UC initialization and configured-device registration.
+- The Web View factory suppresses dashboard advertisement when is_running is false.
+- Tests cover runner setup failure, TCP bind failure, cleanup, retry after failure, native initialization despite dashboard failure, and Web View suppression.
+
+## Immediate next task — P3 multiple-device routing and SSE isolation
+
+Inspect current routing/registration behavior, then add focused tests using at least two configured Symphony VP devices. Verify:
+
+1. Each dashboard HTTP route resolves only to its configured device.
+2. Each SSE subscription receives only its device's initial state and subsequent telemetry/connection events.
+3. Publishing device A telemetry does not update device B subscribers, and vice versa.
+4. Removing one device closes only its subscribers and removes only its routes.
+5. Disconnect/reconnect does not unregister either device's dashboard state.
+
+Keep the implementation narrow. Runtime changes only on feature-validation; tests and docs only on tests-and-docs; mirror runtime files byte-for-byte. Inspect the live branch heads and CI before making further changes.
+
+## Standing rules
+
+- Do not modify main, merge, tag, publish a release, force-push, or modify the external Symphony VP project without explicit approval.
+- Do not dispatch the ARM64 Test Bundle unless specifically requested/approved.
+- Do not repeat physical Remote tests previously deferred or skipped.
+- Keep implementation, unit tests/CI, simulator testing, physical Remote testing, ARM64 builds, and production observations distinct.
