@@ -711,58 +711,89 @@ The Compare start/stop toggle remains a documented follow-up and must not displa
 
 ---
 
-# Current handoff — release validation complete; backup schema-cache review next (14 December 2026)
+# Current handoff — Symphony VP 0.1.0 release approval pending (14 December 2026)
 
 ## Repository and branch policy
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-- `main` is the release target.
-- `feature-validation` is the runtime development branch.
-- `tests-and-docs` contains automated tests, workflows, and development documentation; runtime files are mirrored byte-for-byte when runtime changes are made.
+- `main` is the release candidate branch. Verified release-candidate commit: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- `feature-validation` is the runtime development branch. Last verified head: `4ae7d4e0f1b32c37c813f495ec9100d0b071855f`.
+- `tests-and-docs` contains tests and development documentation; applicable runtime files are mirrored byte-for-byte from `feature-validation`.
 - Do not merge the divergent `tests-and-docs` history wholesale into `main`.
-- No force-push, unapproved branch-policy change, external Symphony VP project modification, tag, or GitHub Release.
-- Recheck live branch heads and CI before the next task; historical SHAs in this handoff are checkpoints, not assumptions about current state.
+- No force-push, unapproved runtime change, external Symphony VP project modification, tag, or GitHub Release.
+- Documentation-only release-readiness updates in this handoff were made on `tests-and-docs`. Recheck the live branch heads before any further repository operation.
 
-## Current verified release status
+## Release candidate and evidence
 
-- All 16 runtime files were previously verified byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
-- `main` head at release validation: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
-- `tests-and-docs` documentation baseline before this update: `a47bd3f7bf16aeb95a550d3234c5b44c793c6ef6` (`docs/TESTING.md` blob); recheck the branch head independently.
-- `feature-validation` last recorded runtime head: `4ae7d4e0f1b32c37c813f495ec9100d0b071855f`; recheck before runtime work.
-- Tests workflow #287 (run ID `49362188491`) passed all 75 tests on exact `main` commit `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
-- ARM64 release-package workflow run `49366193894` completed successfully for manual dispatch targeting `main` at that same commit. The build and package validation passed; the release-attachment job was skipped as expected because this was not a published Release.
-- Uploaded artifact: `release-package-0.1.0`, artifact ID `16798381147`, approximately 16.5 MB, expires 30 days after upload. SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
-- Physical Remote install/upgrade validation passed. The user confirmed sensors, selects, and Web Control worked. The package lifecycle test was explicitly reported as passed.
-- The repository license is MPL-2.0; the root `LICENSE` file is present and the README/package metadata were updated.
-- No version tag or GitHub Release has been created. The manual ARM64 artifact is not a published release asset.
+The release candidate is `main` at:
 
-## Next task — review backup configuration schema cache
+`4d230b055ac7a7a16f969411efa30e1baa1ad4cd`
 
-The user exported the Remote's configuration backup after the package lifecycle test and asked why the integration entry was so populated. The inspected JSON contains one Symphony VP device entry with host/port plus a substantial `schema_cache` object for processor and profile schemas, including groups and parameter metadata.
+- Tests workflow #287 (run ID `49362188491`) passed compilation and all 75 unit tests on that exact commit.
+- Manual ARM64 release-package workflow run #1 (run ID `49366193894`) successfully built and validated that exact `main` commit. Dependency installation, compilation, all 75 tests, ARM64 PyInstaller build, Remote install-bundle assembly, archive layout/permissions/dashboard assets, SHA-256 generation, and artifact upload all passed.
+- Workflow artifact: `release-package-0.1.0`, artifact ID `16798381147`, approximately 16.5 MB. SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
+- The artifact is a temporary workflow artifact, not a GitHub Release asset; it expires 30 days after upload.
+- Physical Remote package install/upgrade validation passed. The user confirmed sensors, selects, and Web Control behaved as expected and explicitly reported the package lifecycle test passed.
+- Dependency pins: `ucapi==0.8.0`, `ucapi-framework==1.10.0`, `aiohttp==3.14.5`. `driver.json` and `pyproject.toml` agree on version `0.1.0`.
+- Repository license: MPL-2.0. README and package metadata are aligned.
+- No tag or GitHub Release exists. The release workflow does not create either.
 
-The schema cache contains definitions/metadata, not a snapshot of active picture settings or secret credentials. However, the correct persistence boundary and lifecycle behavior still need code-level verification.
+Useful workflow links:
+- [Tests #287](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49362188491)
+- [Manual ARM64 package build #1](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49366193894)
 
-Review only; do not start implementation until findings and a proposed behavior are presented.
+## Documentation completed
 
-1. Read `docs/DECISIONS.md`, `docs/TESTING.md`, and this handoff completely, then inspect live branch heads and CI.
-2. Trace how the schema cache is added to the device configuration, serialized into UC configuration/backup, restored on startup, retained on disconnect, and refreshed after successful API discovery.
-3. Inspect schema/API version handling and what happens if a restored cache is old, incomplete, malformed, or incompatible with the currently connected Symphony VP.
-4. Review the offline-startup/entity-registration tests, cache-retention tests, and refresh/recovery tests. Confirm exactly which behaviors depend on the persisted cache.
-5. Assess whether the size and content are appropriate for UC configuration backup, or whether a separate persistence mechanism is warranted. Do not assume that moving it out of the backup is automatically safer; it could break offline registration or restore semantics.
-6. Present evidence, trade-offs, and a narrow recommendation. Only after approval, implement the chosen design and add regression coverage.
+- `docs/DECISIONS.md`: schema-cache review closed. Keep the complete per-device cache in the integration config/backup; no runtime or backup-format change.
+- `docs/TESTING.md`: P5 release checklist reconciled with evidence; completed, unverified, deferred, manual-build, tag-build, and published-release states are distinguished.
+- `docs/RELEASE_NOTES.md`: drafted 0.1.0 release notes and known limitations.
+- This handoff updated to the current release-approval stage.
 
-Relevant existing decision: `docs/DECISIONS.md` says to persist the last-known schema per device in configuration so schema-derived entities can register while the processor is offline, retain it across disconnects, and refresh it after successful discovery. This review must explicitly validate that decision against the actual current code and UC backup behavior; do not silently reverse it.
+### Schema-cache decision
 
-## After the backup review
+Retain the full schema cache. It is required for offline entity registration, survives disconnects, and is refreshed after successful discovery. The inspected integration backup was 46,655 bytes; the schema cache is metadata, not a current-settings snapshot or credentials. Moving or trimming it would add backup/restore and migration complexity while weakening offline registration.
 
-Return to final release readiness:
-- Review final release notes and outstanding known limitations.
-- Reconfirm exact release candidate source, tests, and ARM64 artifact evidence.
-- Obtain separate explicit approval before creating `v0.1.0` or publishing a GitHub Release.
-- Do not dispatch the manual ARM64 workflow again without a specific reason and explicit approval.
+Separate hardening findings are recorded for later: exact runtime API-version enforcement, deeper nested-cache validation, cache age/revision handling, and refreshing already-registered entities when schema definitions drift. These are not changes for 0.1.0.
+
+## Validation scope and known limitations
+
+Passed:
+- Exact release-candidate CI: all 75 tests and compilation.
+- Manual ARM64 package build and archive validation.
+- Physical Remote package installation/upgrade and user-confirmed package lifecycle test.
+- Native sensors, selects, and Web Control smoke validation.
+- Previously completed offline startup and automatic recovery, established connection outage/recovery, and external profile synchronization checks.
+
+Not performed or not verified:
+- Unfolded Circle simulator validation.
+- Physical standby/wake recovery.
+- Physical invalid optional Web View configuration test.
+
+Explicitly deferred to production by user decision:
+- Physical rapid repeated brightness increments.
+- Physical idle dashboard heartbeat verification.
+- Physical event-aware/coalescing behavior verification.
+
+Do not represent these as passes. Do not repeat deferred P1/P2 checks unless the user explicitly reopens them.
+
+Known product limitations for 0.1.0:
+- Compare starts a 30-second bypass; early-stop/toggle is not implemented.
+- Live Dashboard is read-only.
+- Dashboard telemetry is in-memory only; it can initially be empty after offline startup until new telemetry arrives.
+- Symphony VP HTTP API version 1 is required. Keep the API and Remote on a trusted network.
+
+## Remaining release sequence
+
+1. User reviews/accepts the validation scope above, including the simulator and physical checks not performed.
+2. User reviews `docs/RELEASE_NOTES.md`.
+3. Obtain separate explicit approval to create tag `v0.1.0` and publish the matching GitHub Release.
+4. Only after that approval, create the version tag on the approved exact `main` commit. The tag-triggered workflow must build/test that exact tag and upload its archive/checksum as workflow artifacts.
+5. Publish the matching GitHub Release. The release-published workflow then builds the same tag and attaches the archive and checksum to that existing Release.
+6. Verify the published assets and checksum independently.
+
+Do not dispatch another manual ARM64 build; the existing artifact already provides manual-build evidence. Do not create a tag, publish a Release, or move `main` as part of documentation work.
 
 ## Standing validation distinctions
 
-Continue to distinguish implementation, unit/CI, simulator, physical Remote, live-device, ARM64 manual artifact build, tag-triggered build, and published Release evidence. Do not claim the manual artifact is attached to a Release. Do not repeat P1/P2 physical checks the user previously deferred/skipped.
-
+Always distinguish implementation, unit/CI, simulator, physical Remote, live-device, manual ARM64 artifact build, tag-triggered build, and published Release evidence. A successful manual artifact is not a tag-triggered build and is not a published Release asset.
