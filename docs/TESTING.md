@@ -7,7 +7,7 @@ This plan distinguishes implemented code, automated coverage, user-reported live
 
 ## Current baseline
 
-The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, two runtime commits ahead with the Priority 1.1 offline-startup/schema-cache implementation. `tests-and-docs` is at `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`.
+The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` contains the Priority 1.1 and 1.2 runtime changes (latest Priority 1.2 commit: `c5dd4ded02f650832585775ce828c5a97c28efe7`). `tests-and-docs` contains the matching runtime files and regression coverage; its exact current head is recorded in the implementation log below.
 
 Implemented runtime areas:
 
@@ -25,7 +25,7 @@ Implemented runtime areas:
 - The user reports that the existing **23 tests pass**.
 - The user inspected the controls against a locally running real Symphony VP API server and reports that the displayed values were correct.
 - An initial physical Remote smoke test previously succeeded for several sensors and the Web View.
-- The Priority 1.1 regression coverage now exercises offline registration, delayed discovery, repeated failed attempts, recovery without another connect request, and cached tune-control creation. Concurrent writes and external settings changes remain untested.
+- The Priority 1.1 regression coverage exercises offline registration, delayed discovery, repeated failed attempts, recovery without another connect request, and cached tune-control creation. Priority 1.2 adds five concurrent brightness increments plus write-failure/lock-release coverage. External settings changes remain untested.
 
 The earlier GitHub Actions Tests run **#38** (ID `49222666334`) passed on `dev/framework-bootstrap`. Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, compilation, and the full unit-test suite passed against pinned `ucapi-framework==1.10.0` and `ucapi==0.8.0`. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including ARM64 PyInstaller build and install archive creation. These results validate automated coverage and packaging, not physical Remote behavior.
 
@@ -43,10 +43,10 @@ These are release blockers. Implement each with focused regression tests before 
 
 ### 2. Serialize concurrent control writes
 
-- [ ] Add a per-device write lock around the complete read-current-value → calculate-next-value → write sequence for increment/decrement controls.
-- [ ] Ensure concurrent presses cannot calculate from the same stale value and silently overwrite one another.
-- [ ] Report success only when the corresponding write succeeds; preserve clear error behavior.
-- [ ] Add a regression test with five concurrent brightness increments and assert the cumulative change is correct (five increments of 0.25 should total 1.25).
+- [x] Add a per-device write lock around the complete read-current-value → calculate-next-value → write sequence for increment/decrement controls.
+- [x] Ensure concurrent presses cannot calculate from the same stale value and silently overwrite one another.
+- [x] Report success only when the corresponding write succeeds; preserve clear error behavior.
+- [x] Add a regression test with five concurrent brightness increments and assert the cumulative change is correct (five increments of 0.25 should total 1.25).
 
 ### 3. Prevent duplicate live connections
 
@@ -170,3 +170,17 @@ Regression coverage is maintained on `tests-and-docs`, with matching runtime fil
 **Still not tested:** Unfolded Circle simulator, physical Remote, and recovery against the user's live Symphony VP processor. The final physical Remote checklist remains a release gate; automated success does not substitute for that validation.
 
 Priority 1.1 automated coverage is complete. Proceed to Priority 1.2 (concurrent control-write serialization) while keeping physical validation outstanding.
+
+
+## Implementation log — Priority 1.2 (14 December 2026)
+
+**Concurrent control-write serialization — implementation and focused regression coverage added; CI result pending.**
+
+Runtime changes remain isolated to `feature-validation`:
+
+- `6a0acbed15c176766cd2a52f5c871d4764634b3c` adds a per-device `asyncio.Lock`, serializes absolute profile writes, and introduces an atomic numeric adjustment operation. The lock encloses the latest-value read, step calculation/rounding, validation, and API write.
+- `c5dd4ded02f650832585775ce828c5a97c28efe7` routes NumberEntity increment/decrement commands through that device-level atomic adjustment. Absolute SET_VALUE remains supported and is serialized against adjustments. API exceptions retain the existing logged failure path; a failed write returns a server error and the async context manager releases the lock.
+
+Tests and documentation remain on `tests-and-docs`; matching runtime files are mirrored there for CI. New tests in `tests/test_tune.py` issue five simultaneous +0.25 brightness commands from 0.5 and assert five successful writes and a final value of 1.75 (cumulative +1.25). A focused failure test forces the first API write to fail, verifies the lock is released, and confirms a subsequent adjustment succeeds.
+
+The current exact CI-tested commit and results will be recorded here after the workflow completes. Simulator and physical Remote validation remain outstanding.
