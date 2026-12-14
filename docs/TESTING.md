@@ -174,7 +174,7 @@ Priority 1.1 automated coverage is complete. Proceed to Priority 1.2 (concurrent
 
 ## Implementation log — Priority 1.2 (14 December 2026)
 
-**Concurrent control-write serialization — implementation and focused regression coverage added; CI result pending.**
+**Concurrent control-write serialization — implemented and covered by passing CI.**
 
 Runtime changes remain isolated to `feature-validation`:
 
@@ -183,7 +183,7 @@ Runtime changes remain isolated to `feature-validation`:
 
 Tests and documentation remain on `tests-and-docs`; matching runtime files are mirrored there for CI. New tests in `tests/test_tune.py` issue five simultaneous +0.25 brightness commands from 0.5 and assert five successful writes and a final value of 1.75 (cumulative +1.25). A focused failure test forces the first API write to fail, verifies the lock is released, and confirms a subsequent adjustment succeeds.
 
-The current exact CI-tested commit and results will be recorded here after the workflow completes. Simulator and physical Remote validation remain outstanding.
+GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: dependency installation, compilation, and all **32 unit tests** passed. This includes the five-way brightness increment, failed-write/lock-release, concurrent connection, failure retry, cancellation retry, and offline-recovery tests. ARM64 Test Bundle run **#39** (ID `49312196300`) is still running against that same exact commit; its unit-test/compile job has passed and the ARM64 PyInstaller/bundle job is in progress. Simulator and physical Remote validation remain outstanding.
 
 
 ## Implementation log — Priority 1.3 (14 December 2026)
@@ -199,3 +199,8 @@ Runtime change remains on `feature-validation`:
 Regression tests on `tests-and-docs` cover simultaneous connect calls (one discovery call and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
 
 The exact current CI-tested commit and results will be recorded after the workflow completes.
+
+
+### CI follow-up note
+
+The first run after adding the Priority 1.3 tests exposed a timing assumption in the pre-existing offline-recovery test: `PollingDevice.is_connected` becomes true when its worker starts, before the worker has necessarily opened the SSE request. The test now waits explicitly for the test server to observe the stream before asserting it exists. The corrected full suite passed on `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`.
