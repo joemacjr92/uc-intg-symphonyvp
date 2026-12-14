@@ -565,3 +565,29 @@ Regression-test follow-up on `tests-and-docs`:
 - A valid URL override still registers the Web View entity.
 
 Keep the exception handling narrow; do not catch arbitrary exceptions that could hide programming errors. This is test hardening, not a demonstrated runtime defect or a release blocker. Do not modify runtime branches unless a regression test proves the current behavior is incorrect.
+
+
+## Final independent release-readiness audit — 14 December 2026
+
+Live GitHub heads at audit time:
+- `main`: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd` (approved release candidate).
+- `feature-validation`: `4ae7d4e0f1b32c37c813f495ec9100d0b071855f`.
+- `tests-and-docs`: `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888` before this documentation-only update.
+
+Exact-candidate validation:
+- Tests #287 (run ID `49362188491`) passed compilation and all 75 tests on the exact `main` candidate.
+- Release ARM64 Package #1 (run ID `49366193894`) was manually dispatched against that same `main` SHA and passed dependency installation, compilation, all 75 tests, ARM64 PyInstaller build, Remote bundle/archive validation, executable permission and dashboard-asset checks, SHA-256 generation/check, and artifact upload.
+- Artifact `release-package-0.1.0` (ID `16798381147`) is approximately 16.5 MB and has SHA-256 `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`. It is a temporary workflow artifact, not a Release asset, and expires 30 days after upload.
+- Physical Remote package lifecycle validation passed per the user's confirmation.
+
+Version/dependency consistency:
+- `driver.json` and `pyproject.toml` both declare `0.1.0`.
+- `requirements.txt` and `pyproject.toml` agree on `ucapi==0.8.0`, `ucapi-framework==1.10.0`, and `aiohttp==3.14.5`.
+- README and `docs/RELEASE_NOTES.md` accurately describe the current feature set and known limitations; README does not hard-code a separate version number.
+
+Workflow trigger audit:
+- The main-branch release workflow currently supports `push.tags: v*`, `workflow_dispatch` with explicit `target_ref`, and `release.published`. Manual dispatch is proven by run #1. The tag-triggered and Release-publication paths remain untested.
+- The tests-and-docs ARM64 Test Bundle currently has only `workflow_dispatch`. Historical push-triggered run #152 used the older workflow revision at commit `6b5fddec19f90a50c3ddcb08ab61cb31e9321454`, which still included push triggers; the current workflow was subsequently changed to manual-only.
+- Tests workflow #302 passed on the current tests-and-docs head `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`, including the optional Web View URL regression coverage.
+
+No `v0.1.0` tag, GitHub Release, or open PR was present at audit time. The only release-specific technical gate remaining is the tag-triggered ARM64 build, followed by publication and independent verification of the Release assets. User acceptance of the stated validation scope and separate explicit authorization to tag and publish remain required. No tag, Release, or `main` update is authorized by this audit.
