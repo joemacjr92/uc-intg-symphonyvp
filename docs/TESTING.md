@@ -1,33 +1,37 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026  
+**Checkpoint:** 14 December 2026 — Priority 1.1–1.3 complete  
 **Target:** First public release, `0.1.0`
 
-This plan distinguishes implemented code, automated coverage, user-reported live testing, and remaining release gates. Timing and lifecycle behavior need explicit regression coverage; a passing unit suite alone is not sufficient.
+This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
 
 ## Current baseline
 
-The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` contains the Priority 1.1 and 1.2 runtime changes (latest Priority 1.2 commit: `c5dd4ded02f650832585775ce828c5a97c28efe7`). `tests-and-docs` contains the matching runtime files and regression coverage; its exact current head is recorded in the implementation log below.
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
+- `feature-validation`: `b101fe2ae4e190e2a609afc883debee7540f06f4` (runtime through Priority 1.3).
+- `tests-and-docs`: `dc5ce52eecd29169247b8343c5840530d0861b26` (tests, CI, mirrored runtime, and development docs).
+- The exact runtime source commit tested by the latest successful CI runs is `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`. Subsequent `tests-and-docs` commits recorded the CI evidence in documentation only.
 
 Implemented runtime areas:
 
 - 31 curated native sensors.
-- Active Profile selector and Compare (30-second bypass) button.
-- Curated profile selects/numbers derived from the Symphony schema.
-- Curated processor choice controls derived from the processor schema.
-- Shared API client and `/api/live` SSE telemetry/reconnect path.
+- Active Profile selector and Compare (30-second bypass) action.
+- Curated schema-driven profile tuning and processor controls.
+- Shared API client and `/api/live` SSE telemetry/recovery.
 - Configurable Symphony API port, default 80.
 - Embedded read-only Live Dashboard and Remote Web View entity.
-- Optional dashboard server with configurable bind, port, and published URL.
 
-## Validation evidence so far
+## Validation evidence
 
-- The user reports that the existing **23 tests pass**.
-- The user inspected the controls against a locally running real Symphony VP API server and reports that the displayed values were correct.
-- An initial physical Remote smoke test previously succeeded for several sensors and the Web View.
-- The Priority 1.1 regression coverage exercises offline registration, delayed discovery, repeated failed attempts, recovery without another connect request, and cached tune-control creation. Priority 1.2 adds five concurrent brightness increments plus write-failure/lock-release coverage. External settings changes remain untested.
+- The latest full GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: compilation and all **32 unit tests** passed.
+- ARM64 Test Bundle run **#39** (ID `49312196300`) passed on that same exact source commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+- The test branch's runtime `device.py` is byte-identical to `feature-validation` at the current checkpoint.
+- An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
+- Simulator, physical Remote, and live-device validation of offline recovery, concurrent writes, and duplicate-connect prevention remain outstanding.
 
-The earlier GitHub Actions Tests run **#38** (ID `49222666334`) passed on `dev/framework-bootstrap`. Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, compilation, and the full unit-test suite passed against pinned `ucapi-framework==1.10.0` and `ucapi==0.8.0`. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including ARM64 PyInstaller build and install archive creation. These results validate automated coverage and packaging, not physical Remote behavior.
+## Priority 1 — connection and write correctness
+
+**Status: implementation and automated regression coverage complete.**
 
 ## Priority 1 — connection and write correctness
 
@@ -204,3 +208,32 @@ GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4
 ### CI follow-up note
 
 The first run after adding the Priority 1.3 tests exposed a timing assumption in the pre-existing offline-recovery test: `PollingDevice.is_connected` becomes true when its worker starts, before the worker has necessarily opened the SSE request. The test now waits explicitly for the test server to observe the stream before asserting it exists. The corrected full suite passed on `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`.
+
+
+## Implementation log — Priority 1.3 (14 December 2026)
+
+**Connection idempotence and duplicate SSE prevention — implemented and covered by passing CI.**
+
+The exact pinned `ucapi-framework==1.10.0` source (`v1.10.0`) was inspected before implementation. `PollingDevice.connect()` checks `_poll_task` before awaiting `establish_connection()`, then creates the polling task after that await. No lock spans the check and await, so concurrent first-time calls can both pass the check and create duplicate polling/SSE workers.
+
+Runtime change on `feature-validation`:
+
+- `b101fe2ae4e190e2a609afc883debee7540f06f4` adds a per-device `_connect_lock` and holds it across the complete `super().connect()` operation.
+- The framework's sequential idempotence check remains intact; a second concurrent caller waits, then observes the first caller's active poll task.
+- `async with` releases the lock on setup failure or cancellation.
+
+Regression tests on `tests-and-docs` cover simultaneous connects (one discovery sequence and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
+
+Tests run **#75** and ARM64 Test Bundle run **#39** both passed on exact tested source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`. All 32 tests passed; the ARM64 PyInstaller/package workflow also completed successfully. Links:
+
+- [Tests run #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196573)
+- [ARM64 Test Bundle run #39](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49312196300)
+
+### CI follow-up note
+
+The first run after adding Priority 1.3 tests exposed a timing assumption in the pre-existing offline-recovery test: `PollingDevice.is_connected` becomes true when its worker starts, before the worker necessarily opens the SSE request. The test now waits explicitly for the test server to observe the stream. The corrected full suite passed on `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`.
+
+## Current next steps
+
+See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. The next engineering priority is Priority 2.1: synchronize settings changed outside the integration, while retaining SSE as the high-rate telemetry path. Do not begin that implementation until the user explicitly directs it.
+
