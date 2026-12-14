@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c9`. P3 dashboard bind-failure isolation is implemented on `feature-validation` (`24f6e74`) and mirrored byte-for-byte on `tests-and-docs` (`78e5777` before this documentation update). Tests #213 passed compilation and all 63 unit tests on exact test commit `78e5777`. The dashboard now uses the resolved saved/environment port for its listener, cleans up partial runner/site state after setup or bind failures, and remains optional to native integration startup. Automated tests verify native initialization continues after bind failure, no Web View is advertised while the dashboard is unavailable, and startup can recover after a failed bind. ARM64 bundle, simulator, and physical Remote validation were not run for this change. Multiple-device isolation is the remaining P3 task; no release is approved.
+> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard port configuration, bind-failure isolation, and multi-device HTTP/SSE isolation are implemented on `feature-validation` (`bd820d241380c494f3d6d33ebf21c2a8c959a621`) and mirrored on `tests-and-docs`. Tests #228 passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`. Two-device tests cover independent routes and initial state, bidirectional telemetry isolation, per-device removal, and disconnect/reconnect subscriber preservation. A delayed SSE response-preparation test reproduced and now guards against subscriber registration after device removal. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for this task. No release is approved.
 
 ## Current capabilities
 
@@ -138,7 +138,7 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [Tests #124](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124519) — passed all 35 tests and compilation on `54fbada6b4d15485cc11ae7857da421970615936`.
 - [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
 - The offline-recovery test discrepancy was a synchronization race and is resolved. Priorities 1–2 are implemented and CI-tested. Physical Remote checks passed for P1.1 and P2.1; P1.2 is deferred to production, P1.3 was skipped, P2.2 is deferred to production, and simulator validation was not performed. Display Peak's focused physical write-path check passed.
-- Historical note: at the time of the earlier P3.2 checkpoint, dashboard port configuration and bind-failure isolation were still outstanding. Both are now implemented and automated-CI tested; only multiple-device HTTP/SSE isolation remains in P3. Do not merge to `main` or tag a release without explicit approval.
+- Historical note: at the earlier P3.2 checkpoint, dashboard port configuration, bind-failure isolation, and multi-device HTTP/SSE isolation were still outstanding. All P3 dashboard items are now implemented and automated-CI tested; see the latest P3 sections below. Do not merge to `main` or tag a release without explicit approval.
 
 
 ## Display Peak Number entity — latest validation
@@ -179,7 +179,7 @@ The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passi
 - Regression tests cover configured listener port, runner setup failure cleanup, bind failure cleanup and retry, native initialization after dashboard failure, and Web View suppression.
 - Tests #213 (run ID 49346498187) passed compilation and all 63 unit tests on exact commit 78e5777558205a9a95bb0291c5571b88c1122951.
 - No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this change. The ARM64 workflow remains manual-only.
-- Remaining P3 work: explicit two-device dashboard HTTP/SSE isolation and lifecycle tests.
+- P3 multi-device dashboard HTTP/SSE isolation and lifecycle tests are now complete; see the current P3 validation section below.
 
 
 ## Priority 3 — multi-device dashboard isolation (14 December 2026)
