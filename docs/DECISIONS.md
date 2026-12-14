@@ -261,3 +261,8 @@ Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e
 - ARM64 Test Bundle run **#131** (ID `49337989078`) passed on that same commit, including the ARM64 executable, Remote bundle, archive, and artifact upload.
 - Display Peak Number entity physical Remote validation also passed: the user confirmed the value change was sent successfully and appeared in the Symphony VP web UI.
 - Remaining P3 work includes configurable dashboard HTTP port setup/persistence, runtime bind-failure isolation, and multiple-device routing coverage. Do not merge to `main`, tag, release, or alter branch policy without explicit approval.
+
+
+## Dashboard idle-state rendering — 14 December 2026
+
+When Symphony VP reports no active input or engine_running == false, Web Control should return to the same empty-curve state used at startup. Reset both the rendered SVG and the retained lastCurve data; clearing only the path is insufficient because changing curve tabs calls renderCurve() and can redraw the retained data. Keep chart axes/layout visible. A subsequent active LUT repopulates the curve normally. An explicit present: false takes precedence over stale frame metric fields.
