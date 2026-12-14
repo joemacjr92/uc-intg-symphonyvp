@@ -10,7 +10,7 @@ This is the starting point for the next development conversation. Read this file
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
-| `tests-and-docs` | `6e62202a6b300a07bb6bc93c43f4e44baf5c1306` | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `tests-and-docs` | Updated after this checkpoint; recheck the live branch head before work | Tests, CI/build workflows, engineering docs, mirrored runtime |
 
 The runtime file `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (Git blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
 
@@ -57,7 +57,7 @@ Test commits include `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f2
 
 ## Automated validation
 
-Latest relevant workflow evidence before the test correction:
+Latest relevant workflow evidence:
 - [Tests #107](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315849934) failed in `test_goes_offline_and_recovers`.
 - [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
 - [ARM64 Test Bundle #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098096) failed in its preliminary unit-test job on that same commit; the ARM64 bundle build was skipped.
