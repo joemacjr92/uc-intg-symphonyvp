@@ -430,7 +430,7 @@ Standing branch policy remains unchanged: runtime only on `feature-validation`; 
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — untouched.
 - `feature-validation`: `ab7b9629025fd57e3207e7ef4b39e905b78c8e3c` — configurable dashboard port runtime.
-- `tests-and-docs`: `67c1dc44793faa1b5a6f51d0fa88c5a0f4740c52` — tests, byte-identical runtime mirror, README and development docs.
+- `tests-and-docs` validation checkpoint: `9a6817a14d96392b5bedcb7cddd504a6589098d5` — tests, byte-identical runtime mirror, README and development docs; subsequent commits updated validation notes only.
 - Runtime file blob identities match across the two development branches for `__init__.py`, `setup_flow.py`, `webview.py`, `web_control/__init__.py`, and `web_control/settings.py`.
 - Tests #208 (run ID `49344138906`) passed on `tests-and-docs` checkpoint `9a6817a14d96392b5bedcb7cddd504a6589098d5`, including compilation and full unittest discovery.
 - Tests #202 (run ID `49343759827`) also passed on the implementation checkpoint.
