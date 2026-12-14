@@ -58,6 +58,28 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
         response.close()
 
 
+    async def test_unregister_device_closes_subscribers_and_removes_route(self):
+        response = await self.client.get("/living_room/api/live")
+        for _ in range(5):
+            await asyncio.wait_for(response.content.readline(), 1)
+
+        self.server.unregister_device(self.device)
+        self.assertEqual(await asyncio.wait_for(response.content.read(), 1), b"")
+        self.assertNotIn("living_room", self.server._devices)
+        self.assertNotIn("living_room", self.server._queues)
+        self.assertEqual((await self.client.get("/living_room/")).status, 404)
+
+    async def test_unregister_device_delivers_close_sentinel_even_when_queue_is_full(self):
+        queue = asyncio.Queue(maxsize=2)
+        queue.put_nowait({"stale": 1})
+        queue.put_nowait({"stale": 2})
+        self.server._queues["living_room"] = {queue}
+
+        self.server.unregister_device(self.device)
+
+        self.assertIsNone(queue.get_nowait())
+        self.assertNotIn("living_room", self.server._queues)
+
     def test_invalid_optional_webview_url_suppresses_only_webview_entity(self):
         config = SymphonyVPConfig("living_room", "Living Room", "192.0.2.20")
         with patch.dict(os.environ, {"UC_SYMPHONY_WEBVIEW_URL": "ftp://example.test/dashboard"}):
