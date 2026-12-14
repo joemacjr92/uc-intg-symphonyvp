@@ -836,7 +836,7 @@ The release workflow trigger audit:
 - `.github/workflows/release-arm64.yml` on `main` currently supports version-tag pushes (`v*`), manual dispatch with an explicit `target_ref`, and `release.published`. Its manual-dispatch path was exercised successfully by run #1. The tag-push path and published-Release attachment path have not yet been exercised.
 - `.github/workflows/build-test-bundle.yml` on `tests-and-docs` currently has only `workflow_dispatch`. Historical run #152 (run ID `49341179265`) was a push-triggered run against commit `6b5fddec19f90a50c3ddcb08ab61cb31e9321454`, whose workflow revision still included push triggers. The workflow was subsequently changed to manual-only; this historical run does not describe the current trigger configuration.
 
-No open PRs, `v0.1.0` tag, or GitHub Releases were present at this audit. No tag or Release was created. The user has not authorized either action.
+No open PRs, `v0.1.0` tag, or GitHub Releases were present at this audit. No tag or Release was created. The user has accepted the documented validation scope but has not authorized either release action.
 
 ## Remaining release actions
 
