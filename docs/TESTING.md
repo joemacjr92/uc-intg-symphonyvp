@@ -188,7 +188,7 @@ GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4
 
 ## Implementation log — Priority 1.3 (14 December 2026)
 
-**Connection idempotence and duplicate SSE prevention — implementation and regression tests added; CI result pending.**
+**Connection idempotence and duplicate SSE prevention — implemented and covered by passing CI.**
 
 Before changing the lifecycle, the exact source for the pinned `ucapi-framework==1.10.0` tag (`v1.10.0`) was inspected. Its `PollingDevice.connect()` checks `_poll_task` before awaiting `establish_connection()`, then creates the polling task after that await. There is no lock spanning the check and await. Two concurrent calls can both pass the initial check and both start poll loops. The framework's existing check is sufficient for sequential repeated calls after a poll task exists, but not concurrent first-time calls.
 
@@ -198,7 +198,7 @@ Runtime change remains on `feature-validation`:
 
 Regression tests on `tests-and-docs` cover simultaneous connect calls (one discovery call and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
 
-The exact current CI-tested commit and results will be recorded after the workflow completes.
+GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`; all 32 tests passed, including the three Priority 1.3 lifecycle regressions. ARM64 Test Bundle run **#39** (ID `49312196300`) remains in progress against that same commit; its test/compile job passed and the ARM64 bundle build is underway.
 
 
 ### CI follow-up note
