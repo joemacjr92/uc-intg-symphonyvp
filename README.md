@@ -117,12 +117,12 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 
 - `main` is the release target and contains runtime integration code.
 - `feature-validation` is the active runtime validation branch and contains runtime hardening through P3 multi-device dashboard isolation, including configured-device cleanup and SSE removal-race protection.
-- `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored byte-for-byte here for CI.
+- `tests-and-docs` holds tests, CI/build workflows, and development documentation. Runtime files are mirrored byte-for-byte here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
 - Do not modify the external Symphony VP firmware/API repository or open upstream PRs without an explicit plan.
 
-The old root-level `web-control/` directory is a standalone prototype retained for reference. The packaged dashboard used at runtime is `intg_symphonyvp/web_control/`.
+The standalone root-level Web Control prototype has been removed. The packaged dashboard used at runtime is `intg_symphonyvp/web_control/`.
 
 ## Support
 
