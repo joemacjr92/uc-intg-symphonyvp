@@ -278,3 +278,14 @@ The idle-curve reset is fully validated for the requested behavior. The implemen
 - Current verified development branch heads before this documentation-only update: `feature-validation` `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; `tests-and-docs` `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`; `main` `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
 
 The next planned implementation task is configurable dashboard HTTP port setup and integration-level persistence (default `9990`). Follow with bind-failure isolation and multiple-device routing coverage. Inspect the existing setup/configuration architecture before making changes.
+
+
+## Configurable Web Control HTTP port — 14 December 2026
+
+- The dashboard HTTP port is one integration-level setting shared by all configured Symphony VP devices. Do not add it to each `SymphonyVPConfig` record.
+- Persist the setting as `web_control.json` in the existing integration configuration directory. A missing setting defaults to `9990`; no migration of existing device records is required.
+- Expose the port in the existing add/update device setup form. Validate whole-number TCP ports from `1` through `65535`; changing it requires an integration restart.
+- Port precedence: non-empty `UC_SYMPHONY_WEBVIEW_PORT` environment override, saved setup value, then `9990`. Invalid explicit environment overrides cause the optional dashboard server to remain unavailable rather than silently selecting a different port.
+- `UC_SYMPHONY_WEBVIEW_BIND` remains an independent bind-address setting (default `0.0.0.0`). `UC_SYMPHONY_WEBVIEW_URL` remains an advertised base-URL override and does not alter the actual listener.
+- The listener and automatically generated Web View URLs must use the same resolved port. An explicit URL override continues to take precedence for the advertised URL.
+- The setting is stored separately from `config.json`, so device removal/reset does not erase it and multiple configured devices cannot diverge.
