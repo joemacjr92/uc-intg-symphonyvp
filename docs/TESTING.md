@@ -1,21 +1,21 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — P4 setup/API implementation, 75-test CI suite, and documentation complete  
+**Checkpoint:** 14 December 2026 — P5 release preparation; exact-head `main` CI passed; release workflow and package gates remain  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
 
 ## Current baseline
 
-- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
-- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` (runtime through Priority 4 setup/API validation).
-- `tests-and-docs`: P4 source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4` passed Tests #251; later commits update documentation only.
+- `main`: `3a516079c158f56d74f617a5e9a77beae05fe896` (P5 release-preparation head; exact-head Tests #262 passed).
+- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` (runtime-only branch through Priority 4).
+- `tests-and-docs`: `70f441cdba2120401bd4797156674116d2c72ffb` (tests, workflows, mirrored runtime, development docs).
 - Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:
 
 - 31 curated native sensors.
-- Active Profile selector and Compare (30-second bypass) action.
+- Active Profile selector and Compare action (currently starts the 30-second bypass; early stop is not yet integrated).
 - Curated schema-driven profile tuning and processor controls.
 - Shared API client and `/api/live` SSE telemetry/recovery.
 - Configurable Symphony API port, default 80.
@@ -474,3 +474,20 @@ Tests added in `test_setup_flow.py`, `test_api_client.py`, and `test_probe.py`. 
 - Still outstanding: exact-head CI validation; tag-triggered ARM64 release workflow with archive validation and SHA-256/GitHub Release assets; license selection; final obsolete-prototype/reference audit; package lifecycle validation on the physical Remote; release notes and separate approval before tagging/publishing.
 
 Do not convert deferred/skipped P1/P2 physical behavior checks into passes or repeat them as part of this phase. Package lifecycle validation is a separate release gate.
+
+
+## Compare action — behavior clarification and proposed follow-up (14 December 2026)
+
+**Current implementation (verified):** The UC `Compare (30 s)` button starts Symphony VP's temporary bypass by sending `POST /api/compare` with `seconds: 30`. It does not currently stop an active bypass early or toggle its behavior. Symphony VP automatically restores processing after the duration. The upstream endpoint supports early stop with `seconds: 0`, but the integration does not yet expose it.
+
+**Agreed design direction (not implemented):** Use one fixed-label UC button, not a dynamically relabelled/state button. Pressing it should start the 30-second bypass when inactive and stop it immediately when active. The Remote is used to start/stop; the user compares the processed and bypassed pictures by viewing the display.
+
+Before implementation, inspect the actual availability and freshness of `compare_s` (or equivalent state) in the existing `/api/live` SSE/status flow. Do not add frequent polling or a second API session. Define handling for unknown/stale state and command failures. Add focused regression coverage for start, early stop, automatic expiry, state transitions, and failures. This is a follow-up enhancement; it is not a release-readiness claim and should not displace the current P5 release-engineering work unless explicitly reprioritized.
+
+## P5 release-engineering checkpoint — 14 December 2026
+
+- Live heads: `main` `3a516079c158f56d74f617a5e9a77beae05fe896`; `feature-validation` `c2a86e7a73ffef449275b0a4bc7605f5a22297c6`; `tests-and-docs` `70f441cdba2120401bd4797156674116d2c72ffb`.
+- Tests workflow #262 (run ID `49356032963`) passed compilation and all 75 tests on the exact current `main` head. [Workflow run](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49356032963).
+- All 16 runtime files were verified byte-identical across all three branches. Do not infer strict branch ancestry from that content check.
+- Remaining P5 gates: tag-triggered ARM64 release workflow with artifact/layout/permission/metadata/checksum validation and GitHub Release asset upload; obsolete root prototype/reference audit; license selection; physical Remote package lifecycle validation; release notes. No tag or release without separate explicit approval. ARM64 Test Bundle remains manual-only; do not dispatch it without explicit approval.
+- Previously deferred/skipped P1/P2 functional tests remain closed by user decision and must not be repeated. Package lifecycle checks are separate.
