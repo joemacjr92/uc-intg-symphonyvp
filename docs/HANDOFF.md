@@ -1,4 +1,4 @@
-# Development Handoff — 14 December 2026
+# Development Handoff — 14 December 2026 (Priority 2.2 complete)
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
@@ -9,10 +9,10 @@ This is the starting point for the next development conversation. Read this file
 | Branch | Head | Purpose |
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
-| `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
-| `tests-and-docs` | Updated after this checkpoint; recheck the live branch head before work | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `feature-validation` | `47824a07bc3b04a5d0816bcab18865f09ea22887` | Runtime through Priority 2.2 |
+| `tests-and-docs` | `54fbada6b4d15485cc11ae7857da421970615936` | Mirrored runtime, tests, CI/build workflows, engineering docs |
 
-The runtime file `intg_symphonyvp/device.py` is byte-identical on `feature-validation` and `tests-and-docs` (Git blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
+The runtime files `intg_symphonyvp/device.py`, `intg_symphonyvp/web_control/__init__.py`, and `intg_symphonyvp/web_control/static/app.js` are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`. Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
 
 The feature branch is eight commits ahead of main and not behind it. The runtime delta versus main is confined to `intg_symphonyvp/config.py`, `device.py`, and `tune.py`. Do not merge to main or create a release without explicit approval.
 
@@ -55,6 +55,18 @@ Runtime commits:
 
 Test commits include `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f230c19b3a80758683ab570b34bb478`.
 
+## Priority 2.2 — dashboard heartbeat and event-aware native updates
+
+Implemented on `feature-validation`, mirrored to `tests-and-docs`, and CI-passing.
+
+- Dashboard SSE clients receive a named heartbeat every two seconds even when there are no telemetry changes. The server uses a per-client queue timeout; no extra Symphony API request or background heartbeat task is created.
+- Dashboard stale detection tracks all SSE activity (bridge, status, and heartbeat events), not just status payloads.
+- A per-device one-second scheduler coalesces routine native entity refreshes. The SSE consumer and cached status are never throttled.
+- Any change in the `input` section, `output` section, `processing`, or `engine_running` publishes the native entities immediately. Each important transition is published, even if another transition occurred moments earlier.
+- Routine measurement updates are coalesced and the next native sync reads the latest complete status snapshot. The Remote may skip intermediate measurement samples, but it does not remain stuck on an older value.
+- Settings/control and connection lifecycle publications remain immediate. A pending timer is cancelled when an immediate publication occurs and on disconnect.
+- Regression tests cover routine coalescing/latest-value behavior, multiple input transitions inside the interval, and idle dashboard heartbeat.
+
 ## Automated validation
 
 Latest relevant workflow evidence:
@@ -83,7 +95,7 @@ The physical Remote checklist is in `TESTING.md`.
 - No runtime change was necessary. The discrepancy was the test asserting stream count before the replacement request reached the mock server.
 - Next: proceed with simulator/physical Remote validation of P1/P2.1, or ask before starting Priority 2.2. Do not assume P2.2 is authorized.
 
-**Do not begin Priority 2.2** (dashboard heartbeat and update-rate control) during this investigation. It remains planned work, not authorized work. Simulator and physical Remote validation of P1/P2.1 remain outstanding release gates.
+Priority 2.2 is now implemented and automated-CI tested. Simulator and physical Remote validation of P1/P2.1/P2.2 remain outstanding release gates.
 
 ## Operating rules
 
@@ -106,3 +118,13 @@ python -m pip install -r requirements.txt
 python -m compileall -q intg_symphonyvp tests
 python -m unittest discover -s tests -v
 ```
+
+
+## Current handoff checkpoint — Priority 2.2 complete
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged release target.
+- `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` — P2.2 runtime implementation.
+- `tests-and-docs`: `54fbada6b4d15485cc11ae7857da421970615936` — runtime mirror, 35-test suite, and docs/workflows.
+- Tests #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
+- The immediate next work is simulator/physical Remote validation of P1/P2.1/P2.2, unless a new engineering priority is explicitly selected.
+- Keep `main` untouched. No merge, tag, release, force-push, or external Symphony VP repository change was made.

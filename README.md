@@ -2,13 +2,13 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation` (`2be696c`). The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Priority 2.1 passed all 33 unit tests and the ARM64 Test Bundle workflow; the latest full test and ARM64 workflows also passed against the `tests-and-docs` checkpoint `a07a159`. This is not a `0.1.0` release: simulator and physical Remote validation remain outstanding, followed by the remaining Priority 2.2–5 work.
+> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through Priority 2.2 is on `feature-validation` (`47824a0`). The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs` (`54fbada`). Priority 2.2 passed all 35 unit tests and the ARM64 Test Bundle workflow on that exact test/docs commit. This is not a `0.1.0` release: simulator and physical Remote validation remain outstanding, followed by the remaining Priority 3–5 work.
 
 ## Current capabilities
 
 ### Native telemetry — 31 sensors
 
-All sensor values come from the latest Symphony VP status snapshot and are refreshed through the shared `/api/live` Server-Sent Events stream.
+All sensor values come from the latest Symphony VP status snapshot and are refreshed through the shared `/api/live` Server-Sent Events stream. Routine native entity refreshes are coalesced to approximately one per second; input/output signal and processing/engine state transitions publish immediately. The dashboard and in-memory status remain full-rate.
 
 | Area | Sensors |
 |---|---|
@@ -45,6 +45,7 @@ The dashboard is served by the integration on HTTP port `9990` by default. It co
 - Symphony VP base URL: `http://<host>:<port>/`; default API port is `80`, with a configurable custom port.
 - Initial setup reads `/api/info`, `/api/status`, `/api/schema`, and `/api/settings`.
 - Ongoing high-rate telemetry uses `GET /api/live` (SSE). A separate five-second `GET /api/settings` refresh synchronizes profile/settings changes made directly on Symphony VP, using the same shared API client/session.
+- The embedded dashboard sends a two-second SSE heartbeat while idle and detects stale streams independently of telemetry changes. Native entity updates use event-aware coalescing; the SSE stream and dashboard are not rate-limited.
 - Profile selection and profile writes use the documented active/profile endpoints.
 - Processor writes use `PATCH /api/processor`.
 - Compare uses `POST /api/compare` for the documented 30-second bypass.
@@ -85,9 +86,9 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
 | Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
-| SSE connection lifecycle | Implemented; offline recovery test now waits for the server-observed replacement SSE request; corrected CI pending |
-| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow have passed on prior checkpoints; latest CI discrepancy is under test-only correction |
-| Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
+| SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
+| External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
+| Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, URL override, and idle heartbeat have unit coverage |
 | Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
@@ -129,7 +130,7 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) — passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
 - [Tests #112](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032205) — passed all 33 tests on corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
 - [ARM64 Test Bundle #76](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032426) — passed on the same commit, including ARM64 build and install archive upload.
-- The prior failure was a test synchronization race: discovery/settings-worker startup preceded the server-observed replacement SSE request. The test now waits for that request explicitly; no runtime change was required.
-- Runtime `device.py` remains byte-identical between `feature-validation` and `tests-and-docs`; no runtime change was made.
-- The offline-recovery test discrepancy is resolved. Simulator and physical Remote validation of P1/P2.1 remain outstanding.
-- Next task: simulator/physical validation, or Priority 2.2 only if separately authorized.
+- [Tests #124](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124519) — passed all 35 tests and compilation on `54fbada6b4d15485cc11ae7857da421970615936`.
+- [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
+- The offline-recovery test discrepancy was a synchronization race and is resolved. Priority 2.2 is implemented and CI-tested. Simulator and physical Remote/live-device validation of P1/P2.1/P2.2 remain outstanding.
+- Next task: simulator and physical Remote validation; do not merge to `main` or tag a release without explicit approval.

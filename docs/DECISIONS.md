@@ -78,6 +78,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Default dashboard HTTP port is `9990`; bind address defaults to `0.0.0.0`.
 - Support explicit published URL override through `UC_SYMPHONY_WEBVIEW_URL`.
 - The dashboard consumes in-memory state already received by the integration. It must not create another Symphony API session or poll the processor.
+- Dashboard SSE clients receive a named heartbeat event every two seconds while the stream is open, even when no telemetry changes. Dashboard stale detection tracks stream activity (status, bridge, or heartbeat events), not telemetry changes alone.
 - Dashboard startup/configuration failure must not prevent native sensors and controls from initializing. Invalid optional Web View URL configuration should suppress only the Web View entity.
 - The release plan adds an integration-level configurable dashboard port (default `9990`), shared across configured devices. Setup validates the numeric range only; the actual bind at runtime determines whether the port is available.
 - The release plan adds SSE dashboard heartbeats so an idle but connected dashboard is not incorrectly shown as stale.
@@ -141,6 +142,17 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Automated regression coverage exercises external profile switching, transient refresh failure, recovery, single-flight behavior, and task cleanup. CI status is recorded in `TESTING.md`.
 
 
+## Priority 2.2 dashboard heartbeat and event-aware native updates
+
+- The dashboard SSE endpoint waits up to two seconds for a device update; on timeout it emits a named `heartbeat` event. This is per connected dashboard client and does not create a background task or touch the Symphony API.
+- Dashboard stale detection uses the time of the most recent SSE activity, including initial/current bridge events, status messages, and heartbeat events. A connected but idle processor therefore does not appear stale; a stalled/disconnected stream still does.
+- The native update scheduler is per device and uses a one-second interval. It is driven by incoming telemetry changes, not by polling or sleeping in the SSE consumer.
+- Every changed telemetry payload updates the in-memory status immediately and is fanned out to dashboard clients immediately.
+- Changes to the complete `input` or `output` status sections, `processing`, or `engine_running` are treated as important events and publish native entities immediately. Successive important transitions are never suppressed by the normal interval.
+- Other telemetry changes are coalesced. At the next allowed native update, entities synchronize from the latest complete status snapshot, so intermediate routine measurements may be skipped but the newest value is retained.
+- Settings writes/refreshes and connection lifecycle/availability changes continue to use the immediate publication path. Pending native timers are cancelled on immediate publication and disconnect.
+- Regression tests cover routine coalescing/latest-value delivery, repeated input transitions inside the interval, and idle dashboard heartbeat delivery.
+
 ## Current checkpoint — Priority 2.1 (14 December 2026)
 
 - `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
@@ -173,3 +185,14 @@ Priority 2.1 is complete from an implementation and automated-CI standpoint. It 
 - Inspection of the exact test and runtime explains a real synchronization gap in the test: after mock-server restart it waited for `device.is_connected`, the settings-refresh worker, and an entity update. `establish_connection()` sets `_live = True` and starts the settings worker before `poll_device()` enters `live_status()` and the mock server receives the replacement SSE request. Those earlier signals therefore do not prove the second stream has started.
 - No runtime defect has been demonstrated. The test now explicitly waits for the mock server's `live_streams_started == 2` condition before asserting that exactly one stream is active.
 - Test-only correction committed to `tests-and-docs`: `063c6a70872a5994ec46356ce84b7a1038e0dff9`. Tests run #112 (ID `49318032205`) passed all 33 tests, and ARM64 Test Bundle run #76 (ID `49318032426`) passed its test/compile stage, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload on that exact commit. The discrepancy is resolved as a test synchronization issue; no runtime change was needed.
+
+
+## Verified checkpoint — Priority 2.2 (14 December 2026)
+
+- `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
+- `feature-validation` is at `47824a07bc3b04a5d0816bcab18865f09ea22887`, with the P2.2 runtime implementation.
+- `tests-and-docs` is at `54fbada6b4d15485cc11ae7857da421970615936`, with byte-identical mirrored runtime files, P2.2 regression tests, and CI workflows.
+- Tests run #124 (ID `49322124519`) passed on exact commit `54fbada6b4d15485cc11ae7857da421970615936`; the full unit suite and compilation passed.
+- ARM64 Test Bundle #88 (ID `49322124501`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+- P2.2 is implemented and automated-CI tested. Simulator, physical Remote, and live Symphony VP validation remain outstanding.
+- No changes were made to `main`; no merge, tag, release, force-push, or external Symphony VP repository change was made.

@@ -1,6 +1,6 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — Priorities 1.1–1.3 and 2.1 implemented; automated CI passing  
+**Checkpoint:** 14 December 2026 — Priorities 1.1–1.3 and 2.1–2.2 implemented; automated CI passing  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
@@ -8,9 +8,9 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 ## Current baseline
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
-- `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
-- `tests-and-docs`: `a07a159583158b5983b982ee3be3bccda7306726` at the verified checkpoint before this documentation refresh.
-- Current-head Tests run #104 and ARM64 Test Bundle run #68 both passed against `a07a159583158b5983b982ee3be3bccda7306726`.
+- `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` (runtime through Priority 2.2).
+- `tests-and-docs`: `54fbada6b4d15485cc11ae7857da421970615936` (mirrored runtime, regression tests, workflows, and docs before this documentation refresh).
+- Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:
 
@@ -25,7 +25,8 @@ Implemented runtime areas:
 
 - Priority 2.1 Tests run **#94** (ID `49314760650`) passed all **33 unit tests** on exact commit `1b275bf46c0b34c7cca698269e92933020e7193a`.
 - Priority 2.1 ARM64 Test Bundle run **#58** (ID `49314760668`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
-- The latest Tests run **#104** (ID `49315333649`) and ARM64 Test Bundle run **#68** (ID `49315333650`) both passed against current pre-refresh `tests-and-docs` head `a07a159583158b5983b982ee3be3bccda7306726`.
+- Tests run **#124** (ID `49322124519`) passed compilation and the full **35-test** suite on exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
+- ARM64 Test Bundle **#88** (ID `49322124501`) passed on the same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - The test branch's runtime `device.py` is byte-identical to `feature-validation` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
 - Simulator, physical Remote, and live-device validation of offline recovery, concurrent writes, and duplicate-connect prevention remain outstanding.
@@ -69,13 +70,18 @@ These are release blockers. Implement each with focused regression tests before 
 - [x] Add regression tests for an external profile change, failed refresh, recovery, single-flight behavior, and task cleanup. All 33 unit tests pass in CI.
 - [x] Update the earlier no-frequent-polling decision narrowly: retain SSE for high-rate telemetry, but accept a low-rate settings refresh because the stream does not publish settings changes.
 
-### 5. Dashboard heartbeat and update-rate control
+### 5. Dashboard heartbeat and event-aware native update control
 
-- [ ] Send a lightweight dashboard SSE heartbeat every couple of seconds even when the processor state has not changed.
-- [ ] Ensure the dashboard's stale-data timer distinguishes a live connection with unchanged data from a disconnected/stalled stream.
-- [ ] Rate-limit noisy native sensor updates to approximately one update per second while preserving the dashboard's full-rate in-memory updates.
-- [ ] Do not throttle the underlying shared state or dashboard stream to achieve the native entity limit.
-- [ ] Add tests for idle heartbeat, stale/disconnected detection, and sensor update coalescing/rate limits.
+**Status: implemented and automated-CI tested.**
+
+- [x] Send a named dashboard SSE heartbeat every two seconds, including when processor telemetry is unchanged.
+- [x] Track dashboard stream activity separately from telemetry changes so an idle but healthy connection does not show stale data.
+- [x] Coalesce routine native entity updates to approximately one per second using a per-device scheduler.
+- [x] Publish input-section, output-section, processing, engine-running, and connection/availability transitions immediately. Multiple important transitions inside one interval are all published.
+- [x] Preserve full-rate telemetry ingestion, latest in-memory status, and dashboard fanout. The SSE consumer is never delayed by native entity throttling.
+- [x] Publish the latest complete status snapshot after coalescing routine measurements.
+- [x] Add regression tests for idle heartbeat, routine coalescing/latest-value delivery, and repeated input transitions inside the interval.
+- [x] Tests #124 and ARM64 Test Bundle #88 both passed on exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 ## Priority 3 — Web View and lifecycle resilience
 
