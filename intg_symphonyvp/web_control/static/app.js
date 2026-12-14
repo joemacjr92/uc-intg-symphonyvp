@@ -69,14 +69,22 @@
       $('toneCurve').setAttribute('d',line);
       $('curveFill').setAttribute('d',tess?`${line} L${coords[coords.length-1][0].toFixed(1)} 260 L${coords[0][0].toFixed(1)} 260Z`:'');
       if(tess)drawMarkers(points,peakOf(displayPeak));else $('markers').innerHTML='';
-      const end=coords[coords.length-1];$('curveEnd').setAttribute('cx',end[0]);$('curveEnd').setAttribute('cy',end[1]);lastCurve=points;$('curveState').textContent='LIVE LUT · '+points.x.length+' POINTS';
+      const end=coords[coords.length-1];$('curveEnd').setAttribute('cx',end[0]);$('curveEnd').setAttribute('cy',end[1]);$('curveEnd').style.display='block';lastCurve=points;$('curveState').textContent='LIVE LUT · '+points.x.length+' POINTS';
     }
+  }
+  function clearCurve(state='IDLE · AWAITING LUT'){
+    lastCurve=null;
+    $('toneCurve').setAttribute('d','');
+    $('curveFill').setAttribute('d','');
+    $('curveEnd').style.display='none';
+    $('markers').innerHTML='';
+    $('curveState').textContent=state;
   }
   function renderCurve(){$('curvePanel').classList.toggle('tess',activeStyle==='tesseract');$('markers').innerHTML='';$('curveFill').setAttribute('d','');setAxes(activeStyle,lastDisplayPeak);if(lastCurve)drawCurve(lastCurve,lastDisplayPeak);$('symphonyTab').classList.toggle('active',activeStyle==='symphony');$('tesseractTab').classList.toggle('active',activeStyle==='tesseract');}
   function handle(data){
     let d;try{d=JSON.parse(data)}catch{return;}lastStreamActivityAt=Date.now();
     const input=find(d,['present']),version=find(d,['version']);if(version!==undefined)$('version').textContent='· v'+version;
-    const engine=find(d,['engine_running']);const hasInput=input===true||find(d,['frame_peak_nits','frame_avg_nits','smoothed_peak_nits'])!==undefined;
+    const engine=find(d,['engine_running']);const telemetryPresent=find(d,['frame_peak_nits','frame_avg_nits','smoothed_peak_nits'])!==undefined;const hasInput=input===true||(input!==false&&telemetryPresent);
     $('inputState').textContent=hasInput?'SOURCE ACTIVE':'NO INPUT / IDLE';
     const display=find(d,['display_peak','display_peak_nits']);lastDisplayPeak=Number.isFinite(Number(display))?Number(display):lastDisplayPeak;
     setMetric('framePeak',find(d,['frame_peak_nits']),1);setMetric('smoothedPeak',find(d,['smoothed_peak_nits']),1);setMetric('brightness',find(d,['frame_avg_nits']),2);
@@ -86,7 +94,7 @@
     markers={brightest:find(d,['frame_peak_nits']),mapped:find(d,['source_peak_nits'])};
     const pts=arrays(d);if(pts){lastCurve=pts;drawCurve(pts,lastDisplayPeak);}
     $('dot').className='dot live';$('connectionText').textContent='CONNECTED';$('updated').textContent='Updated '+new Date().toLocaleTimeString();
-    if(engine===false||!hasInput)$('curveState').textContent=lastCurve?'IDLE · LAST CURVE':'IDLE · AWAITING LUT';
+    if(engine===false||!hasInput)clearCurve();
   }
   $('symphonyTab').addEventListener('click',()=>{activeStyle='symphony';renderCurve();});
   $('tesseractTab').addEventListener('click',()=>{activeStyle='tesseract';renderCurve();});
