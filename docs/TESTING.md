@@ -85,9 +85,9 @@ These are release blockers. Implement each with focused regression tests before 
 
 ## Priority 3 — Web View and lifecycle resilience
 
-- [ ] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL must suppress only the Web View entity, never native sensors/controls.
+- [x] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL logs a warning and suppresses only the Web View entity, leaving native sensors/controls registration independent.
 - [ ] Call `unregister_device()` when a configured device is actually removed, and verify it removes dashboard state/subscribers without unregistering on ordinary disconnect/reconnect.
-- [ ] Test invalid URL override, server bind failure, device removal, and multiple-device routing.
+- [x] Add regression tests proving invalid URL override suppresses only the Web View entity and a valid override still creates it. Server bind failure, device removal, and multiple-device routing remain outstanding.
 - [ ] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
 - [ ] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
 - [ ] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
@@ -133,7 +133,7 @@ After the above fixes are on the release candidate:
 - [ ] DEFERRED TO PRODUCTION — physical rapid repeated brightness increments. Automated regression coverage exists; no physical pass claimed.
 - [ ] DEFERRED TO PRODUCTION — physical idle dashboard heartbeat verification; automated regression coverage exists.
 - [ ] DEFERRED TO PRODUCTION — physical event-aware/coalescing behavior verification; automated regression coverage exists.
-- [ ] Verify invalid optional Web View configuration does not affect native entities.
+- [ ] Verify invalid optional Web View configuration does not affect native entities on the physical Remote (automated factory-level regression coverage is complete).
 
 ## Release gate
 
@@ -306,3 +306,16 @@ This section is authoritative over earlier forward-looking physical-validation c
 The previous physical checklist should be read with these final statuses: P1.1 offline-start and outage/recovery are complete; external profile synchronization is complete; standby/wake, physical rapid-write testing, detailed idle-heartbeat/update-coalescing checks, and optional Web View failure testing were not performed as part of this validation closure. These unperformed checks are not represented as passes.
 
 The user has explicitly chosen not to spend additional time on the deferred tests. Do not resume them or block progress on them unless the user asks. This does not waive unrelated implementation/release-engineering work still listed under Priorities 3–5.
+
+
+## Implementation log — Priority 3.1 (14 December 2026)
+
+**Invalid optional Web View URL isolation — implemented and regression-tested; CI result pending at this checkpoint.**
+
+- Runtime implementation is on `feature-validation`. `create_webview()` now resolves the optional published URL before constructing the entity. An expected `ValueError` from URL validation is logged as a warning and returns an empty Web View entity list.
+- The exception boundary is deliberately narrow: it catches URL-resolution validation only, not unrelated errors from Web View entity construction.
+- Native sensor and tune entity factories are unchanged; the optional Web View factory is independent in driver registration.
+- Added regression coverage on `tests-and-docs` for malformed `ftp://` override suppression and successful construction with a valid HTTPS override.
+- Mirrored `intg_symphonyvp/webview.py` byte-for-byte from `feature-validation` to `tests-and-docs`.
+- Physical Remote validation of invalid URL behavior was not performed and is not claimed.
+
