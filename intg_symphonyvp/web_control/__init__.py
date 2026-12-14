@@ -62,10 +62,14 @@ class WebControlServer:
     def unregister_device(self, device) -> None:
         self._devices.pop(device.identifier, None)
         for queue in self._queues.pop(device.identifier, set()):
-            try:
-                queue.put_nowait(None)
-            except asyncio.QueueFull:
-                pass
+            # A subscriber queue may already contain telemetry. Discard stale
+            # snapshots so the close sentinel is always delivered immediately.
+            while True:
+                try:
+                    queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+            queue.put_nowait(None)
 
     def publish(self, device) -> None:
         """Fan out a snapshot already received by the integration's single SSE client."""
