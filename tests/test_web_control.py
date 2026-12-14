@@ -161,6 +161,35 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
             living_response.close()
             theater_response.close()
 
+    async def test_disconnect_and_reconnect_reuse_existing_dashboard_subscriber(self):
+        response = await self.client.get("/living_room/api/live")
+        try:
+            for _ in range(4):
+                await asyncio.wait_for(response.content.readline(), 1)
+            self.assertEqual(len(self.server._queues["living_room"]), 1)
+
+            self.device.is_connected = False
+            self.device.status = None
+            self.server.publish(self.device)
+            offline_update = b"".join([
+                await asyncio.wait_for(response.content.readline(), 1)
+                for _ in range(2)
+            ])
+            self.assertIn(b'"state": "disconnected"', offline_update)
+
+            self.device.is_connected = True
+            self.device.status = {"engine": {"frame_peak_nits": 321}}
+            self.server.publish(self.device)
+            online_update = b"".join([
+                await asyncio.wait_for(response.content.readline(), 1)
+                for _ in range(4)
+            ])
+            self.assertIn(b'"state": "connected"', online_update)
+            self.assertIn(b'"frame_peak_nits":321', online_update)
+            self.assertEqual(len(self.server._queues["living_room"]), 1)
+        finally:
+            response.close()
+
     async def test_sse_emits_heartbeat_without_status_changes(self):
         response = await self.client.get("/living_room/api/live")
         # Consume the initial bridge and status events.
