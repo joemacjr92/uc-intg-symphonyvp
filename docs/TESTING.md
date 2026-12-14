@@ -9,7 +9,7 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
 - `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` (runtime through Priority 2.2).
-- `tests-and-docs`: `54fbada6b4d15485cc11ae7857da421970615936` (mirrored runtime, regression tests, workflows, and docs before this documentation refresh).
+- `tests-and-docs`: `fe53199be7321b029031ffb3b18ed88b294dd966` (current mirrored runtime, regression tests, workflows, and docs; the P2.2 code/test source commit validated by CI was `54fbada6b4d15485cc11ae7857da421970615936`).
 - Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:
@@ -217,7 +217,7 @@ The first run after adding the Priority 1.3 tests exposed a timing assumption in
 
 ## Current next steps
 
-See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. Priority 2.1 external settings synchronization is implemented and CI-passing. The next planned engineering priority is Priority 2.2 (dashboard heartbeat and update-rate control); do not begin it until the user explicitly directs it.
+See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. Priorities 1.1–1.3 and 2.1–2.2 are implemented and automated-CI tested. The next planned work is simulator and physical Remote validation; do not merge to `main` or tag a release without explicit approval.
 
 
 

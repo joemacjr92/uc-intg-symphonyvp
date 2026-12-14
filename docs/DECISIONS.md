@@ -55,7 +55,9 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Include high-value signal metadata, output state, engine telemetry, detected picture geometry, and audio/timing information.
 - Do not automatically expose every diagnostic metric available from the API.
 - Missing optional values remain unknown; disconnected entities become unavailable.
-- Values are sourced from the latest status snapshot and updated from the single shared live SSE stream. The release plan proposes rate-limiting noisy native entity updates to approximately one per second while preserving full-rate dashboard/in-memory updates; this is not yet implemented.
+- Values are sourced from the latest status snapshot and updated from the single shared live SSE stream.
+- Routine native entity refreshes are coalesced to approximately one per second. Changes to the complete input/output status sections, processing mode, or engine-running state publish immediately, including successive transitions inside the interval. Each native refresh reads the latest complete status snapshot.
+- Telemetry ingestion, cached in-memory status, and dashboard fanout remain full-rate; native update coalescing does not throttle or pause the Symphony SSE consumer.
 
 ## Native control decisions
 
@@ -175,7 +177,7 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Priority 2.1-specific Tests run #94 and ARM64 Test Bundle run #58 both passed against `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed.
 - No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change was made.
 
-Priority 2.1 is complete from an implementation and automated-CI standpoint. It has not yet been verified in the simulator or on the physical Remote/live Symphony VP. The next planned engineering item is Priority 2.2, dashboard heartbeat and update-rate control; do not start it without explicit user direction. Physical validation of P1/P2.1 remains an alternative next step and a release gate.
+Priorities 1.1–1.3 and 2.1–2.2 are implemented and automated-CI tested. Simulator, physical Remote, and live Symphony VP validation of these hardening changes remain outstanding release gates. Priority 2.2 was authorized and completed in the current checkpoint below.
 
 
 ## CI discrepancy investigation — offline recovery SSE assertion (14 December 2026)
@@ -191,7 +193,7 @@ Priority 2.1 is complete from an implementation and automated-CI standpoint. It 
 
 - `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
 - `feature-validation` is at `47824a07bc3b04a5d0816bcab18865f09ea22887`, with the P2.2 runtime implementation.
-- `tests-and-docs` is at `54fbada6b4d15485cc11ae7857da421970615936`, with byte-identical mirrored runtime files, P2.2 regression tests, and CI workflows.
+- `tests-and-docs` is at `fe53199be7321b029031ffb3b18ed88b294dd966`, with byte-identical mirrored runtime files, P2.2 regression tests, CI workflows, and this documentation checkpoint. The P2.2 runtime/test source commit was `54fbada6b4d15485cc11ae7857da421970615936`.
 - Tests run #124 (ID `49322124519`) passed on exact commit `54fbada6b4d15485cc11ae7857da421970615936`; the full unit suite and compilation passed.
 - ARM64 Test Bundle #88 (ID `49322124501`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - P2.2 is implemented and automated-CI tested. Simulator, physical Remote, and live Symphony VP validation remain outstanding.
