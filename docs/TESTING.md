@@ -413,3 +413,8 @@ Continue with remaining Priority 3 work; do not repeat the completed idle-curve 
 3. **Multiple-device dashboard routing coverage.** Verify requests and SSE subscriptions are isolated to the correct configured device.
 
 After each authorized implementation, add focused tests, mirror runtime files byte-for-byte between `feature-validation` and `tests-and-docs`, run both CI workflows, and update the handoff. Do not merge to `main`, tag, release, or change branch policy without explicit approval.
+
+
+## ARM64 Test Bundle workflow trigger policy
+
+The `Build ARM64 Test Bundle` workflow is manual-only (`workflow_dispatch`). It does not run on pushes or commits. Use the separate Tests workflow for routine commit-level validation; dispatch the ARM64 workflow when an installable Remote bundle is needed for installation or targeted package verification. The manually dispatched workflow still runs compilation and the full unit-test suite before building and uploading the ARM64 archive.
