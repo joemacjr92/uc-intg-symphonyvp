@@ -29,7 +29,7 @@ SCHEMA = {
         {"key": "conditional", "label": "Conditional", "type": "number",
          "min": 0, "max": 10, "step": 1, "when": {"curve": ["spline"]}},
         {"key": "display_peak", "label": "Display Peak", "type": "number",
-         "stops": [20, 30, 48, 100, 200]},
+         "min": 20, "max": 4000, "step": 1, "stops": [20, 30, 48, 100, 200]},
     ],
 }
 SETTINGS = {
@@ -88,7 +88,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
                             if isinstance(e, SymphonyTuneNumber)
                             and e._entry.get("key") == "display_peak")
         self.assertEqual((display_peak._minimum, display_peak._maximum, display_peak._step),
-                         (0, 10000, 1))
+                         (20, 4000, 1))
         self.assertEqual(display_peak.options[NumberOptions.DISPLAY_MODE], DisplayMode.STEPPER)
         self.assertEqual(display_peak.options[NumberOptions.UNIT], "nits")
 
@@ -120,11 +120,11 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, StatusCodes.OK)
         self.assertEqual(self.device.active_profile["display_peak"], 1234)
 
-    async def test_display_peak_rejects_values_outside_zero_to_ten_thousand(self):
+    async def test_display_peak_rejects_values_outside_schema_bounds(self):
         entity = next(e for e in create_tune_entities(self.config, self.device)
                       if isinstance(e, SymphonyTuneNumber)
                       and e._entry.get("key") == "display_peak")
-        for value in (-1, 10001):
+        for value in (19, 4001):
             result = await entity._handle_command(
                 entity, NumberCommands.SET_VALUE, {"value": value}
             )
@@ -134,12 +134,12 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         device = SymphonyVPDevice(self.config)
         device._schema = {
             "profile": [{"key": "display_peak", "type": "number",
-                         "stops": [20, 100, 1000]}],
+                         "min": 20, "max": 4000, "step": 1, "stops": [20, 100, 1000]}],
             "processor": [],
         }
         device._settings = {
             "active_profile": "p1",
-            "profiles": [{"id": "p1", "name": "Cinema", "display_peak": 9999}],
+            "profiles": [{"id": "p1", "name": "Cinema", "display_peak": 3999}],
         }
         device.push_update = lambda: None
         writes = []
@@ -152,7 +152,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
 
         device._client.request = request
         entry = {"key": "display_peak", "label": "Display Peak", "type": "number",
-                 "min": 0, "max": 10000, "step": 1}
+                 "min": 20, "max": 4000, "step": 1}
         entity = SymphonyTuneNumber(self.config, device, entry)
         try:
             with patch.object(
@@ -163,13 +163,13 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
                     await entity._handle_command(entity, NumberCommands.INCREMENT, None),
                     await entity._handle_command(entity, NumberCommands.DECREMENT, None),
                 ]
-                device._settings["profiles"][0]["display_peak"] = 0
+                device._settings["profiles"][0]["display_peak"] = 20
                 results.extend([
                     await entity._handle_command(entity, NumberCommands.DECREMENT, None),
                     await entity._handle_command(entity, NumberCommands.INCREMENT, None),
                 ])
             self.assertEqual(results, [StatusCodes.OK] * 5)
-            self.assertEqual(writes, [10000, 10000, 9999, 0, 1])
+            self.assertEqual(writes, [4000, 4000, 3999, 20, 21])
         finally:
             await device.disconnect()
 
