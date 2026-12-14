@@ -9,7 +9,7 @@ This document tracks four findings identified after the v0.1.0 release. These ar
 ## 1. Display Peak must use the device schema limits
 
 **Priority:** High — control correctness  
-**Status:** Implementation and regression updates committed; CI and live/physical validation pending.
+**Status:** Implementation, regression tests, documentation, and CI complete; live-server and physical Remote validation pending.
 
 ### Finding
 
@@ -24,7 +24,8 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 - [x] Update the Display Peak tests to use the schema-provided range.
 - [x] Add/adjust regression coverage to assert the schema-provided 20–4000 limits are exposed and invalid out-of-range values are not accepted by the integration.
 - [x] Update the public README and `docs/DECISIONS.md` to remove the incorrect 0–10,000 claim and document that Display Peak follows the device schema.
-- [ ] Verify a valid in-range value can be written to the live Symphony VP server; verify values outside the supported range are rejected or constrained consistently with the API contract.
+- [x] Run the full automated suite: Tests workflow #313 passed all 75 tests on exact source/test commit `a632cf781dd70bccf890f86fa7acf61917c89813`.
+- [ ] Verify a valid in-range value can be written to the live Symphony VP server; verify values outside the supported range are rejected or constrained consistently with the API contract and the physical Remote exposes the schema bounds.
 
 **Acceptance criteria:** The Remote entity exposes 20–4000 nits from the current device schema, no Display Peak-specific hard-coded range remains, and tests/documentation agree with the device contract.
 
