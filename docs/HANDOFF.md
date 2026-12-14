@@ -284,3 +284,31 @@ CI passed on exact code/docs checkpoint `a108ce9f7265e9427ec524a78725085ca2f4fd2
 
 All standing branch rules remain in force: runtime only on `feature-validation`; tests/docs and runtime mirrors on `tests-and-docs`; `main` untouched; no merge, tag, or release without explicit approval.
 
+
+
+---
+
+# Handoff update — 14 December 2026 (Display Peak Remote check pending)
+
+## Current state
+
+The user is going to install and check the Display Peak Number entity on the physical Unfolded Circle Remote. No physical result has been reported yet.
+
+- `feature-validation` contains the runtime implementation.
+- `tests-and-docs` contains the byte-identical runtime mirror, regression tests, CI workflows, and updated docs/README.
+- Display Peak is a Number entity: 0–10,000 nits, step 1, unit `nits`; preferred presentation is stepper. Slider presentation is available through a Number display-mode override or an activity slider bound to `value`.
+- Suggested schema `stops` do not restrict the allowed value range. Increment/decrement uses the serialized write path and clamps at both bounds.
+- Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 tests passed and the ARM64 package artifact was produced. Later docs commits do not change runtime code.
+
+## Next-chat instructions
+
+First inspect the live branch heads and read `docs/DECISIONS.md`, `docs/TESTING.md`, `docs/HANDOFF.md`, and `README.md` from `tests-and-docs`. Do not assume any historical SHA in this handoff is still the current branch head.
+
+The immediate next step is to ask for and evaluate the user's physical Remote result for Display Peak. If it works, record that specific validation and then resume the planned P3.2 lifecycle investigation only if the user wants to continue development. If it fails, capture the exact Remote behavior/logs and investigate narrowly before changing code. Do not repeat P1/P2 physical tests the user has explicitly deferred.
+
+## Branch and safety rules
+
+- Runtime changes only on `feature-validation`.
+- Tests, CI, README, and development documentation only on `tests-and-docs`; mirror runtime files byte-for-byte when runtime changes are authorized.
+- Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
+- Distinguish implementation, automated CI, simulator, physical Remote, and live-device evidence.
