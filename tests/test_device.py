@@ -107,6 +107,11 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await wait_for(lambda: device.is_connected)
             await wait_for(lambda: device._settings_refresh_task is not None)
             await wait_for(lambda: updates[-1])
+            # is_connected/settings-worker startup happens during discovery,
+            # before poll_device has necessarily opened the replacement SSE request.
+            # Synchronize on the server-side request rather than treating those
+            # earlier lifecycle signals as proof that the stream has started.
+            await wait_for(lambda: self.live_streams_started == 2)
             self.assertIs(device._poll_task, poll_task)
             self.assertEqual(self.live_streams_started, 2)
             self.assertEqual(self.active_live_streams, 1)
