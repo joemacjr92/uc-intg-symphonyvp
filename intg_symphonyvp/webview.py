@@ -1,10 +1,14 @@
 """Unfolded Circle Web View entity for the embedded telemetry dashboard."""
+import logging
+
 from ucapi import EntityTypes, webview
 from ucapi_framework import WebViewEntity, create_entity_id
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
 from intg_symphonyvp.web_control import web_control_server, webview_base_url
+
+_LOG = logging.getLogger(__name__)
 
 
 class SymphonyVPWebView(WebViewEntity):
@@ -31,7 +35,15 @@ class SymphonyVPWebView(WebViewEntity):
 
 
 def create_webview(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[WebViewEntity]:
-    """Only advertise the Web View when its HTTP server started successfully."""
+    """Only advertise the Web View when its server and optional URL are valid."""
     if not web_control_server.is_running:
         return []
-    return [SymphonyVPWebView(config, device)]
+    try:
+        return [SymphonyVPWebView(config, device)]
+    except ValueError as err:
+        _LOG.warning(
+            "Skipping Symphony VP Web View for %s because its optional URL configuration is invalid: %s",
+            config.identifier,
+            err,
+        )
+        return []
