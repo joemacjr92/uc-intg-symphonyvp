@@ -10,6 +10,7 @@ from ucapi_framework import ButtonEntity
 from ucapi_framework import NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
+from intg_symphonyvp.device import SymphonyVPDevice
 from intg_symphonyvp.tune import (
     SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect, SymphonyProcessorSelect,
     _visible, create_tune_entities,
@@ -78,6 +79,23 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(entities[0], SymphonyProfileSelect)
         self.assertEqual(sum(isinstance(e, SymphonyTuneSelect) for e in entities), 1)
         self.assertEqual(sum(isinstance(e, SymphonyTuneNumber) for e in entities), 1)
+
+    async def test_factory_builds_controls_from_persisted_schema_cache(self):
+        config = SymphonyVPConfig(
+            "cached", "Cached VP", "127.0.0.1", schema_cache=copy.deepcopy(SCHEMA)
+        )
+        device = SymphonyVPDevice(config)
+        try:
+            self.assertEqual(device.schema, SCHEMA)
+            entities = create_tune_entities(config, device)
+            brightness = [
+                entity for entity in entities
+                if isinstance(entity, SymphonyTuneNumber)
+                and entity._entry.get("key") == "brightness"
+            ]
+            self.assertEqual(len(brightness), 1)
+        finally:
+            await device.disconnect()
 
     def test_display_peak_uses_schema_stops(self):
         entry = {"key": "display_peak", "type": "number", "stops": [20, 30, 48, 100, 200]}
