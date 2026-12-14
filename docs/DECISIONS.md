@@ -13,7 +13,7 @@ This file records the current product, repository, and engineering decisions for
 
 - Repository: `joemacjr92/uc-intg-symphonyvp`.
 - `main` is the release target and contains the runtime integration.
-- `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache runtime implementation remains ahead of `main`; see the current checkpoint below.
+- `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache and Priority 1.2 concurrent-write runtime changes remain ahead of `main`; see the current checkpoint below.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
 - `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c)) from before it was synchronized to `main`.
 - Do not move tests or development docs into `main` as part of routine work. The release plan proposes reconsidering this specifically for automated tests and CI; that branch-policy change is **not yet approved or implemented**. Preserve the current separation until an explicit decision is made.
@@ -67,7 +67,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Keep the complete schema cached internally, but do not expose every advanced setting as a Remote entity.
 - Persist the last-known schema per device in its configuration so schema-derived entities can be registered while the processor is offline. Retain the cache across disconnects and refresh it after successful discovery. Priority 1.1 automated regression coverage passes on `tests-and-docs` commit `e9dc539879922409a5562d1fc2513530a26124de`; simulator and physical Remote validation remain outstanding.
 - Do not add speculative controls or undocumented settings.
-- Serialize read/modify/write control operations per device so simultaneous button presses cannot overwrite each other; this is a release blocker in the plan and is not yet implemented.
+- Serialize profile writes per device with one `asyncio.Lock`. Increment/decrement operations hold it across the latest-value read, step calculation/rounding, validation, and API write. Absolute profile writes use the same lock so they cannot interleave with an adjustment. Report success only after the API response is validated; exceptions return failure and release the lock.
 
 ## Web View decisions
 
@@ -95,14 +95,23 @@ Do not generalize a successful sensor/Web View smoke test into proof that every 
 ## Current project checkpoint — 14 December 2026
 
 - `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; no changes were made to it.
-- `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, containing the Priority 1.1 offline-startup/schema-cache runtime changes.
-- `tests-and-docs` is at `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`; it contains the matching runtime files, Priority 1.1 regression tests, and current development documentation.
+- `feature-validation` now contains Priority 1.1 and Priority 1.2 runtime changes; Priority 1.2 device write-lock commit: `6a0acbed15c176766cd2a52f5c871d4764634b3c`; tune command integration commit: `c5dd4ded02f650832585775ce828c5a97c28efe7`.
+- `tests-and-docs` contains matching runtime files, Priority 1.1 and 1.2 regression tests, and development documentation. Its current exact head and CI status are recorded in the latest implementation log and final checkpoint.
 - `archive/feature-validation-pre-main-sync` remains the preserved pre-sync archive branch; no branch was force-updated.
 - The project pins `ucapi-framework==1.10.0` and `ucapi==0.8.0`. The Priority 1.1 regression now exercises that framework's `async_add_configured_device()` flow, including entity registration from the cached schema while the processor is offline.
 - GitHub Actions Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, Python compilation, and the full unit-test suite passed. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including PyInstaller build, bundle preparation, archive creation, and artifact upload.
-- Priority 1.1 implementation and automated coverage are complete. Simulator, physical Remote, and live-device recovery validation remain **Not tested**.
+- Priority 1.1 implementation and automated coverage are complete. Priority 1.2 implementation and focused regression tests have been added; CI status is pending. Simulator, physical Remote, and live-device validation remain **Not tested**.
 - Initial physical Remote smoke test previously succeeded for several sensors and the Web View page. It does not validate the new offline-startup behavior.
 
 ## Open hardening and release items
 
 See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regression tests, physical Remote test plan, cleanup, and release gate.
+
+
+## Priority 1.2 write serialization
+
+- A single per-device asynchronous lock serializes profile writes.
+- Increment/decrement uses an atomic device method so the current value is read only after acquiring the lock, and the lock remains held through calculation, schema-step rounding, validation, and the HTTP write.
+- Absolute profile writes acquire the same lock, preventing them from racing with a read/modify/write adjustment.
+- Success is returned only after a valid API response updates the cached settings. Exceptions preserve the existing logged failure behavior; lock release is guaranteed by `async with`.
+- Regression tests cover five simultaneous +0.25 brightness increments (expected cumulative change +1.25) and a failed write followed by a successful retry.
