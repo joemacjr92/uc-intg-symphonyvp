@@ -111,6 +111,20 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(entities), 1)
 
+    def test_listener_port_is_used_for_advertised_url(self):
+        self.server.configure_port(8123)
+        with patch.dict(os.environ):
+            os.environ.pop("UC_SYMPHONY_WEBVIEW_PORT", None)
+            self.assertEqual(self.server.port, 8123)
+            self.assertEqual(
+                webview_base_url("192.0.2.20", port=self.server.port),
+                "http://127.0.0.1:8123",
+            )
+
+    def test_server_rejects_invalid_configured_port(self):
+        with self.assertRaises(ValueError):
+            self.server.configure_port(65536)
+
     def test_explicit_url_override(self):
         old = os.environ.get("UC_SYMPHONY_WEBVIEW_URL")
         os.environ["UC_SYMPHONY_WEBVIEW_URL"] = "https://example.test:8443/dash"
