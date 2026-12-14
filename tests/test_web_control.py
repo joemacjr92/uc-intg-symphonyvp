@@ -113,7 +113,7 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
 
     def test_listener_port_is_used_for_advertised_url(self):
         self.server.configure_port(8123)
-        with patch.dict(os.environ):
+        with patch.dict(os.environ, {"UC_CONFIG_HOME": "/tmp/custom"}):
             os.environ.pop("UC_SYMPHONY_WEBVIEW_PORT", None)
             self.assertEqual(self.server.port, 8123)
             self.assertEqual(
