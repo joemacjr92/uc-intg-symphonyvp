@@ -76,26 +76,11 @@ The dashboard receives updates from the integration's shared device state. It do
 
 The dashboard is read-only; picture adjustments are made using the native Remote controls.
 
-## Symphony VP API and telemetry
+## Symphony VP communication
 
-The integration uses Symphony VP's HTTP API:
+The integration communicates with Symphony VP through its HTTP API. It retrieves device status, available profiles and supported settings, and sends control changes back to the processor.
 
-| API | Purpose |
-|---|---|
-| `GET /api/status` | Current input, output and processing status |
-| `GET /api/schema` | Available profile and processor settings |
-| `GET /api/settings` | Profiles and current setting values |
-| `GET /api/live` | Server-Sent Events live status stream |
-| `POST /api/active` | Change the active profile |
-| `PATCH /api/profiles/{id}` | Update a profile setting |
-| `PATCH /api/processor` | Update a processor setting |
-| `POST /api/compare` | Start the temporary processing bypass |
-
-The integration maintains a shared live status stream for its entities and Web View. It does not poll the processor separately for each sensor or browser view.
-
-The API documentation is maintained by the Symphony VP project: [Symphony VP API documentation](https://github.com/alexscotti/symphonyvp/blob/main/docs/api.md).
-
-The API currently documents no authentication. Keep Symphony VP on a trusted network and do not expose its control API directly to the public internet.
+Live telemetry is received through Symphony VP's Server-Sent Events (SSE) stream. The integration shares this live data between its native Remote sensors and the Web View dashboard, avoiding separate connections or repeated polling for each entity.
 
 ## Requirements and network access
 
