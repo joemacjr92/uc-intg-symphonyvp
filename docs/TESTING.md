@@ -462,3 +462,15 @@ Tests added in `test_setup_flow.py`, `test_api_client.py`, and `test_probe.py`. 
 
 
 **Priority 4 CI closure:** Tests #251 (run ID `49353439201`) completed successfully on `tests-and-docs` commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. Dependency installation, `compileall`, and all 75 unit tests passed. The ARM64 Test Bundle was not dispatched.
+
+
+## P5 release engineering — main branch checkpoint (2026-12-14)
+
+- `main` now contains the P4 runtime baseline, all nine automated test modules, and `.github/workflows/tests.yml` with a `main` push trigger and pull-request trigger.
+- The first `main` CI run, Tests #256, passed compilation and all 75 tests on commit `7605b7cc9270c7cf12cd91fcb1342499032c4919` ([run](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49355513397)).
+- The later `main` candidate includes only release-preparation changes after that run: README accuracy, `aiohttp==3.14.5` in both dependency manifests, and CI workflow cleanup/timeout. Runtime and test source are unchanged. A fresh run against the exact latest main SHA is still required before treating that SHA as CI-validated.
+- Current `main` head at this checkpoint: `4c8b40b69e595e1e5a8fdcaf933d53f2104fc3ac`.
+- The ARM64 Test Bundle remains manual-only; no dispatch was performed. No tag or release was created.
+- Still outstanding: exact-head CI validation; tag-triggered ARM64 release workflow with archive validation and SHA-256/GitHub Release assets; license selection; final obsolete-prototype/reference audit; package lifecycle validation on the physical Remote; release notes and separate approval before tagging/publishing.
+
+Do not convert deferred/skipped P1/P2 physical behavior checks into passes or repeat them as part of this phase. Package lifecycle validation is a separate release gate.
