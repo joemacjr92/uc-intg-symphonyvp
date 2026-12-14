@@ -24,6 +24,9 @@ class SymphonyVPDevice(PollingDevice):
         self._client = SymphonyApiClient(device_config.host, device_config.port)
         # Serialize all profile writes, including read/modify/write adjustments.
         self._write_lock = asyncio.Lock()
+        # PollingDevice checks _poll_task before awaiting establish_connection();
+        # serialize that whole operation to prevent duplicate discovery/SSE workers.
+        self._connect_lock = asyncio.Lock()
         self._status: dict[str, Any] | None = None
         cached_schema = getattr(device_config, "schema_cache", {})
         self._schema: dict[str, Any] = dict(cached_schema) if isinstance(cached_schema, dict) else {}
@@ -108,6 +111,11 @@ class SymphonyVPDevice(PollingDevice):
         if publish:
             self.push_update()
         return settings
+
+    async def connect(self) -> bool:
+        """Make the framework's check-and-start connection operation idempotent."""
+        async with self._connect_lock:
+            return await super().connect()
 
     async def establish_connection(self) -> None:
         """Discover the processor; remain startable offline so cached entities register."""
