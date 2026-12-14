@@ -138,6 +138,11 @@ class WebControlServer:
             "X-Accel-Buffering": "no",
         })
         await response.prepare(request)
+        # Device removal may run while response.prepare() yields. Do not create
+        # a subscriber for a device that was unregistered during that await.
+        if self._devices.get(device_id) is not device:
+            await response.write_eof()
+            return response
         queue: asyncio.Queue = asyncio.Queue(maxsize=2)
         self._queues.setdefault(device_id, set()).add(queue)
         try:
