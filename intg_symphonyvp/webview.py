@@ -39,7 +39,7 @@ def create_webview(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[W
     if not web_control_server.is_running:
         return []
     try:
-        base_url = webview_base_url(config.host)
+        base_url = webview_base_url(config.host, port=web_control_server.port)
     except ValueError as err:
         _LOG.warning(
             "Skipping Symphony VP Web View for %s because its optional URL configuration is invalid: %s",
