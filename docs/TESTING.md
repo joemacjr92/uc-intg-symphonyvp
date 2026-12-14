@@ -587,3 +587,9 @@ Workflow trigger audit:
 - Tests workflow #302 passed on the current tests-and-docs head `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`, including the optional Web View URL regression coverage.
 
 No `v0.1.0` tag, GitHub Release, or open PR was present at audit time. The only release-specific technical gate remaining is the tag-triggered ARM64 build, followed by publication and independent verification of the Release assets. Validation-scope acceptance is complete. Separate explicit authorization to create the tag and publish the Release remains required. No tag, Release, or `main` update is authorized by this audit.
+
+## Corrective follow-up — Display Peak schema bounds (14 December 2026)
+
+The post-v0.1.0 Display Peak range correction removes the former 0–10,000 nit override. The entity now receives `min`, `max`, and `step` directly from the device schema, whose current Display Peak contract is 20–4000 nits in one-nit increments. The fixture now carries those schema fields; factory assertions verify the exposed bounds; command tests reject values below 20 and above 4000; and increment/decrement coverage verifies clamping at 20 and 4000.
+
+The implementation and test changes have been committed to `feature-validation` and `tests-and-docs` respectively, with the runtime file mirrored byte-for-byte. CI result and live/physical validation evidence are to be added after those checks complete. This correction does not alter the published `v0.1.0` release or `main`.
