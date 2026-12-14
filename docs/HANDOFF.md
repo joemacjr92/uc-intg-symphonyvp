@@ -322,8 +322,8 @@ Display Peak physical Remote validation is complete and recorded as PASS for the
 ## Current verified checkpoint
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
-- `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` (P3.2 runtime implementation).
-- P3.2 source/test checkpoint on `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca`; subsequent commits through `44292e738b7cb29b6d7038f7503ab027724b9cae` are documentation-only.
+- `feature-validation`: `f9beb4b19cb2651186c01fb77a7f938bd4526ace` (P3.2 plus Web Control idle-curve reset).
+- P3.2 source/test checkpoint on `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca`. Dashboard idle-curve reset source/test is being validated on `tests-and-docs` commit `061912aff6d417058eefa4a7e685307e3db6b117`.
 - Runtime `driver.py` and `web_control/__init__.py` blobs are identical across the development branches.
 - Tests #167 passed on exact commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
 - ARM64 Test Bundle #131 passed on the same commit, including ARM64 build and archive upload.
@@ -332,8 +332,19 @@ Display Peak physical Remote validation is complete and recorded as PASS for the
 
 ## Next work
 
-Continue with remaining P3 items: configurable dashboard HTTP port setup and integration-level persistence, runtime bind-failure isolation, and multiple-device routing coverage. Inspect existing setup/configuration architecture before implementation and preserve the current branch policy.
+The Web Control idle-curve reset is implemented; its automated CI is pending. Once CI passes, the next planned task remains configurable dashboard HTTP port setup and integration-level persistence, followed by runtime bind-failure isolation and multiple-device routing coverage. Inspect setup/configuration architecture before implementation and preserve the current branch policy.
 
 ## Standing rules
 
 Runtime changes only on `feature-validation`; tests/docs and byte-identical runtime mirrors on `tests-and-docs`; `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change without explicit approval. Do not resume deferred/skipped P1/P2 physical tests.
+
+
+## Additional dashboard fix — idle curve reset (14 December 2026)
+
+- User reported that metric values returned to dashes when content stopped, but the graph retained its last curve.
+- Root cause: idle handling updated only the status label; lastCurve and the SVG curve/fill/markers were retained.
+- app.js now clears the cached LUT and all curve rendering when there is no active input or the engine is explicitly stopped. Explicit present: false overrides stale frame metrics.
+- Axes/layout remain visible, and a new LUT repopulates the graph on resumed processing.
+- Source commit: f9beb4b19cb2651186c01fb77a7f938bd4526ace.
+- Mirrored source and regression test commit: 061912aff6d417058eefa4a7e685307e3db6b117.
+- Automated CI is pending; update this checkpoint with its result before claiming validation complete.
