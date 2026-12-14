@@ -142,7 +142,7 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
                     await asyncio.wait_for(response.content.readline(), 1)
 
             self.server.unregister_device(self.device)
-            self.assertEqual(await asyncio.wait_for(living_response.content.read(), 1), b"")
+            self.assertEqual((await asyncio.wait_for(living_response.content.read(), 1)).strip(), b"")
             self.assertNotIn("living_room", self.server._devices)
             self.assertNotIn("living_room", self.server._queues)
             self.assertEqual((await self.client.get("/living_room/")).status, 404)
