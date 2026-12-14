@@ -388,3 +388,10 @@ The user approved placing the release workflow on `main`, while keeping the manu
 ## Obsolete Web Control prototype cleanup — 14 December 2026
 
 The user explicitly approved removal after the packaging/runtime reference audit. The entire root `web-control/` directory (including `index.html.old`) and `docs/WEB_CONTROL_PROMPT.md` were deleted from `tests-and-docs`. The runtime dashboard under `intg_symphonyvp/web_control/` and its documentation `docs/WEB_CONTROL.md` remain. README and dashboard documentation were updated to describe the removal. No runtime files were changed.
+
+## License decision — 14 December 2026
+
+- The repository is licensed under the Mozilla Public License 2.0 (MPL-2.0), consistent with the licensing approach used by the HTP-1 and Fire TV integration projects.
+- The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
+- `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
+- This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
