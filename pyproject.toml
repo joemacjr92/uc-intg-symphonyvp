@@ -15,4 +15,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["intg_symphonyvp"]
+packages = ["intg_symphonyvp", "intg_symphonyvp.web_control"]
+
+[tool.setuptools.package-data]
+"intg_symphonyvp" = ["web_control/static/*.html", "web_control/static/*.js", "web_control/static/*.css"]

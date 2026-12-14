@@ -33,7 +33,6 @@
     const vline=(v,cls,label,y)=>{if(!(Number(v)>0))return'';const x=tx(v),end=x>760;
       return `<path class="${cls}" d="M${x.toFixed(1)} 20V260"/><text class="${cls}" x="${(x+(end?-8:8)).toFixed(1)}" y="${y}" text-anchor="${end?'end':'start'}">${label} ${Math.round(v*10)/10}</text>`;};
     let html=vline(markers.brightest,'brightest','brightest',40)+vline(markers.mapped,'mapped','mapped for',248);
-    // First point where the output differs from the source by more than 5%.
     for(let i=0;i<points.x.length;i++){const n=Number(points.x[i]),out=clamp(Number(points.y[i]),0,1)*peak;
       if(n>=.5&&Math.abs(out-n)>n*.05){const x=tx(n),y=ty(out,peak);html+=`<circle class="knee" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6"/><text class="knee" x="${(x+14).toFixed(1)}" y="${(y-10).toFixed(1)}">leaves 1:1 at ${fmt(n,2)}</text>`;break;}}
     $('markers').innerHTML=html;
@@ -60,13 +59,8 @@
     for(let i=0;i<points.x.length;i++){
       const x=Number(points.x[i]),y=Number(points.y[i]);if(!Number.isFinite(x)||!Number.isFinite(y))continue;
       let px,py;
-      if(activeStyle==='symphony'){
-        px=66+pq(x)*814;py=260-clamp(y,0,1)*240;
-      }else{
-        // Tesseract: source nits to screen nits, both on the PQ scale.
-        const peak=peakOf(displayPeak);
-        px=tx(x);py=ty(clamp(y,0,1)*peak,peak);
-      }
+      if(activeStyle==='symphony'){px=66+pq(x)*814;py=260-clamp(y,0,1)*240;}
+      else{const peak=peakOf(displayPeak);px=tx(x);py=ty(clamp(y,0,1)*peak,peak);}
       coords.push([px,py]);
     }
     if(coords.length>1){
@@ -74,7 +68,9 @@
       const line=tess?'M'+coords.map(c=>c[0].toFixed(1)+' '+c[1].toFixed(1)).join(' L'):smoothPath(coords);
       $('toneCurve').setAttribute('d',line);
       $('curveFill').setAttribute('d',tess?`${line} L${coords[coords.length-1][0].toFixed(1)} 260 L${coords[0][0].toFixed(1)} 260Z`:'');
-      if(tess)drawMarkers(points,peakOf(displayPeak));else $('markers').innerHTML='';const end=coords[coords.length-1];$('curveEnd').setAttribute('cx',end[0]);$('curveEnd').setAttribute('cy',end[1]);lastCurve=points;$('curveState').textContent='LIVE LUT · '+points.x.length+' POINTS';}
+      if(tess)drawMarkers(points,peakOf(displayPeak));else $('markers').innerHTML='';
+      const end=coords[coords.length-1];$('curveEnd').setAttribute('cx',end[0]);$('curveEnd').setAttribute('cy',end[1]);lastCurve=points;$('curveState').textContent='LIVE LUT · '+points.x.length+' POINTS';
+    }
   }
   function renderCurve(){$('curvePanel').classList.toggle('tess',activeStyle==='tesseract');$('markers').innerHTML='';$('curveFill').setAttribute('d','');setAxes(activeStyle,lastDisplayPeak);if(lastCurve)drawCurve(lastCurve,lastDisplayPeak);$('symphonyTab').classList.toggle('active',activeStyle==='symphony');$('tesseractTab').classList.toggle('active',activeStyle==='tesseract');}
   function handle(data){
@@ -95,7 +91,8 @@
   $('symphonyTab').addEventListener('click',()=>{activeStyle='symphony';renderCurve();});
   $('tesseractTab').addEventListener('click',()=>{activeStyle='tesseract';renderCurve();});
   renderCurve();
-  const es=new EventSource('/api/live');es.onmessage=e=>handle(e.data);
+  const base=window.location.pathname.replace(/\/?$/, '/');
+  const es=new EventSource(base+'api/live');es.onmessage=e=>handle(e.data);
   es.addEventListener('bridge',e=>{let s={};try{s=JSON.parse(e.data)}catch{}if(s.state==='connected'){$('dot').className='dot live';$('connectionText').textContent='CONNECTED';}else if(s.state){$('dot').className='dot error';$('connectionText').textContent=s.state.toUpperCase();}});
   es.onerror=()=>{$('dot').className='dot error';$('connectionText').textContent='RECONNECTING';};
   setInterval(()=>{if(lastPayloadAt&&Date.now()-lastPayloadAt>5000){$('dot').className='dot error';$('connectionText').textContent='STALE DATA';}},2000);
