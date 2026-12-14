@@ -371,3 +371,15 @@ Regression coverage in `tests/test_tune.py` verifies Number entity creation/opti
 - Runtime files `intg_symphonyvp/driver.py` and `intg_symphonyvp/web_control/__init__.py` are byte-identical between `feature-validation` and `tests-and-docs`.
 - Tests run **#167** (ID `49337989051`) passed on exact source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
 - ARM64 Test Bundle run **#131** (ID `49337989078`) passed on the same commit, including compilation, unit tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+
+
+## Dashboard idle-state curve reset — 14 December 2026
+
+**Fix implemented; automated CI running.**
+
+- The Web Control dashboard previously reset metric values and changed the curve status label when the processor became idle, but retained the last LUT in lastCurve and left the SVG curve/fill/markers rendered.
+- The dashboard now clears the cached LUT, tone-curve path, fill, endpoint marker, and Tesseract markers whenever engine_running is explicitly false or there is no active input telemetry.
+- An explicit present: false now takes precedence over any stale frame metric fields when determining whether an input is active.
+- The axes, chart layout, and selected graph style remain visible. When processing resumes, the next received LUT draws the curve again. Switching graph tabs while idle cannot restore the stale curve because the cached LUT is cleared.
+- Regression test checks that the dashboard script contains the idle clear path and clears each cached/rendered curve element.
+- Physical Remote validation is not required for this client-side dashboard rendering change; visual confirmation in the Web Control page is the relevant manual check.
