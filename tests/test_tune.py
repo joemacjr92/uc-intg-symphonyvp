@@ -11,7 +11,6 @@ from ucapi_framework import NumberEntity, SelectEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
-from intg_symphonyvp.driver import SymphonyVPDriver
 from intg_symphonyvp.tune import (
     SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect, SymphonyProcessorSelect,
     _visible, create_tune_entities,
@@ -88,9 +87,7 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         device = SymphonyVPDevice(config)
         try:
             self.assertEqual(device.schema, SCHEMA)
-            # Exercise the same entity factories the driver uses for registration.
-            driver = SymphonyVPDriver()
-            entities = driver.create_entities(config, device)
+            entities = create_tune_entities(config, device)
             brightness = [
                 entity for entity in entities
                 if isinstance(entity, SymphonyTuneNumber)
