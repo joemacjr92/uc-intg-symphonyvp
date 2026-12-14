@@ -9,7 +9,7 @@ This document tracks four findings identified after the v0.1.0 release. These ar
 ## 1. Display Peak must use the device schema limits
 
 **Priority:** High — control correctness  
-**Status:** Open; scratch-copy behavior reported, repository fix and regression tests not yet applied.
+**Status:** Implementation and regression updates committed; CI and live/physical validation pending.
 
 ### Finding
 
@@ -19,11 +19,11 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 
 ### Planned work
 
-- [ ] Inspect the current implementation and schema handling in `tune.py`.
-- [ ] Remove the Display Peak-specific range override from `create_tune_entities()`; use the same schema-derived min/max/step handling as other numeric controls.
-- [ ] Update the three tests that currently assert the old 0–10,000 range.
-- [ ] Add/adjust regression coverage to assert the schema-provided 20–4000 limits are exposed and invalid out-of-range values are not accepted by the integration.
-- [ ] Update the public README and `docs/DECISIONS.md` to remove the incorrect 0–10,000 claim and document that Display Peak follows the device schema.
+- [x] Inspect the current implementation and schema handling in `tune.py`.
+- [x] Remove the Display Peak-specific range override from `create_tune_entities()`; use the same schema-derived min/max/step handling as other numeric controls.
+- [x] Update the Display Peak tests to use the schema-provided range.
+- [x] Add/adjust regression coverage to assert the schema-provided 20–4000 limits are exposed and invalid out-of-range values are not accepted by the integration.
+- [x] Update the public README and `docs/DECISIONS.md` to remove the incorrect 0–10,000 claim and document that Display Peak follows the device schema.
 - [ ] Verify a valid in-range value can be written to the live Symphony VP server; verify values outside the supported range are rejected or constrained consistently with the API contract.
 
 **Acceptance criteria:** The Remote entity exposes 20–4000 nits from the current device schema, no Display Peak-specific hard-coded range remains, and tests/documentation agree with the device contract.
