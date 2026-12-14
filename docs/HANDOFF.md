@@ -848,3 +848,49 @@ No open PRs, `v0.1.0` tag, or GitHub Releases were present at this audit. No tag
 6. Independently download the published assets and verify the archive checksum.
 
 Do not repeat the manual ARM64 build. Do not create a tag, publish a Release, move `main`, merge divergent branch histories, or modify runtime code without the corresponding explicit approval.
+
+
+---
+
+# Handoff update — 14 December 2026 (next-session focus: corrective items 2 and 4)
+
+## Current corrective-release checkpoint
+
+The v0.1.0 release remains immutable. The proposed corrective release is v0.1.1; no tag or release has been created.
+
+- **Item 1 — Display Peak schema bounds:** implementation, schema-based regression tests, README/decision documentation, and CI are complete. Tests workflow #313 passed all 75 tests on exact source/test commit `a632cf781dd70bccf890f86fa7acf61917c89813`. The corrected physical Remote range/write check remains outstanding. Keep this separate from the original live-server observation that 137 was accepted and out-of-range values were rejected.
+- **Item 2 — disconnect race:** not implemented in the repository. A candidate lock-based fix was observed in a scratch copy only. This is the first implementation focus for the next session.
+- **Item 3 — public README:** complete on `feature-validation` (31 sensor entries and Dashboard HTTP Port setup). The `tests-and-docs` tracker records the documentation completion. Do not overwrite the public README with the older development README from `tests-and-docs`.
+- **Item 4 — Compare start/stop toggle:** not implemented. This is the second implementation focus, after item 2.
+
+## Immediate next-session work
+
+Work only on corrective items 2 and 4, in that order. Start by verifying live branch heads and current files; the SHAs in earlier sections are historical and must not be assumed current.
+
+### Item 2 — serialize disconnect with initial connection
+
+1. Inspect current `intg_symphonyvp/device.py`, all connect/disconnect and recovery-worker paths, relevant tests, and the pinned `ucapi-framework==1.10.0` lifecycle/cancellation behavior.
+2. Establish lock ordering and cancellation semantics before changing code. In particular, do not stop a worker before waiting for an in-progress connection if that connection could create the worker afterward. Avoid deadlocks and unbounded waits.
+3. Add a deterministic event/barrier-based regression test: hold initial connection/discovery open, request disconnect, release the delayed attempt, and verify the device remains disconnected with no late live state or orphaned SSE/settings worker.
+4. Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation/retry, and reconnect after a completed disconnect.
+5. Implement the narrow runtime fix on `feature-validation`; mirror the changed runtime file byte-for-byte to `tests-and-docs`; add/update tests and development docs on `tests-and-docs`; run the automatic Tests workflow. Do not dispatch the manual ARM64 workflow unless separately approved.
+
+### Item 4 — Compare start/stop toggle
+
+Do not begin with UI assumptions or implement based only on the earlier handoff statement that `POST /api/compare` with `seconds: 0` stops Compare. Revalidate the current authoritative Symphony VP API and status/SSE schema first.
+
+1. Inspect current integration command/entity code and `/api/live` SSE/status handling; inspect authoritative Symphony VP API documentation/source for Compare start, early stop, active state, and automatic expiry.
+2. Identify a reliable active/inactive state signal, how its expiry is represented, and how disconnect/stale/unknown state must be handled. Reuse the existing SSE flow; do not add a frequent polling loop or a second API session.
+3. Confirm the Unfolded Circle entity model supports the intended interaction. Prefer a fixed-label start/stop action if a genuine stateful toggle is unsupported; do not assume dynamic labels or a state button are available.
+4. Define behavior for start, stop, automatic 30-second expiry, repeated commands, command failure, disconnect, and unknown/stale telemetry before implementation.
+5. Add focused regression tests for those transitions, then update the public README and relevant development docs only where behavior is user-facing.
+6. Validate against the live Symphony VP server and physical Remote as separate evidence gates; do not claim physical validation from unit tests.
+
+## Branch and release boundaries
+
+- Runtime implementation only on `feature-validation`.
+- Tests, CI, and development documentation only on `tests-and-docs`; mirror any changed runtime files byte-for-byte.
+- Keep `main` unchanged and the published `v0.1.0` tag/Release immutable.
+- Do not merge, tag, publish, force-push, dispatch the manual ARM64 workflow, change branch policy, or modify the external Symphony VP project without explicit approval.
+- Keep implementation, unit/CI, live-server, physical Remote, and ARM64 evidence distinct.
+- Do not expand the corrective scope beyond items 2 and 4 without discussion.
