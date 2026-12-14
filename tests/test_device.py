@@ -6,6 +6,7 @@ from aiohttp import web
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
+from intg_symphonyvp.driver import SymphonyVPDriver
 
 
 async def wait_for(condition, timeout=5):
@@ -95,12 +96,14 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         config = SymphonyVPConfig(
             "offline", "Offline VP", "127.0.0.1", port, schema_cache=schema
         )
-        device = SymphonyVPDevice(config)
+        driver = SymphonyVPDriver()
+        # Exercise the pinned framework's require_connection_before_registry path.
+        self.assertTrue(await driver.async_add_configured_device(config))
+        device = driver._device_instances[config.identifier]
+        entity_ids = driver.api.available_entities.get_ids()
+        self.assertIn("number.offline.tune_brightness", entity_ids)
         self.assertEqual(device.schema, schema)
 
-        # The framework must be able to start/register entities from the cached
-        # schema even though the processor is unavailable at the first attempt.
-        self.assertTrue(await device.connect())
         try:
             self.assertFalse(device.is_connected)
             self.assertEqual(device.schema, schema)
@@ -110,8 +113,10 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await wait_for(lambda: device.is_connected)
             self.assertEqual(device.schema, schema)
             self.assertEqual(config.schema_cache, schema)
+            self.assertIn("number.offline.tune_brightness", driver.api.available_entities.get_ids())
         finally:
             await device.disconnect()
+            driver._device_instances.clear()
             await self.stop_server()
 
 
