@@ -305,7 +305,7 @@ This was the next task at the time of this historical note. Dashboard port confi
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
 - `feature-validation`: `24f6e74cf32c6c999c0919e0a372675db6a1d852` — runtime includes transactional dashboard startup and listener use of the resolved configured port.
-- `tests-and-docs`: `6dbc516c54fa4e0d6cd737297bc8cbde758bb66b` — current tests/docs head, retaining the byte-identical runtime mirror. Tests #213 validated source/test commit `78e5777558205a9a95bb0291c5571b88c1122951` before documentation-only commits.
+- `tests-and-docs`: current head — recheck before work; it retains the byte-identical runtime mirror. Tests #213 validated source/test commit `78e5777558205a9a95bb0291c5571b88c1122951` before documentation-only commits.
 - All 16 runtime files were verified identical across `feature-validation` and `tests-and-docs`.
 - Tests workflow #213 (run ID `49346498187`) passed compilation and all 63 unit tests on exact code/test commit `78e5777558205a9a95bb0291c5571b88c1122951`. The subsequent `tests-and-docs` commit updated documentation only.
 - Dashboard port configuration/persistence and bind-failure isolation are implemented and automated-CI tested. ARM64 package, simulator, physical Remote, and live Symphony VP validation were not performed for the bind-failure change. ARM64 workflow remains manual-only.
