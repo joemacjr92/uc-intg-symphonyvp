@@ -145,7 +145,7 @@ The following physical checks have explicit outcomes. Do not convert unperformed
 - [x] Manual ARM64 package build and archive validation passed. Artifact `release-package-0.1.0` (ID `16798381147`) has SHA-256 `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
 - [ ] NOT RUN — tag-triggered ARM64 build. The manual build is not a substitute for this release event.
 - [ ] NOT ATTACHED — archive and checksum are not yet attached to a GitHub Release. The manual workflow artifact is not a published release asset.
-- [ ] ACCEPTANCE REQUIRED — simulator validation was not performed; standby/wake and invalid optional Web View physical checks remain unverified. The explicitly deferred physical P1/P2 checks remain deferred to production. The user must decide whether this validation scope is acceptable for 0.1.0.
+- [x] ACCEPTED BY USER — simulator validation was not performed; standby/wake and invalid optional Web View physical checks remain unverified. The explicitly deferred physical P1/P2 checks remain deferred to production. These are disclosed scope limitations, not passes.
 - [x] Release notes drafted in `docs/RELEASE_NOTES.md`, including implemented functionality and known limitations.
 - [ ] PENDING SEPARATE EXPLICIT APPROVAL — create tag `v0.1.0` and publish the matching GitHub Release. Do not create either as part of documentation work.
 
@@ -549,7 +549,7 @@ Remaining release actions:
 
 - A tag-triggered ARM64 build has not been run. The successful manual build is separate evidence and does not replace it.
 - No version tag exists and no GitHub Release exists. The release workflow attaches files only after the matching Release is published; it does not create tags/releases.
-- The user must explicitly accept the stated validation scope and separately authorize creation of `v0.1.0` and publication of the GitHub Release.
+- The user has accepted the stated validation scope. Separate explicit authorization is still required before creating `v0.1.0` and before publishing the matching GitHub Release.
 
 Do not dispatch another manual ARM64 build without a specific reason and explicit approval. Do not create a tag or publish a Release as part of this documentation update.
 
@@ -586,4 +586,4 @@ Workflow trigger audit:
 - The tests-and-docs ARM64 Test Bundle currently has only `workflow_dispatch`. Historical push-triggered run #152 used the older workflow revision at commit `6b5fddec19f90a50c3ddcb08ab61cb31e9321454`, which still included push triggers; the current workflow was subsequently changed to manual-only.
 - Tests workflow #302 passed on the current tests-and-docs head `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`, including the optional Web View URL regression coverage.
 
-No `v0.1.0` tag, GitHub Release, or open PR was present at audit time. The only release-specific technical gate remaining is the tag-triggered ARM64 build, followed by publication and independent verification of the Release assets. User acceptance of the stated validation scope and separate explicit authorization to tag and publish remain required. No tag, Release, or `main` update is authorized by this audit.
+No `v0.1.0` tag, GitHub Release, or open PR was present at audit time. The only release-specific technical gate remaining is the tag-triggered ARM64 build, followed by publication and independent verification of the Release assets. Validation-scope acceptance is complete. Separate explicit authorization to create the tag and publish the Release remains required. No tag, Release, or `main` update is authorized by this audit.
