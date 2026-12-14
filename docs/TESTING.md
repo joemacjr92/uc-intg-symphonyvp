@@ -50,10 +50,10 @@ These are release blockers. Implement each with focused regression tests before 
 
 ### 3. Prevent duplicate live connections
 
-- [ ] Add a per-device connection lock in the `connect()` override so concurrent wake and subscribe calls cannot both establish an SSE stream.
-- [ ] Make the connection operation idempotent across in-progress and already-connected states.
-- [ ] Ensure cancellation/failure releases the lock and allows a later retry.
-- [ ] Add a concurrency test that starts two `connect()` calls together and asserts only one live stream/session task is created.
+- [x] Add a per-device connection lock in the `connect()` override so concurrent wake and subscribe calls cannot both establish an SSE stream.
+- [x] Make the connection operation idempotent across in-progress and already-connected states.
+- [x] Ensure cancellation/failure releases the lock and allows a later retry.
+- [x] Add concurrency, failure, and cancellation tests; concurrent calls establish one discovery sequence and one live stream.
 
 ## Priority 2 — external state synchronization and dashboard behavior
 
@@ -184,3 +184,18 @@ Runtime changes remain isolated to `feature-validation`:
 Tests and documentation remain on `tests-and-docs`; matching runtime files are mirrored there for CI. New tests in `tests/test_tune.py` issue five simultaneous +0.25 brightness commands from 0.5 and assert five successful writes and a final value of 1.75 (cumulative +1.25). A focused failure test forces the first API write to fail, verifies the lock is released, and confirms a subsequent adjustment succeeds.
 
 The current exact CI-tested commit and results will be recorded here after the workflow completes. Simulator and physical Remote validation remain outstanding.
+
+
+## Implementation log — Priority 1.3 (14 December 2026)
+
+**Connection idempotence and duplicate SSE prevention — implementation and regression tests added; CI result pending.**
+
+Before changing the lifecycle, the exact source for the pinned `ucapi-framework==1.10.0` tag (`v1.10.0`) was inspected. Its `PollingDevice.connect()` checks `_poll_task` before awaiting `establish_connection()`, then creates the polling task after that await. There is no lock spanning the check and await. Two concurrent calls can both pass the initial check and both start poll loops. The framework's existing check is sufficient for sequential repeated calls after a poll task exists, but not concurrent first-time calls.
+
+Runtime change remains on `feature-validation`:
+
+- `b101fe2ae4e190e2a609afc883debee7540f06f4` adds a per-device `_connect_lock` and overrides `connect()` to hold it across the complete framework connection operation. The framework's existing idempotence check is preserved; the second caller waits and then observes the first caller's active poll task. The async context manager releases the lock on setup failure or cancellation.
+
+Regression tests on `tests-and-docs` cover simultaneous connect calls (one discovery call and one SSE stream), failure followed by retry, and cancellation followed by retry. Matching runtime files are mirrored to the test branch.
+
+The exact current CI-tested commit and results will be recorded after the workflow completes.
