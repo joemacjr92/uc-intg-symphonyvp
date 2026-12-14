@@ -71,7 +71,7 @@ class ProbeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("requires API version 1", error)
 
     async def test_invalid_host_returns_useful_error_without_request(self):
-        with patch("intg_symphonyvp.probe.aiohttp.ClientSession", FakeSession) as session:
+        with patch("intg_symphonyvp.probe.aiohttp.ClientSession") as session:
             error = await probe_symphonyvp("https://vp.local/path", 80)
         self.assertIn("http://", error)
         session.assert_not_called()
