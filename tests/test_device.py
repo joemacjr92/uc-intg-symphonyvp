@@ -43,6 +43,7 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         self.settings_fail = False
         self.settings_delay = 0.0
         self.settings_requests_active = 0
+        self.settings_requests_total = 0
         self.settings_requests_max = 0
         if not hasattr(self, "live_streams_started"):
             self.live_streams_started = 0
@@ -57,6 +58,7 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         app.router.add_get("/api/status", status)
         app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
         async def current_settings(_request):
+            self.settings_requests_total += 1
             self.settings_requests_active += 1
             self.settings_requests_max = max(
                 self.settings_requests_max, self.settings_requests_active
@@ -304,7 +306,8 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
 
             last_good = device.settings.copy()
             self.settings_fail = True
-            await asyncio.sleep(0.15)
+            failed_refresh_baseline = self.settings_requests_total
+            await wait_for(lambda: self.settings_requests_total > failed_refresh_baseline)
             self.assertEqual(device.settings, last_good)
 
             self.settings_fail = False
