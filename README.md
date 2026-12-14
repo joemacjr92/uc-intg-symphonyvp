@@ -23,11 +23,11 @@ The integration does not substitute assumed values when the processor omits opti
 ### Native controls
 
 - **Active Profile** — selects the active Symphony profile.
-- **Profile tuning** — curated schema-driven controls for Display Peak, Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space, when supported by the connected schema.
+- **Profile tuning** — curated schema-driven controls for Display Peak (Number entity, 0–10,000 nits, one-nit step), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space, when supported by the connected schema.
 - **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames, when supported by the processor schema.
 - **Compare (30 s)** — invokes Symphony's temporary processing bypass endpoint.
 
-The complete schema is retained internally, but the Remote exposes only the curated everyday controls. Choices, numeric ranges, steps, Display Peak stops, and `when` dependencies are taken from the device schema. Controls that are not applicable to the active configuration are unavailable rather than being presented as actionable.
+The complete schema is retained internally, but the Remote exposes only the curated everyday controls. Choice values and `when` dependencies are taken from the device schema. Display Peak is intentionally independent of schema-suggested `stops`: its Number entity accepts the full 0–10,000-nit range in one-nit increments. It prefers the stepper display for precise entry; the same value can also be presented as a slider through the Number entity's display-mode override or an activity slider widget. Controls that are not applicable to the active configuration are unavailable rather than being presented as actionable.
 
 ### Embedded Live Dashboard
 
@@ -84,7 +84,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Area | Current status |
 |---|---|
 | Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
-| Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
+| Profile/tune/processor entities | Implemented; Display Peak Number entity (0–10,000 nits, step 1) covered by 40-test CI suite |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
@@ -110,8 +110,8 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and is eight commits ahead of `main` with Priority 1.1–1.3 hardening and Priority 2.1 settings synchronization.
-- `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored here for CI.
+- `feature-validation` is the active runtime validation branch and contains runtime hardening through Priority 3.1 plus the Display Peak Number entity change.
+- `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored byte-for-byte here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
 - Do not modify the external Symphony VP firmware/API repository or open upstream PRs without an explicit plan.
@@ -134,3 +134,13 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
 - The offline-recovery test discrepancy was a synchronization race and is resolved. Priority 2.2 is implemented and CI-tested. Simulator and physical Remote/live-device validation of P1/P2.1/P2.2 remain outstanding.
 - Next task: simulator and physical Remote validation; do not merge to `main` or tag a release without explicit approval.
+
+
+## Display Peak Number entity — latest validation
+
+- Display Peak is a Number entity with minimum `0`, maximum `10000`, step `1`, and unit `nits`.
+- The schema's suggested `stops` do not constrain the writable values; any in-range one-nit value is accepted.
+- Preferred Remote display is `stepper`. Slider presentation is also supported by changing the Number entity's display mode or binding an activity slider to its `value` feature.
+- Increment/decrement operations default to one nit, share the per-device write lock, and clamp at 0 and 10,000.
+- Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 unit tests passed and the ARM64 install archive was built and uploaded.
+- The documentation commits after that code commit do not change runtime code. Physical Remote verification remains pending; the user will test the control.
