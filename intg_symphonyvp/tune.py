@@ -147,9 +147,12 @@ class SymphonyTuneNumber(NumberEntity):
         self._decimals = max(_decimal_places(self._minimum), _decimal_places(self._maximum),
                              _decimal_places(self._step))
         key = entry["key"]
+        display_mode = DisplayMode.STEPPER if key == "display_peak" else DisplayMode.SLIDER
         opts = {Options.MIN: self._minimum, Options.MAX: self._maximum,
                 Options.STEP: self._step, Options.DECIMALS: self._decimals,
-                Options.READABLE: True, Options.DISPLAY_MODE: DisplayMode.SLIDER}
+                Options.READABLE: True, Options.DISPLAY_MODE: display_mode}
+        if key == "display_peak":
+            opts[Options.UNIT] = "nits"
         super().__init__(
             identifier=f"number.{config.identifier}.tune_{key}",
             name=f"{config.name} {entry.get('label', key)}",
@@ -168,7 +171,8 @@ class SymphonyTuneNumber(NumberEntity):
             self.set_attributes(state=NumberStates.UNAVAILABLE, value=None, update=True)
         else:
             value = profile.get(self._entry["key"])
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not self._minimum <= value <= self._maximum):
                 self.set_attributes(state=NumberStates.UNKNOWN, value=None, update=True)
             else:
                 self.set_attributes(state=NumberStates.ON, value=value, update=True)
@@ -185,12 +189,16 @@ class SymphonyTuneNumber(NumberEntity):
             return StatusCodes.SERVER_ERROR
         if cmd_id in (NumberCommands.INCREMENT, NumberCommands.DECREMENT):
             amount = params.get("step", self._step) if isinstance(params, dict) else self._step
-            if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount <= 0:
+            if (isinstance(amount, bool) or not isinstance(amount, (int, float))
+                    or not math.isfinite(amount) or amount <= 0):
                 return StatusCodes.BAD_REQUEST
             delta = amount if cmd_id == NumberCommands.INCREMENT else -amount
             # Device owns the lock so the read, calculation, and API write are atomic
             # across every entity issuing a profile write for this processor.
-            ok = await self._device.adjust_profile_value(self._entry["key"], delta)
+            ok = await self._device.adjust_profile_value(
+                self._entry["key"], delta, minimum=self._minimum,
+                maximum=self._maximum, step=self._step,
+            )
             return StatusCodes.OK if ok else StatusCodes.SERVER_ERROR
 
         value = params.get("value") if isinstance(params, dict) else None
@@ -287,8 +295,12 @@ def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> 
     for entry in device.schema.get("profile", []):
         if not isinstance(entry, dict) or entry.get("key") not in remote_profile_keys:
             continue
-        if (entry.get("type") == "choice" and isinstance(entry.get("choices"), list)
-                or entry.get("key") == "display_peak" and isinstance(entry.get("stops"), list)):
+        if entry.get("key") == "display_peak" and entry.get("type") == "number":
+            # Display Peak is a continuous nit value in the Remote, even when the
+            # device schema also publishes a curated list of suggested stops.
+            display_peak_entry = {**entry, "min": 0, "max": 10000, "step": 1}
+            entities.append(SymphonyTuneNumber(config, device, display_peak_entry))
+        elif entry.get("type") == "choice" and isinstance(entry.get("choices"), list):
             entities.append(SymphonyTuneSelect(config, device, entry))
         elif (entry.get("type") == "number"
               and all(isinstance(entry.get(k), (int, float)) and not isinstance(entry.get(k), bool)
