@@ -6,6 +6,7 @@ on:
       - dev/**
       - feature/**
       - exploration/**
+      - tests-and-docs
   pull_request:
   workflow_dispatch:
 
