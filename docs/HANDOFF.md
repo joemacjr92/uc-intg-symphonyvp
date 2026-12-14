@@ -523,3 +523,46 @@ Do not start coding until the setup/API architecture has been inspected and the 
 - Do not dispatch the ARM64 Test Bundle unless there is a specific reason and explicit approval.
 - Do not repeat P1/P2 physical Remote tests the user previously deferred or skipped.
 - Keep implementation, unit tests/CI, simulator, physical Remote, ARM64 package, and live-device evidence distinct.
+
+
+---
+
+# Handoff update — 14 December 2026 (Priority 4 setup/API validation implemented)
+
+## Implementation
+
+The user approved the P4 plan after the setup flow, API client, probe, configuration model, and existing tests were inspected.
+
+- Host input is trimmed; an optional `http://` scheme and trailing slashes are accepted and removed.
+- Host validation rejects unsupported schemes, paths, credentials, query/fragment components, embedded ports, malformed IPv4/IPv6, and invalid hostnames with actionable setup errors.
+- Normalized hosts are stored as bare hostname/IP values.
+- The API client and setup probe share a base-URL builder. Bare IPv6 literals are bracketed in HTTP URLs; bracketed IPv6 input is normalized.
+- Setup requires `/api/info` to return `api_version` as the exact integer `1`. Missing and unsupported versions are rejected.
+- Existing strict API port validation from 1 through 65535 is preserved.
+
+## Branches and runtime mirroring
+
+- `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
+- `feature-validation` contains the P4 runtime implementation; current runtime commit before this handoff update: `889f626bc432f66f7f9bf245ed6823560a85648a`.
+- Four changed runtime files are byte-identical across `feature-validation` and `tests-and-docs`: `intg_symphonyvp/config.py`, `setup_flow.py`, `api_client.py`, and `probe.py`.
+- Tests were added on `tests-and-docs` in `tests/test_setup_flow.py`, `tests/test_api_client.py`, and `tests/test_probe.py`.
+- The exact current `tests-and-docs` head and Tests workflow result must be rechecked before the next task; this handoff is updated while the workflow result is pending.
+
+## Validation scope
+
+Automated tests cover hostname, IPv4, bare/bracketed IPv6, whitespace, optional scheme/trailing-slash normalization, invalid host inputs, IPv6 probe URL formatting, missing/unsupported API versions, and existing API port constraints. Await the Tests workflow for compilation and full-suite confirmation.
+
+No ARM64 Test Bundle was dispatched. Simulator, physical Remote, and live Symphony VP validation were not performed for P4. Do not repeat P1/P2 physical tests the user previously deferred or skipped.
+
+## Next step
+
+Check the latest Tests workflow on the final `tests-and-docs` commit, review its job result, and fix any P4 regression before calling the task complete. Then verify all runtime files remain byte-identical between the two development branches and record the exact final branch heads and CI run evidence. Priority 5 release engineering remains separate and is not authorized by this P4 approval.
+
+## Standing rules
+
+- Runtime implementation only on `feature-validation`.
+- Tests, workflows, README, and development docs only on `tests-and-docs`; mirror runtime files byte-for-byte whenever runtime changes are made.
+- Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
+- ARM64 Test Bundle remains manual-only; do not dispatch it without a specific reason and explicit approval.
+- Do not repeat deferred/skipped physical Remote tests.
+- Keep implementation, automated CI, simulator, physical Remote, ARM64 package, and live-device evidence distinct.
