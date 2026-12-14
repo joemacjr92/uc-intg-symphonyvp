@@ -7,7 +7,7 @@ from typing import Any
 from ucapi import RequestUserInput
 from ucapi_framework import BaseSetupFlow
 
-from intg_symphonyvp.config import DEFAULT_PORT, SymphonyVPConfig
+from intg_symphonyvp.config import DEFAULT_PORT, SymphonyVPConfig, normalize_host
 from intg_symphonyvp.probe import probe_symphonyvp
 from intg_symphonyvp.web_control.settings import (
     DEFAULT_WEB_CONTROL_PORT,
@@ -84,17 +84,19 @@ class SymphonyVPSetupFlow(BaseSetupFlow[SymphonyVPConfig]):
     async def query_device(
         self, input_values: dict[str, Any]
     ) -> SymphonyVPConfig | RequestUserInput:
-        host = (input_values.get("host") or "").strip()
+        raw_host = input_values.get("host") or ""
         name = (input_values.get("name") or "").strip() or DEFAULT_NAME
         raw_port = input_values.get("port", DEFAULT_PORT)
         raw_webview_port = input_values.get(
             "webview_port", WebControlSettings(self.config.data_path).load_port()
         )
 
-        if not host:
+        try:
+            host = normalize_host(raw_host)
+        except ValueError as err:
+            display_host = raw_host if isinstance(raw_host, str) else ""
             return self._build_form(
-                name, host, raw_port or DEFAULT_PORT,
-                "IP address or hostname is required.", raw_webview_port,
+                name, display_host, raw_port or DEFAULT_PORT, str(err), raw_webview_port
             )
 
         try:
