@@ -151,3 +151,16 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Priority 2.1 regression test commits: `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f230c19b3a80758683ab570b34bb478`.
 - GitHub Actions Tests run #94 (ID `49314760650`) and ARM64 Test Bundle run #58 (ID `49314760668`) both passed on `1b275bf46c0b34c7cca698269e92933020e7193a`. All 33 tests passed; ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload succeeded.
 - No merge to `main`, tag, release, force-update, or external Symphony VP repository change has occurred.
+
+
+## Verified development checkpoint — 14 December 2026
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
+- `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
+- `tests-and-docs`: `a07a159583158b5983b982ee3be3bccda7306726` before this docs refresh.
+- `intg_symphonyvp/device.py` is byte-identical between the two development branches (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
+- Tests run #104 (ID `49315333649`) and ARM64 Test Bundle run #68 (ID `49315333650`) both passed against that exact `tests-and-docs` head.
+- Priority 2.1-specific Tests run #94 and ARM64 Test Bundle run #58 both passed against `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed.
+- No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change was made.
+
+Priority 2.1 is complete from an implementation and automated-CI standpoint. It has not yet been verified in the simulator or on the physical Remote/live Symphony VP. The next planned engineering item is Priority 2.2, dashboard heartbeat and update-rate control; do not start it without explicit user direction. Physical validation of P1/P2.1 remains an alternative next step and a release gate.
