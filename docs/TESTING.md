@@ -354,4 +354,4 @@ Regression coverage in `tests/test_tune.py` verifies Number entity creation/opti
 
 **CI evidence:** Tests run #142 (ID `49335359896`) passed all 40 tests on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`. ARM64 Test Bundle run #104 (ID `49335360018`) passed on the same exact commit, including tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload. Later documentation-only commits do not alter the tested runtime code.
 
-**Physical Remote validation: pending.** The user will install and check the Number entity. Do not claim the physical Remote behavior is validated until results are reported. This check is not a reason to resume the previously deferred P1/P2 tests.
+**Physical Remote validation: PASS (14 December 2026).** The user confirmed the Number entity works on the physical Remote: changes were sent successfully and the updated value appeared in the Symphony VP web UI. This confirms the Remote-to-integration-to-processor write path for the tested Display Peak control. It does not claim exhaustive boundary testing, simulator validation, or completion of the previously deferred P1/P2 checks.
