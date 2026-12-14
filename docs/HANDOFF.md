@@ -961,7 +961,7 @@ Both implementation items and their automated validation are now complete. Revie
 ## Final branch checkpoint after items 4 and 2 — 14 December 2026
 
 - `feature-validation`: `16a8fb4c362ee973ee3e270efb59263f34dcaac7` — runtime implementation for Compare toggle and disconnect serialization; public README Compare wording updated.
-- `tests-and-docs`: `7e01de98915880d8f7f60370589ad1df9a0199fa` — tests, development documentation, and byte-identical runtime mirror.
+- `tests-and-docs`: code/test commit `7e01de98915880d8f7f60370589ad1df9a0199fa` (the exact 83-test CI head), followed by documentation finalization commit `25625764a340a0f497cc434a609e02c69a1f39f1`; runtime remains byte-identical to `feature-validation`.
 - `main`: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd` — unchanged.
 - All 18 runtime paths are byte-identical between `feature-validation` and `tests-and-docs`. The main branch's runtime remains at the pre-corrective baseline.
 - Tests #323 passed 80 tests for item 4; Tests #324 passed 81 tests after the initial item 2 race test; Tests #326 passed 82 tests including reconnect-after-disconnect coverage; Tests #328 passed 83 tests including saved-bypass/Compare distinction.
