@@ -383,3 +383,33 @@ Regression coverage in `tests/test_tune.py` verifies Number entity creation/opti
 - The axes, chart layout, and selected graph style remain visible. When processing resumes, the next received LUT draws the curve again. Switching graph tabs while idle cannot restore the stale curve because the cached LUT is cleared.
 - Regression test checks that the dashboard script contains the idle clear path and clears each cached/rendered curve element.
 - Physical Remote validation is not required for this client-side dashboard rendering change; visual confirmation in the Web Control page is the relevant manual check.
+
+
+---
+
+## Manual visual validation closure — Web Control idle-curve reset (14 December 2026)
+
+**Status: PASS — user-confirmed after installing the updated ARM64 bundle.**
+
+The user verified the complete expected behavior:
+
+1. When content stops, the graph clears back to the empty startup state.
+2. Switching graph tabs while idle does not restore the previous curve.
+3. When content processing resumes, the graph repopulates with the new curve.
+
+This is the relevant manual validation for the client-side dashboard rendering change. A physical Remote control-path test is not applicable. The check complements, but does not replace, automated CI:
+
+- Tests #177 (run ID `49340109440`) passed on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`.
+- ARM64 Test Bundle #141 (run ID `49340110011`) passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
+
+The idle-curve fix is now closed: implementation, regression coverage, CI, ARM64 bundle build, and user visual confirmation are complete.
+
+## Next implementation priorities
+
+Continue with remaining Priority 3 work; do not repeat the completed idle-curve visual check or the P1/P2 physical tests the user deferred/skipped.
+
+1. **Configurable dashboard HTTP port and integration-level persistence.** Inspect the setup/configuration architecture first. The dashboard currently defaults to port `9990`; the planned setup experience should allow a user-configurable port, defaulting to `9990`, with the value persisted at integration/configuration scope and shared consistently across configured devices. Preserve the existing environment-variable behavior only where the architecture requires it; determine and document precedence before implementation.
+2. **Dashboard bind-failure isolation.** A Web Control bind failure must not prevent native integration startup, and no Web View entity should be advertised when the server is unavailable.
+3. **Multiple-device dashboard routing coverage.** Verify requests and SSE subscriptions are isolated to the correct configured device.
+
+After each authorized implementation, add focused tests, mirror runtime files byte-for-byte between `feature-validation` and `tests-and-docs`, run both CI workflows, and update the handoff. Do not merge to `main`, tag, release, or change branch policy without explicit approval.
