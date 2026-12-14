@@ -225,3 +225,7 @@ When reporting an issue, include the integration version, Remote model/Core API 
 - **Unfolded Circle** — Remote platform and integration API.
 - **Symphony VP** — video processor and HTTP API.
 - **Community testers** — validation and feedback.
+
+## License
+
+This project is distributed under the Mozilla Public License 2.0 (MPL-2.0). See [LICENSE](LICENSE) for the full license text. Source files are covered by MPL-2.0; third-party dependencies and separately identified components remain subject to their respective licenses.
