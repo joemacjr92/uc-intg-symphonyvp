@@ -554,17 +554,13 @@ Remaining release actions:
 Do not dispatch another manual ARM64 build without a specific reason and explicit approval. Do not create a tag or publish a Release as part of this documentation update.
 
 
-## Optional Web View URL failure isolation — regression coverage follow-up (14 December 2026)
+## Optional Web View URL failure isolation — regression coverage closed (14 December 2026)
 
-The current runtime already handles malformed optional `UC_SYMPHONY_WEBVIEW_URL` values: `create_webview()` catches the expected URL-validation `ValueError`, logs a warning, and returns no Web View entity. This guard is present in both `main` and `feature-validation`; their `intg_symphonyvp/webview.py` blobs were confirmed identical (`de7f5300e03738ec1be5eb6354abf25949c9e9b0`). No runtime patch is required based on the reported failure scenario.
+The current runtime already handles malformed optional `UC_SYMPHONY_WEBVIEW_URL` values: `create_webview()` catches the expected URL-validation `ValueError`, logs a warning, and returns no Web View entity. This guard is present in both `main` and `feature-validation`; their `intg_symphonyvp/webview.py` blobs were confirmed identical (`de7f5300e03738ec1be5eb6354abf25949c9e9b0`). No runtime patch was required.
 
-Regression-test follow-up on `tests-and-docs`:
+Regression coverage is complete on `tests-and-docs`: malformed override suppression and warning, continued native sensor/tune entity registration, and valid URL override entity creation are covered. Tests workflow #302 (run ID `49385332783`) passed on exact commit `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`.
 
-- Invalid override (for example, `192.168.1.5:9990`) with the dashboard server running returns no Web View entity.
-- Native sensors and available tuning entities remain registered when the optional Web View is suppressed.
-- A valid URL override still registers the Web View entity.
-
-Keep the exception handling narrow; do not catch arbitrary exceptions that could hide programming errors. This is test hardening, not a demonstrated runtime defect or a release blocker. Do not modify runtime branches unless a regression test proves the current behavior is incorrect.
+Keep exception handling narrow; do not catch arbitrary exceptions that could hide programming errors. This follow-up is closed and is not a release blocker.
 
 
 ## Final independent release-readiness audit — 14 December 2026
