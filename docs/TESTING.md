@@ -338,3 +338,20 @@ The user has explicitly chosen not to spend additional time on the deferred test
 - ARM64 Test Bundle run **#104** (ID `49335360018`) passed on the same exact commit, including unit tests, PyInstaller ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
 - No physical Remote validation is claimed yet.
 
+
+
+## Display Peak Number entity — automated validation (14 December 2026)
+
+The curated Display Peak control is now a Number entity rather than a Select:
+
+- Minimum `0`, maximum `10000`, step `1`, unit `nits`.
+- The schema's suggested `stops` do not limit the accepted/writable range.
+- Preferred presentation is stepper. Slider presentation is supported by overriding the Number entity's display mode or using an activity slider widget bound to its `value` feature.
+- Absolute writes accept arbitrary in-range one-nit values and reject values outside the advertised bounds.
+- Increment/decrement defaults to one nit, uses the per-device serialized write path, and clamps at 0 and 10,000.
+
+Regression coverage in `tests/test_tune.py` verifies Number entity creation/options, arbitrary in-range values, out-of-range rejection, and increment/decrement behavior at both bounds.
+
+**CI evidence:** Tests run #142 (ID `49335359896`) passed all 40 tests on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`. ARM64 Test Bundle run #104 (ID `49335360018`) passed on the same exact commit, including tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload. Later documentation-only commits do not alter the tested runtime code.
+
+**Physical Remote validation: pending.** The user will install and check the Number entity. Do not claim the physical Remote behavior is validated until results are reported. This check is not a reason to resume the previously deferred P1/P2 tests.
