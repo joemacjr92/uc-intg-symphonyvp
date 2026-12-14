@@ -29,7 +29,7 @@ Implemented runtime areas:
 - ARM64 Test Bundle **#88** (ID `49322124501`) passed on the same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - The test branch's runtime `device.py` is byte-identical to `feature-validation` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
-- Simulator, physical Remote, and live-device validation of offline recovery, concurrent writes, and duplicate-connect prevention remain outstanding.
+- The user has now live-device/physical-Remote verified initial offline startup with cached-schema entity registration and automatic recovery, plus recovery after an established connection is lost. The remaining live validation items are concurrent writes, duplicate-connect race behavior, external settings synchronization, and P2.2 heartbeat/update-coalescing behavior. Simulator validation remains outstanding.
 
 ## Priority 1 — connection and write correctness
 
@@ -126,7 +126,8 @@ These are release blockers. Implement each with focused regression tests before 
 
 After the above fixes are on the release candidate:
 
-- [ ] Boot the Remote while the Symphony VP processor is powered off; verify entities register from cached schema and recover when the processor comes online.
+- [x] Start the integration while Symphony VP is unreachable; verify cached-schema entities register on the physical Remote and recover automatically when the processor comes online. Initial `UNKNOWN` is the expected UC state until a status is received.
+- [x] Block the network path after an established connection; verify Remote entities become `UNAVAILABLE`, the dashboard remains reachable with its last received telemetry, and entities/dashboard recover automatically after network access is restored (about five seconds in this test). No integration restart or Remote reload was needed.
 - [ ] Put the processor into standby and wake it; verify connection recovery without requiring another subscribe event.
 - [ ] Change profiles directly on the processor/API; verify the Remote reflects the new active profile within the settings refresh interval.
 - [ ] Exercise rapid repeated brightness increments and verify no writes are lost.
@@ -272,3 +273,17 @@ The historical failures and their resolution are documented immediately below. T
 - Tests run #112 (ID `49318032205`) passed all 33 tests on exact corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
 - ARM64 Test Bundle run #76 (ID `49318032426`) passed on the same commit, including compilation, all unit tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - The discrepancy is resolved as a test synchronization race; no runtime change was required. The suite is green on the corrected commit.
+
+
+## Live physical Remote / Symphony VP validation — 14 December 2026
+
+**Outage and recovery: PASS.** The user blocked access to Symphony VP at `10.0.0.56:19082` while leaving the integration and Remote running. The integration stayed up; native entities remained registered and correctly changed to `UNAVAILABLE`. The Live Dashboard remained accessible and retained the last information received. Restoring access led to automatic recovery in approximately five seconds; native values and dashboard telemetry resumed without restarting the integration or reloading the Remote.
+
+**Offline startup and recovery: PASS.** With Symphony VP still unreachable, the user stopped and restarted the integration. The web-control server and UC driver started, cached-schema entities appeared on the Remote, and the dashboard was available but empty. Entities initially showed `UNKNOWN`, which is accepted as the UC convention when no status has yet been established. Once access was restored, all native sensors and profile/tuning controls populated automatically. No restart or resubscribe was required.
+
+**Interpretation / scope:**
+- `UNKNOWN` during initial offline startup is expected; it is not a defect. Do not change it to `UNAVAILABLE` or add a synthetic status update.
+- An established connection that subsequently drops correctly produces `UNAVAILABLE`.
+- An empty dashboard on offline startup is expected because no last-known telemetry snapshot is persisted. Dashboard persistence is not part of this validation and should not be added without separate authorization.
+- This live test covers P1.1 recovery behavior and established-connection outage recovery. It does not cover P1.2 concurrent writes, P1.3 duplicate-connect race, P2.1 external settings refresh, or the detailed P2.2 heartbeat/coalescing requirements.
+- No runtime changes were made for this validation.
