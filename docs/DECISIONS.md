@@ -76,7 +76,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 ## Web View decisions
 
 - Runtime dashboard assets live in `intg_symphonyvp/web_control/static/`; server implementation lives in `intg_symphonyvp/web_control/`.
-- The old root `web-control/` directory is a standalone development prototype and is not the packaged runtime dashboard.
+- The former root `web-control/` standalone development prototype was audited and removed on 14 December 2026. The only dashboard implementation is under `intg_symphonyvp/web_control/`.
 - The dashboard is read-only and is exposed through the native Web View entity only when the optional HTTP server starts successfully.
 - Default dashboard HTTP port is `9990`; bind address defaults to `0.0.0.0`.
 - Support explicit published URL override through `UC_SYMPHONY_WEBVIEW_URL`.
@@ -366,7 +366,7 @@ The public README on `main` now reflects the current 31-sensor implementation an
 - The exact current `main` head passed Tests workflow #262 (run ID `49356032963`): compilation and all 75 unit tests passed. [Workflow run](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49356032963).
 - The 16 runtime files were verified byte-identical across `main`, `feature-validation`, and `tests-and-docs`. This is a file-content verification; do not describe the branch refs as a strict ancestry/fast-forward relationship.
 - The ARM64 Test Bundle remains manual-only and was not dispatched. No tag or GitHub Release was created. No LICENSE has been selected or added.
-- P5 work remaining: design/implement/review a tag-triggered ARM64 release workflow; audit the obsolete root `web-control/` prototype and references without deleting anything until the audit is complete; obtain the user's license decision; plan physical Remote package lifecycle validation (clean install, startup, restart, upgrade, removal/reinstall); prepare release notes; obtain separate explicit approval before tagging or publishing.
+- P5 release workflow is implemented on `main` (see the 14 December 2026 decision above); actual ARM64 release execution remains untested. The obsolete root `web-control/` prototype and `docs/WEB_CONTROL_PROMPT.md` were audited and removed from `tests-and-docs` with explicit user approval. Remaining P5 work: obtain the user's license decision; complete physical Remote package lifecycle validation (clean install, startup, restart, upgrade, removal/reinstall); prepare release notes; obtain separate explicit approval before tagging or publishing.
 - Do not repeat deferred/skipped P1/P2 functional checks. Package lifecycle validation is a distinct release gate.
 
 
@@ -383,3 +383,8 @@ The user approved placing the release workflow on `main`, while keeping the manu
 - The existing `.github/workflows/build-test-bundle.yml` on `tests-and-docs` remains manual-only and was not dispatched or modified.
 - Workflow implementation commit: `ae5a0a62e83266f6712118675804cb85d20b5834`. GitHub recognizes the workflow as active. Tests #268 passed on that exact `main` commit.
 - The release workflow has not yet been run for a tag or by manual dispatch. Actual ARM64 package creation, archive inspection, checksum verification, and Release attachment remain unverified until an authorized run occurs. No tag or GitHub Release was created.
+
+
+## Obsolete Web Control prototype cleanup — 14 December 2026
+
+The user explicitly approved removal after the packaging/runtime reference audit. The entire root `web-control/` directory (including `index.html.old`) and `docs/WEB_CONTROL_PROMPT.md` were deleted from `tests-and-docs`. The runtime dashboard under `intg_symphonyvp/web_control/` and its documentation `docs/WEB_CONTROL.md` remain. README and dashboard documentation were updated to describe the removal. No runtime files were changed.
