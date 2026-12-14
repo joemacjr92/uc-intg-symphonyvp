@@ -211,4 +211,4 @@ The user completed live outage and offline-startup checks against the physical U
 - These are live-device/physical-Remote observations reported by the user. They do not validate concurrent control writes, duplicate-connect race behavior, external settings synchronization, or idle-heartbeat/update-coalescing behavior.
 - No runtime code change was required or made for these tests.
 
-At this checkpoint, the live branch heads are `main` `bca18c93835ae10347004800aa4bdb09a85c8777`, `feature-validation` `47824a07bc3b04a5d0816bcab18865f09ea22887`, and `tests-and-docs` `f7c39ff0d7cd856a60b8b227b6f00e740ed58b4d`. The documentation update itself will advance only `tests-and-docs`. Keep `main` untouched.
+Immediately before these documentation-only commits, the live branch heads were `main` `bca18c93835ae10347004800aa4bdb09a85c8777`, `feature-validation` `47824a07bc3b04a5d0816bcab18865f09ea22887`, and `tests-and-docs` `f7c39ff0d7cd856a60b8b227b6f00e740ed58b4`. The documentation commits advanced only `tests-and-docs`; `main` and `feature-validation` remain untouched.
