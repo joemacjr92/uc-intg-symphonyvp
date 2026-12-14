@@ -13,10 +13,10 @@ This file records the current product, repository, and engineering decisions for
 
 - Repository: `joemacjr92/uc-intg-symphonyvp`.
 - `main` is the release target and contains the runtime integration.
-- `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache, Priority 1.2 concurrent-write, and Priority 1.3 connection-idempotence runtime changes remain ahead of `main`; see the current checkpoint below.
+- `feature-validation` is the active runtime implementation/validation branch. Runtime changes are developed there and mirrored byte-for-byte to `tests-and-docs`; `main` is the release target.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
 - `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c`) from before it was synchronized to `main`.
-- Do not move tests or development docs into `main` as part of routine work. The release plan proposes reconsidering this specifically for automated tests and CI; that branch-policy change is **not yet approved or implemented**. Preserve the current separation until an explicit decision is made.
+- Automated tests and the Tests CI workflow are now present on `main` as part of the approved P5 release-preparation transition. Keep development documentation on `tests-and-docs`; do not merge its divergent history wholesale into `main`.
 - Never force-update or replace a branch without preserving its previous head and confirming the target SHA.
 - Do not open an upstream PR or modify the external Symphony VP firmware/API repository without an explicit plan and approval.
 
@@ -25,7 +25,7 @@ This file records the current product, repository, and engineering decisions for
 The current release candidate includes:
 
 1. 31 native status sensors.
-2. Active Profile selection and the Compare (30-second bypass) action.
+2. Active Profile selection and a Compare action that starts the temporary 30-second processing bypass.
 3. Curated schema-driven profile tuning.
 4. Curated schema-driven processor selects.
 5. A shared API client and live SSE status stream.
@@ -46,7 +46,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Settings refreshes run sequentially (no overlapping requests), serialize with control writes, publish only changed settings, retain last-known-good settings on transient errors, and are cancelled when the device goes offline or disconnects. Refresh failures are logged; the live device remains available using cached settings.
 - Profile selection and profile-setting writes must use the documented API paths and payloads.
 - Processor changes use `PATCH /api/processor`.
-- Compare uses `POST /api/compare` with the documented 30-second duration.
+- The current Compare action sends `POST /api/compare` with `seconds: 30`. It starts the temporary bypass; the UC action does not currently stop it early or toggle its behavior.
 - The API currently documents no authentication. Keep access on a trusted LAN; do not expose the processor API publicly.
 
 ## Native sensor decisions
@@ -347,3 +347,24 @@ P4 automated validation closure: Tests #251 (run ID `49353439201`) passed compil
 The approved branch-policy transition has begun. `main` was fast-forwarded to the validated P4 runtime baseline (`c2a86e7a73ffef449275b0a4bc7605f5a22297c6`) and now carries the automated test suite and the Tests workflow. The workflow runs on pushes to `main` and pull requests. `tests-and-docs` remains the home for development documentation and the mirrored test suite; `feature-validation` remains runtime-only. Do not merge the divergent `tests-and-docs` history into `main`.
 
 The public README on `main` now reflects the current 31-sensor implementation and Display Peak number control (0–10,000 nits, one-nit increments). `aiohttp` is pinned to `3.14.5` in both dependency manifests, matching the version used by the successful 75-test CI run. No LICENSE has been selected or added. No release workflow, tag, or GitHub Release has been created. The ARM64 Test Bundle remains manual-only.
+
+
+## Compare control behavior — verified current implementation and agreed direction (14 December 2026)
+
+- Current behavior: the native UC action is labelled `Compare (30 s)` and calls `device.start_compare()`, which sends `POST /api/compare` with `{"seconds":30}`. It starts the temporary processing bypass; the integration does not currently expose an early-stop action or change the button label while comparison is active. Symphony VP automatically restores processing when the 30-second duration expires.
+- Upstream API behavior: `POST /api/compare` with `{"seconds":0}` stops an active comparison early. The endpoint's response includes comparison/processing state, but the integration's reliable state source and event propagation still need inspection before implementation.
+- Agreed design direction: retain one fixed-label UC button; do not depend on a dynamic/state-changing UC button label. The action should start a 30-second bypass when inactive and stop it immediately when active. The visual comparison is performed by viewing the display; the Remote is only used to start or stop the bypass.
+- This is a design decision for a future implementation, not implemented or tested behavior. Before coding, inspect whether `compare_s` (or an equivalent authoritative state) is available through the existing `/api/live` SSE stream or another already-used status response. Avoid extra high-frequency polling or a second API session. Define safe behavior for unknown/stale state and command failures, then add focused tests for start, early stop, automatic expiry, state transitions, and failure handling.
+- The current `Compare (30 s)` README wording must not be interpreted as evidence that early stop/toggle is already supported.
+
+## Current verified project checkpoint — P5 release preparation (14 December 2026)
+
+- Live branch heads:
+  - `main`: `3a516079c158f56d74f617a5e9a77beae05fe896` — release target; P5 release-preparation baseline.
+  - `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` — runtime-only branch through P4.
+  - `tests-and-docs`: `70f441cdba2120401bd4797156674116d2c72ffb` — tests, workflows, mirrored runtime, and development docs.
+- The exact current `main` head passed Tests workflow #262 (run ID `49356032963`): compilation and all 75 unit tests passed. [Workflow run](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49356032963).
+- The 16 runtime files were verified byte-identical across `main`, `feature-validation`, and `tests-and-docs`. This is a file-content verification; do not describe the branch refs as a strict ancestry/fast-forward relationship.
+- The ARM64 Test Bundle remains manual-only and was not dispatched. No tag or GitHub Release was created. No LICENSE has been selected or added.
+- P5 work remaining: design/implement/review a tag-triggered ARM64 release workflow; audit the obsolete root `web-control/` prototype and references without deleting anything until the audit is complete; obtain the user's license decision; plan physical Remote package lifecycle validation (clean install, startup, restart, upgrade, removal/reinstall); prepare release notes; obtain separate explicit approval before tagging or publishing.
+- Do not repeat deferred/skipped P1/P2 functional checks. Package lifecycle validation is a distinct release gate.
