@@ -13,7 +13,7 @@ This file records the current product, repository, and engineering decisions for
 
 - Repository: `joemacjr92/uc-intg-symphonyvp`.
 - `main` is the release target and contains the runtime integration.
-- `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache and Priority 1.2 concurrent-write runtime changes remain ahead of `main`; see the current checkpoint below.
+- `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache, Priority 1.2 concurrent-write, and Priority 1.3 connection-idempotence runtime changes remain ahead of `main`; see the current checkpoint below.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
 - `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c)) from before it was synchronized to `main`.
 - Do not move tests or development docs into `main` as part of routine work. The release plan proposes reconsidering this specifically for automated tests and CI; that branch-policy change is **not yet approved or implemented**. Preserve the current separation until an explicit decision is made.
@@ -95,7 +95,7 @@ Do not generalize a successful sensor/Web View smoke test into proof that every 
 ## Current project checkpoint — 14 December 2026
 
 - `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; no changes were made to it.
-- `feature-validation` now contains Priority 1.1 and Priority 1.2 runtime changes; Priority 1.2 device write-lock commit: `6a0acbed15c176766cd2a52f5c871d4764634b3c`; tune command integration commit: `c5dd4ded02f650832585775ce828c5a97c28efe7`.
+- `feature-validation` now contains Priority 1.1–1.3 runtime changes. Priority 1.2 write-lock commit: `6a0acbed15c176766cd2a52f5c871d4764634b3c`; tune command integration: `c5dd4ded02f650832585775ce828c5a97c28efe7`; profile-selection serialization: `3759c096e010dfac5901fe1b7fccf4a3ca99cc01`; Priority 1.3 connection lock: `b101fe2ae4e190e2a609afc883debee7540f06f4`.
 - `tests-and-docs` contains matching runtime files, Priority 1.1 and 1.2 regression tests, and development documentation. Its current exact head and CI status are recorded in the latest implementation log and final checkpoint.
 - `archive/feature-validation-pre-main-sync` remains the preserved pre-sync archive branch; no branch was force-updated.
 - The project pins `ucapi-framework==1.10.0` and `ucapi==0.8.0`. The Priority 1.1 regression now exercises that framework's `async_add_configured_device()` flow, including entity registration from the cached schema while the processor is offline.
@@ -115,3 +115,11 @@ See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regres
 - Absolute profile writes and active-profile selection acquire the same lock, preventing them from racing with a read/modify/write adjustment.
 - Success is returned only after a valid API response updates the cached settings. Exceptions preserve the existing logged failure behavior; lock release is guaranteed by `async with`.
 - Regression tests cover five simultaneous +0.25 brightness increments (expected cumulative change +1.25) and a failed write followed by a successful retry.
+
+
+## Priority 1.3 connection lifecycle
+
+- The pinned framework is `ucapi-framework==1.10.0` (`v1.10.0`). Its `PollingDevice.connect()` checks whether `_poll_task` is active before awaiting `establish_connection()`, then creates the polling task after the await. It has no lock covering that interval, so simultaneous first-time calls can both pass the check and create duplicate polling/SSE tasks.
+- Override `connect()` with a per-device `asyncio.Lock` held across `super().connect()`. This retains the framework's sequential idempotence behavior while serializing concurrent initial attempts.
+- The lock is managed with `async with`, so failures and cancellation release it for subsequent attempts.
+- Regression tests verify two concurrent calls produce one discovery sequence and one SSE stream, and that both a failed setup and a cancelled setup permit a later successful connection.
