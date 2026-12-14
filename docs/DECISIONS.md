@@ -96,7 +96,7 @@ Do not generalize a successful sensor/Web View smoke test into proof that every 
 
 - `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`.
 - `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, containing the Priority 1.1 offline-startup/schema-cache runtime changes.
-- `tests-and-docs` is at `f7aee36d545cc2cb644c01ec3f63a0b319428919`; it contains the matching runtime changes, regression test, and development documentation updates.
+- `tests-and-docs` contains the matching runtime changes, regression test, and development documentation updates. Inspect its live head before relying on this checkpoint.
 - `archive/feature-validation-pre-main-sync` remains the preserved pre-sync archive branch; no branch was force-updated.
 - GitHub Actions Tests run #38 (ID `49222666334`) passed on `dev/framework-bootstrap`, commit `e0cf48dc0416d11d4e454b73b21966d9a77fa312`, including the Priority 1 telemetry sensor tests.
 - The successful run is evidence for that tested commit; it is not a CI result for the current `main` SHA.
