@@ -255,7 +255,7 @@ Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
 - `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` — P3.2 runtime implementation.
-- `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca` — matching runtime mirror, P3.2 regression tests, and prior docs.
+- P3.2 source/test checkpoint on `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca`; subsequent commits through `44292e738b7cb29b6d7038f7503ab027724b9cae` are documentation-only.
 - Runtime mirror identity: `intg_symphonyvp/driver.py` blob `c4696dfcf0d5be247797d3474c8cd1a731b2506a`; `intg_symphonyvp/web_control/__init__.py` blob `fb709a52876a16c7fe7965b2e2abd1e11a1611d9`. Both are byte-identical across `feature-validation` and `tests-and-docs`.
 - Tests run **#167** (ID `49337989051`) passed on exact test/source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
 - ARM64 Test Bundle run **#131** (ID `49337989078`) passed on that same commit, including the ARM64 executable, Remote bundle, archive, and artifact upload.
