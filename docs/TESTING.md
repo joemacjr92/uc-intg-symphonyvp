@@ -520,3 +520,27 @@ The approved branch-policy exception is limited to keeping the release workflow 
 - The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
 - `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
 - This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
+
+---
+
+## Release validation closure and remaining work — 14 December 2026
+
+The following release checks were subsequently completed and supersede earlier unchecked P5 entries above:
+
+- [x] Release README and user-facing documentation updated.
+- [x] MPL-2.0 license added; `LICENSE`, `pyproject.toml`, and README are aligned.
+- [x] Exact-head CI on `main`: Tests #287 (run ID `49362188491`) passed all 75 tests on `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- [x] ARM64 release-package workflow was manually dispatched against `main` (workflow run ID `49366193894`) and completed successfully. This was a manual validation build, not a tag-triggered release.
+- [x] ARM64 package build, archive layout/permissions/assets validation, checksum generation, and artifact upload passed. Artifact `release-package-0.1.0` (ID `16798381147`) was uploaded; SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
+- [x] Physical Remote package upgrade/install validation completed successfully.
+- [x] User confirmed native sensors, selects, and Web Control behaved as expected after deployment.
+- [x] User confirmed the package lifecycle test passed.
+
+Still outstanding:
+
+- [ ] Review why the Remote configuration backup contains the full per-device `schema_cache`. Inspect save/restore behavior, offline entity registration dependency, cache refresh/version compatibility, backup-size implications, and tests. Do not remove or relocate it before agreeing on a design.
+- [ ] Final release-readiness review and release notes.
+- [ ] Obtain separate explicit approval before creating tag `v0.1.0` or publishing a GitHub Release. No tag or GitHub Release has been created by the manual build.
+
+Keep the manual ARM64 build evidence distinct from a tag-triggered build and from assets attached to a published GitHub Release. Do not describe the manual workflow run as a published release.
+
