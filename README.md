@@ -11,7 +11,7 @@ The integration brings live input, output, processing, engine and audio informat
 
 ### Live sensors
 
-The integration exposes twenty sensors from Symphony VP's live status data.
+The integration exposes thirty-one sensors from Symphony VP's live status data.
 
 | Sensor | Description |
 |---|---|
@@ -45,7 +45,7 @@ The integration creates native Remote controls from Symphony VP's settings schem
 **Profile controls**
 
 - **Active Profile** — select the active Symphony profile.
-- **Display Peak** — select from the display peak values supplied by the device.
+- **Display Peak** — numeric control from 0 to 10,000 nits in one-nit increments, with slider and stepper interaction.
 - **Curve, Mode and Output Mode** — select supported choices supplied by the schema.
 - **Brightness, Dark Scene Boost and Fixed Source Peak** — expose the supported numeric or choice control defined by the device schema.
 
@@ -163,7 +163,7 @@ Frame Peak, Smoothed Peak and Average Brightness provide complementary views of 
 
 Use **Active Profile** to change the current profile. The profile tuning controls then reflect the selected profile's values and the options supported by the connected device.
 
-Numeric controls use the range and step supplied by the Symphony schema. Select controls use the choices supplied by the processor. A control may become unavailable when its schema dependency is not satisfied or when the device is disconnected.
+Numeric controls use the range and step supplied by the Symphony schema. Display Peak uses a 0–10,000 nit range with one-nit steps and supports the Remote's slider and stepper. Select controls use the choices supplied by the processor. A control may become unavailable when its schema dependency is not satisfied or when the device is disconnected.
 
 ### Using Compare
 
@@ -211,10 +211,6 @@ Some controls depend on the active profile or other schema settings. The integra
 - If needed, set `UC_SYMPHONY_WEBVIEW_URL` to the base URL reachable from the Remote.
 
 A Web View server startup problem does not prevent native sensors and controls from initializing.
-
-## Validation status
-
-The integration has passed an initial smoke test on an Unfolded Circle Remote, including sensor updates and opening the live Web View dashboard. This was an initial functional check, not exhaustive validation of every profile, processor control or operating condition.
 
 ## Support and community
 
