@@ -15,7 +15,7 @@ This file records the current product, repository, and engineering decisions for
 - `main` is the release target and contains the runtime integration.
 - `feature-validation` is the active validation branch. Priority 1.1 offline-startup/schema-cache, Priority 1.2 concurrent-write, and Priority 1.3 connection-idempotence runtime changes remain ahead of `main`; see the current checkpoint below.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
-- `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c)) from before it was synchronized to `main`.
+- `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c`) from before it was synchronized to `main`.
 - Do not move tests or development docs into `main` as part of routine work. The release plan proposes reconsidering this specifically for automated tests and CI; that branch-policy change is **not yet approved or implemented**. Preserve the current separation until an explicit decision is made.
 - Never force-update or replace a branch without preserving its previous head and confirming the target SHA.
 - Do not open an upstream PR or modify the external Symphony VP firmware/API repository without an explicit plan and approval.
@@ -92,20 +92,24 @@ Always distinguish:
 
 Do not generalize a successful sensor/Web View smoke test into proof that every write path, control dependency, or failure mode is correct. Always name the tested commit and scope when reporting CI results.
 
-## Current project checkpoint — 14 December 2026
+## Current project checkpoint — 14 December 2026 (end of Priority 1 hardening)
 
-- `main` remains at `bca18c93835ae10347004800aa4bdb09a85c8777`; no changes were made to it.
-- `feature-validation` now contains Priority 1.1–1.3 runtime changes. Priority 1.2 write-lock commit: `6a0acbed15c176766cd2a52f5c871d4764634b3c`; tune command integration: `c5dd4ded02f650832585775ce828c5a97c28efe7`; profile-selection serialization: `3759c096e010dfac5901fe1b7fccf4a3ca99cc01`; Priority 1.3 connection lock: `b101fe2ae4e190e2a609afc883debee7540f06f4`.
-- `tests-and-docs` contains matching runtime files, Priority 1.1 and 1.2 regression tests, and development documentation. Its current exact head and CI status are recorded in the latest implementation log and final checkpoint.
-- `archive/feature-validation-pre-main-sync` remains the preserved pre-sync archive branch; no branch was force-updated.
-- The project pins `ucapi-framework==1.10.0` and `ucapi==0.8.0`. The Priority 1.1 regression now exercises that framework's `async_add_configured_device()` flow, including entity registration from the cached schema while the processor is offline.
-- GitHub Actions Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, Python compilation, and the full unit-test suite passed. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including PyInstaller build, bundle preparation, archive creation, and artifact upload.
-- Priority 1.1 implementation and automated coverage are complete. Priority 1.2 implementation and focused regression tests have been added; CI status is pending. Simulator, physical Remote, and live-device validation remain **Not tested**.
-- Initial physical Remote smoke test previously succeeded for several sensors and the Web View page. It does not validate the new offline-startup behavior.
+- Live branch heads were rechecked before this documentation update:
+  - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged release target.
+  - `feature-validation`: `b101fe2ae4e190e2a609afc883debee7540f06f4` — runtime implementation through Priority 1.3.
+  - `tests-and-docs`: `dc5ce52eecd29169247b8343c5840530d0861b26` — tests, workflows, mirrored runtime, and docs.
+- `feature-validation` contains Priority 1.1 offline startup/schema recovery, Priority 1.2 serialized profile writes, and Priority 1.3 connection idempotence. The latest Priority 1.3 runtime commit is `b101fe2ae4e190e2a609afc883debee7540f06f4`.
+- The `tests-and-docs` runtime mirror is byte-identical to `feature-validation` for `intg_symphonyvp/device.py` (blob `20092845d0dff8aae162c83d0407209698e1cc37`). Priority 1.2 and 1.3 tests are maintained on `tests-and-docs`; no tests or development docs were moved to `main`.
+- GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact tested commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: compilation and all **32 unit tests** passed.
+- ARM64 Test Bundle run **#39** (ID `49312196300`) passed on the same exact commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
+- Both passing workflows validate the tested source commit `01c4e64`. Later commits on `tests-and-docs` (`315cd75` and `dc5ce52`) only updated documentation to record the test/build evidence; do not describe the docs branch head itself as the exact source commit tested by those runs.
+- Priority 1.1, 1.2, and 1.3 implementation and automated regression coverage are complete. Simulator validation and physical Remote/live-device validation remain outstanding. The earlier physical Remote smoke test covered several sensors and Web View launch only; it does not cover the new offline recovery, concurrent writes, or connection-race behavior.
+- No merge to `main`, tag, release, force update, or external Symphony VP repository change has been made.
+- The project pins `ucapi-framework==1.10.0` and `ucapi==0.8.0`. The Priority 1.3 connection-lock decision is based on inspection of the exact framework `v1.10.0` implementation.
 
 ## Open hardening and release items
 
-See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regression tests, physical Remote test plan, cleanup, and release gate.
+See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regression tests, physical Remote test plan, cleanup, and release gate.
 
 
 ## Priority 1.2 write serialization
