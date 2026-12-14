@@ -156,4 +156,4 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 
 ## Web Control — idle curve reset
 
-When content stops, the dashboard now clears the cached LUT and its rendered curve/fill/markers, returning to the blank graph state shown at startup. Axes and layout remain in place, and the graph repopulates when a new active LUT arrives. Regression coverage was added; CI is pending at this documentation checkpoint.
+When content stops, the dashboard now clears the cached LUT and its rendered curve/fill/markers, returning to the blank graph state shown at startup. Axes and layout remain in place, and the graph repopulates when a new active LUT arrives. Regression coverage was added. Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117, including the ARM64 install archive build and upload.
