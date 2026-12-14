@@ -10,7 +10,7 @@ This is the starting point for the next development conversation. Read this file
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `47824a07bc3b04a5d0816bcab18865f09ea22887` | Runtime through Priority 2.2 |
-| `tests-and-docs` | `fe53199be7321b029031ffb3b18ed88b294dd966` | Mirrored runtime, tests, CI/build workflows, engineering docs |
+| `tests-and-docs` | Current head — recheck before work | Mirrored runtime, tests, CI/build workflows, engineering docs |
 
 The runtime files `intg_symphonyvp/device.py`, `intg_symphonyvp/web_control/__init__.py`, and `intg_symphonyvp/web_control/static/app.js` are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`. Recheck branch heads and blob SHAs at the start of the next session; never assume this checkpoint remains current.
 
@@ -124,7 +124,7 @@ python -m unittest discover -s tests -v
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged release target.
 - `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` — P2.2 runtime implementation.
-- `tests-and-docs`: `fe53199be7321b029031ffb3b18ed88b294dd966` — current docs/runtime mirror and 35-test suite. The code/test source commit validated by Tests #124 and ARM64 #88 is `54fbada6b4d15485cc11ae7857da421970615936`.
+- `tests-and-docs`: current head — recheck before work; contains the docs/runtime mirror and 35-test suite. The code/test source commit validated by Tests #124 and ARM64 #88 is `54fbada6b4d15485cc11ae7857da421970615936`.
 - Tests #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 - The immediate next work is simulator/physical Remote validation of P1/P2.1/P2.2, unless a new engineering priority is explicitly selected.
 - Keep `main` untouched. No merge, tag, release, force-push, or external Symphony VP repository change was made.

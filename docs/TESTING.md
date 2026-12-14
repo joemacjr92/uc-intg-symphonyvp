@@ -9,7 +9,7 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
 - `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` (runtime through Priority 2.2).
-- `tests-and-docs`: `fe53199be7321b029031ffb3b18ed88b294dd966` (current mirrored runtime, regression tests, workflows, and docs; the P2.2 code/test source commit validated by CI was `54fbada6b4d15485cc11ae7857da421970615936`).
+- `tests-and-docs`: current branch contains mirrored runtime, regression tests, workflows, and docs; recheck its live head before work. The P2.2 code/test source commit validated by CI was `54fbada6b4d15485cc11ae7857da421970615936`.
 - Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:

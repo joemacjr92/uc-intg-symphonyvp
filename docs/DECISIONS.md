@@ -193,7 +193,7 @@ Priorities 1.1–1.3 and 2.1–2.2 are implemented and automated-CI tested. Simu
 
 - `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
 - `feature-validation` is at `47824a07bc3b04a5d0816bcab18865f09ea22887`, with the P2.2 runtime implementation.
-- `tests-and-docs` is at `fe53199be7321b029031ffb3b18ed88b294dd966`, with byte-identical mirrored runtime files, P2.2 regression tests, CI workflows, and this documentation checkpoint. The P2.2 runtime/test source commit was `54fbada6b4d15485cc11ae7857da421970615936`.
+- `tests-and-docs` contains the byte-identical runtime mirror, P2.2 regression tests, CI workflows, and current development documentation. Recheck its live head before the next session. The P2.2 runtime/test source commit validated by CI was `54fbada6b4d15485cc11ae7857da421970615936`.
 - Tests run #124 (ID `49322124519`) passed on exact commit `54fbada6b4d15485cc11ae7857da421970615936`; the full unit suite and compilation passed.
 - ARM64 Test Bundle #88 (ID `49322124501`) passed on that same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - P2.2 is implemented and automated-CI tested. Simulator, physical Remote, and live Symphony VP validation remain outstanding.
