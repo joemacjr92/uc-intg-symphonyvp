@@ -379,6 +379,34 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(device._live)
         self.assertIsNone(device.status)
 
+    async def test_reconnect_after_completed_disconnect(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "reconnect", "Reconnect VP", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: self.active_live_streams == 1)
+            first_settings_task = device._settings_refresh_task
+            self.assertIsNotNone(first_settings_task)
+
+            await device.disconnect()
+            self.assertFalse(device.is_connected)
+            self.assertFalse(device._live)
+            self.assertIsNone(device._poll_task)
+            self.assertIsNone(device._settings_refresh_task)
+            self.assertTrue(first_settings_task.done())
+            await wait_for(lambda: self.active_live_streams == 0)
+
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: self.active_live_streams == 1)
+            self.assertTrue(device.is_connected)
+            self.assertEqual(self.live_streams_started, 2)
+            self.assertFalse(device._connect_lock.locked())
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
     async def test_compare_toggle_starts_and_stops_from_live_state(self):
         port = await self.start_server()
         device = SymphonyVPDevice(SymphonyVPConfig(
