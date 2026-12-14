@@ -491,3 +491,20 @@ Before implementation, inspect the actual availability and freshness of `compare
 - All 16 runtime files were verified byte-identical across all three branches. Do not infer strict branch ancestry from that content check.
 - Remaining P5 gates: tag-triggered ARM64 release workflow with artifact/layout/permission/metadata/checksum validation and GitHub Release asset upload; obsolete root prototype/reference audit; license selection; physical Remote package lifecycle validation; release notes. No tag or release without separate explicit approval. ARM64 Test Bundle remains manual-only; do not dispatch it without explicit approval.
 - Previously deferred/skipped P1/P2 functional tests remain closed by user decision and must not be repeated. Package lifecycle checks are separate.
+
+
+## P5 update — ARM64 release workflow implemented (14 December 2026)
+
+**Workflow implementation: complete. ARM64 release execution: not yet tested.**
+
+- Added `.github/workflows/release-arm64.yml` to `main` at commit `ae5a0a62e83266f6712118675804cb85d20b5834`.
+- Trigger paths: version-tag push (`v*`), manual dispatch with an explicit `target_ref`, and GitHub Release publication. There is no ordinary branch-push or pull-request trigger.
+- Tag push: checks out the exact tag, validates tag version against `driver.json` and `pyproject.toml`, runs compilation/unit tests, builds the ARM64 Remote package using `docker.io/unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`, validates archive layout/executable/dashboard assets, generates and checks SHA-256, and uploads the package/checksum as workflow artifacts.
+- Manual dispatch: builds the explicitly selected ref and uploads the validated package/checksum as workflow artifacts. It does not create or publish a Release.
+- Release publication: rebuilds the exact published release tag and attaches the archive/checksum to that existing Release. The workflow does not create tags or Releases.
+- The workflow is registered and active in GitHub Actions. Tests run **#268** (ID `49360123245`) passed compilation and the unit-test suite on exact `main` commit `ae5a0a62e83266f6712118675804cb85d20b5834`.
+- The existing ARM64 Test Bundle workflow on `tests-and-docs` remains manual-only and was not dispatched.
+- **Not yet tested:** tag-triggered or manual release workflow execution, actual ARM64 archive creation, archive validation on a produced package, checksum artifact, and Release attachment. Do not mark these release gates complete until an authorized workflow run succeeds and the package is inspected/installed.
+- No tag, GitHub Release, or manual ARM64 workflow dispatch was created.
+
+The approved branch-policy exception is limited to keeping the release workflow on `main`; development documentation and the existing Test Bundle remain on `tests-and-docs`. Do not merge the divergent development branch wholesale.
