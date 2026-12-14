@@ -12,7 +12,7 @@ Verified immediately before this handoff was written:
 |---|---|---|
 | `main` | `bca18c93835ae10347004800aa4bdb09a85c8777` | Release target; unchanged |
 | `feature-validation` | `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` | Runtime through Priority 2.1 |
-| `tests-and-docs` | `1b275bf46c0b34c7cca698269e92933020e7193a` | Tests, CI/build workflows, engineering docs, mirrored runtime |
+| `tests-and-docs` | `9d252f9e23e31397c6be3d81ef3d372c2130c648` | Tests, CI/build workflows, engineering docs, mirrored runtime |
 
 The runtime `intg_symphonyvp/device.py` is byte-identical between `feature-validation` and `tests-and-docs` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`). Do not assume the SHAs remain current; re-fetch them at the beginning of the next session.
 
@@ -54,7 +54,7 @@ Do not overstate the test status:
 - Physical Remote validation of those same scenarios: **Not tested**.
 - Live Symphony VP verification of those new hardening paths: **Not tested**.
 - The earlier Remote smoke test covered several sensors and Web View launch only.
-- Priority 2.1 automated tests and ARM64 build are pending final CI results. Simulator/physical Remote validation of Priority 1 and Priority 2.1 remains outstanding.
+- Priority 2.1 automated tests and ARM64 build passed; simulator/physical Remote validation of Priority 1 and Priority 2.1 remains outstanding.
 
 
 ## Current engineering checkpoint — Priority 2.1
