@@ -16,6 +16,8 @@ Verified immediately before this handoff was written:
 
 The runtime `intg_symphonyvp/device.py` is byte-identical between `feature-validation` and `tests-and-docs` at this checkpoint. Do not assume the SHAs remain current; re-fetch them at the beginning of the next session.
 
+Documentation was then refreshed on `tests-and-docs` (docs-only commits): `9e3b198` (decisions), `396c992` (testing plan), `d2595ad` (README), `0fc9594` (this handoff), `6d3f62a` (remove duplicate log), and `4788bbf` (README checkpoint correction). These commits do not change the tested runtime. The latest branch head should always be re-read at the start of the next session.
+
 ## Work completed
 
 Priority 1 hardening is implemented and automated-tested:
