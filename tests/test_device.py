@@ -165,6 +165,9 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             # Recovery must use the existing polling worker, without another connect().
             await self.start_server(port, schema=schema)
             await wait_for(lambda: device.is_connected, timeout=8)
+            # PollingDevice marks itself connected when its worker starts; wait
+            # separately for our long-lived SSE request to reach the test server.
+            await wait_for(lambda: self.live_streams_started == 1, timeout=3)
             self.assertGreaterEqual(len(attempts), 4)
             self.assertEqual(self.live_streams_started, 1)
             self.assertEqual(self.active_live_streams, 1)
