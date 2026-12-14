@@ -85,11 +85,10 @@ jobs:
           mv "artifacts/bin/intg-${DRIVER_ID}" artifacts/bin/driver
           cp driver.json artifacts/
           echo "=== Install bundle structure ==="
-          find artifacts -maxdepth 4 -type f -print | sort
+          find artifacts -maxdepth 5 -type f -print | sort
           test -x artifacts/bin/driver
-          test -f artifacts/bin/driver.json || true
           test -f artifacts/driver.json
-          test -f artifacts/bin/intg_symphonyvp/web_control/static/index.html
+          test -f artifacts/bin/_internal/intg_symphonyvp/web_control/static/index.html
 
       - name: Create install archive
         shell: bash
