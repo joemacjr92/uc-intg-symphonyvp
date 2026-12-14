@@ -65,7 +65,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Compare is a temporary 30-second bypass and must not modify the saved profile.
 - Curated profile keys: `display_peak`, `curve`, `brightness`, `dark_boost`, `mode`, `fixed_source_peak`, and `output_mode`, when the device schema supports them.
 - Curated processor keys: `processing`, `lookahead_unit`, `lookahead_ms`, and `lookahead`, when represented as supported choice entries in the processor schema.
-- Display Peak is exposed as a Number entity rather than a Select entity. Its Remote range is `0`–`10000` nits with a one-nit step; the device schema's suggested `stops` do not restrict the writable value range.
+- Display Peak is exposed as a Number entity rather than a Select entity. Its Remote range and step come directly from the connected Symphony VP schema (currently 20–4000 nits, one-nit steps); suggested `stops` do not replace the schema's writable min/max/step.
 - Display Peak prefers the stepper presentation because its 10,001 positions are better suited to precise entry. The UC Number entity supports a slider presentation too: users can override `display_mode`, and activity slider widgets can bind to the same `value` feature.
 - Respect schema `when` dependencies. A setting that does not apply to the active profile/mode must not remain actionable.
 - Keep the complete schema cached internally, but do not expose every advanced setting as a Remote entity.
@@ -413,3 +413,7 @@ The review traced the config dataclass, device discovery/refresh, offline startu
 
 No runtime code or backup format was changed. This review is closed with the existing persistence decision retained.
 
+
+## Corrective update — Display Peak schema limits (14 December 2026)
+
+The earlier Display Peak implementation checkpoint below records the historical 0–10,000 nit override and is superseded by this correction. The Remote Number entity must use the connected device schema's `min`, `max`, and `step` exactly as other numeric tune controls do. The current Symphony VP contract is 20–4000 nits with a one-nit step. The Display Peak-specific hard-coded override has been removed from `create_tune_entities()`; the public README now describes the schema-derived 20–4,000 nit range. Automated boundary coverage has been updated on `tests-and-docs`. CI and live/physical validation remain separate gates and must be recorded before this follow-up is closed.
