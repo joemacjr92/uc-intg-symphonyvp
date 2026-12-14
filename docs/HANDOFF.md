@@ -57,7 +57,13 @@ Test commits include `f604c1ad7cc6c5aa73fc393c0176343d064021a3` and `64ec738e8f2
 
 ## Automated validation
 
-Latest fully completed workflows before the documentation refresh were [Tests #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) and [ARM64 Test Bundle #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650), both successful against `a07a159583158b5983b982ee3be3bccda7306726`. Follow-up docs-only CI exposed one unresolved test failure: [Tests #107](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315849934) failed in `test_goes_offline_and_recovers`; after mock-server restart it expected a second SSE stream but observed only one. The other 32 tests passed. Tests #106 passed; #108/#109 and ARM64 runs #69–#73 were running or queued at the latest check. The docs-only commits did not change runtime or test code. Do not claim the latest branch is green until the new runs complete and the failure is understood. Priority 2.1-specific run #94 passed all 33 tests and ARM64 run #58 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`. See `TESTING.md` for details.
+Latest relevant workflow evidence before the test correction:
+- [Tests #107](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315849934) failed in `test_goes_offline_and_recovers`.
+- [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
+- [ARM64 Test Bundle #75](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098096) failed in its preliminary unit-test job on that same commit; the ARM64 bundle build was skipped.
+- The failure was traced to the test asserting the second SSE stream before the mock server had observed its request. Runtime discovery marks the device connected and starts the settings worker before the poll loop opens the SSE request.
+- Test-only correction committed to `tests-and-docs` as `063c6a70872a5994ec46356ce84b7a1038e0dff9`: wait for `live_streams_started == 2` before asserting one active stream.
+- **The correction's CI runs are pending.** Do not call the discrepancy resolved or claim the branch green until both the Tests and ARM64 workflows complete. The runtime remains unchanged. See `TESTING.md` for details.
 
 ## Validation still outstanding
 
@@ -70,18 +76,14 @@ Automated success is not physical validation. Keep these categories separate:
 
 The physical Remote checklist is in `TESTING.md`.
 
-## Next planned work
+## Immediate next task — verify the offline-recovery test correction
 
-**Priority 2.2 — dashboard heartbeat and update-rate control.**
+- Check the Tests and ARM64 Test Bundle Actions runs triggered by commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
+- Confirm the test waits for the mock server to observe the second `/api/live` request before asserting `live_streams_started == 2` and `active_live_streams == 1`.
+- If the full suite passes, rerun the test repeatedly or otherwise stress the recovery timing if practical. Do not change runtime unless a failure persists with evidence of a real lifecycle defect.
+- Update this handoff, TESTING.md, DECISIONS.md, and README validation status with exact workflow results.
 
-Planned scope:
-- Send a lightweight dashboard SSE heartbeat every couple of seconds even when processor state is unchanged.
-- Ensure the dashboard stale-data timer distinguishes an idle but live stream from a disconnected/stalled stream.
-- Coalesce/rate-limit noisy native sensor updates to approximately one update per second while preserving full-rate in-memory/dashboard state.
-- Do not throttle the shared state or dashboard stream to meet the native entity update limit.
-- Add tests for idle heartbeat, stale/disconnected detection, and sensor update coalescing/rate limits.
-
-Do not begin P2.2 until the user explicitly authorizes it. Physical validation of P1/P2.1 remains an outstanding release gate and may be chosen before P2.2.
+**Do not begin Priority 2.2** (dashboard heartbeat and update-rate control) during this investigation. It remains planned work, not authorized work. Simulator and physical Remote validation of P1/P2.1 remain outstanding release gates.
 
 ## Operating rules
 
