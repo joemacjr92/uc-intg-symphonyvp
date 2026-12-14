@@ -288,11 +288,11 @@ All standing branch rules remain in force: runtime only on `feature-validation`;
 
 ---
 
-# Handoff update — 14 December 2026 (Display Peak Remote check pending)
+# Handoff update — 14 December 2026 (Display Peak Remote validation passed)
 
 ## Current state
 
-The user is going to install and check the Display Peak Number entity on the physical Unfolded Circle Remote. No physical result has been reported yet.
+Physical Remote validation passed. The user confirmed that Display Peak Number entity changes were sent successfully and the updated value appeared in the Symphony VP web UI.
 
 - `feature-validation` contains the runtime implementation.
 - `tests-and-docs` contains the byte-identical runtime mirror, regression tests, CI workflows, and updated docs/README.
