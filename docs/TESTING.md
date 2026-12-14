@@ -605,3 +605,12 @@ The Compare action retains its existing fixed-label Button entity and entity ID 
 - Regression coverage added for start, early stop, automatic expiry through SSE, unknown/stale telemetry, API failure, and Button command routing.
 
 **Validation status:** implementation and tests are committed; the Tests workflow result for the exact source/test commit is pending. Live Symphony VP validation and physical Remote validation are not yet performed and must be recorded separately. No ARM64 workflow was dispatched, and no tag, Release, or main update was made.
+
+
+## Corrective follow-up — disconnect during initial connection (14 December 2026)
+
+The existing per-device `_connect_lock` now serializes the full `disconnect()` teardown against `connect()` and its awaited initial discovery. Disconnect acquires the lock before stopping workers, so a connection cannot create a settings worker or poll task after teardown has started.
+
+A deterministic event/barrier regression test blocks initial discovery, requests disconnect, releases discovery, and verifies that disconnect completes with `is_connected == False`, no live status, no settings worker, and no poll task. It also verifies that the settings worker created by the delayed connection is fully stopped and that no late state reappears.
+
+Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. The exact-source/test Tests workflow result is pending; no ARM64 workflow was dispatched.

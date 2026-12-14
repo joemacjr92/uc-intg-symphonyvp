@@ -419,3 +419,13 @@ No runtime code or backup format was changed. This review is closed with the exi
 ## Corrective update — Display Peak schema limits (14 December 2026)
 
 The earlier Display Peak implementation checkpoint below records the historical 0–10,000 nit override and is superseded by this correction. The Remote Number entity must use the connected device schema's `min`, `max`, and `step` exactly as other numeric tune controls do. The current Symphony VP contract is 20–4000 nits with a one-nit step. The Display Peak-specific hard-coded override has been removed from `create_tune_entities()`; the public README now describes the schema-derived 20–4,000 nit range. Automated boundary coverage has been updated on `tests-and-docs`; Tests workflow #313 passed all 75 tests on exact source/test commit `a632cf781dd70bccf890f86fa7acf61917c89813`. Live-server and physical Remote validation remain separate gates and must be recorded before this follow-up is closed.
+
+
+## Disconnect during initial connection — lifecycle decision (14 December 2026)
+
+- The pinned `ucapi-framework==1.10.0` `PollingDevice.connect()` awaits `establish_connection()` before creating its polling task. The integration's existing `_connect_lock` serializes concurrent `connect()` calls, but the framework does not serialize `disconnect()` against that operation.
+- The race occurs if disconnect stops current workers while discovery is still in progress; discovery can then finish and create the settings worker and poll task after disconnect has already performed cleanup.
+- The fix uses the existing `_connect_lock` as the outermost lifecycle lock for the entire `disconnect()` operation. It waits for initial connect/discovery to finish, then stops the settings worker, cancels/awaits the framework poll task, clears live state, closes the API client, and publishes the disconnected state before releasing the lock.
+- The lock order is safe: `_connect_lock` is not acquired by the settings worker, poll worker, write path, or API-client close path. No additional lifecycle lock or framework modification is needed.
+- A deterministic event/barrier test holds initial discovery open, requests disconnect, releases discovery, and asserts disconnect completes last with no live state, settings worker, or poll task left behind. Existing concurrent connect, failure retry, cancellation retry, and reconnect coverage remains in place.
+- This closes the reproduced delayed-initial-connect race in automated coverage. It does not replace live-server or physical Remote validation where applicable.

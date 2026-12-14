@@ -923,3 +923,34 @@ This is now the next implementation focus. Use the previously reviewed lifecycle
 - feature-validation contains runtime implementation only; tests-and-docs contains tests/development docs and the byte-identical runtime mirror.
 - The published v0.1.0 tag and Release remain untouched.
 - No merge, tag, publication, force-push, or manual ARM64 workflow dispatch is authorized.
+
+
+---
+
+# Corrective checkpoint — items 4 and 2 implemented (14 December 2026)
+
+## Item 4 — Compare toggle
+
+- Runtime commit: `2ab974df6b7340e4d1ca574895fea48ebc1103a0`; README follow-up commit: `5dda9882121940d7de48fdec47df92e013334240`.
+- Test/docs commit: `52086d015e32652a979be1fd66939de95cf38165`.
+- Tests workflow #323 (run ID `49415001255`) passed compilation and all **80 tests** on that exact test/docs commit.
+- The fixed-label existing Button entity and entity ID are preserved. Fresh `compare_s` selects start (30 seconds) or stop (zero seconds); stale/unknown state fails safely; the existing SSE stream tracks automatic expiry.
+- Live Symphony VP and physical Remote validation remain outstanding. No ARM64 workflow was dispatched.
+
+## Item 2 — disconnect race
+
+- Runtime commit: `16a8fb4c362ee973ee3e270efb59263f34dcaac7`.
+- Runtime change: `disconnect()` acquires the existing `_connect_lock` before any worker teardown and holds it through framework poll cancellation, state clearing, and API-client close.
+- A deterministic delayed-discovery barrier test has been added to `tests/test_device.py`; it verifies disconnect waits for connect, cleans up the settings worker created by the delayed connection, and leaves no live status or poll task.
+- The updated runtime mirror and test are being committed to `tests-and-docs`; exact-source/test CI is pending.
+
+## Next steps
+
+After the item 2 Tests workflow result is confirmed, review the complete corrective tracker and prepare the next v0.1.1 release steps. Item 1's physical Display Peak boundary/write check remains outstanding. Item 4's live-server and physical Remote checks remain outstanding. Do not conflate those with unit/CI success.
+
+## Branch/release guardrails
+
+- Keep `main` at `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`.
+- Keep runtime files byte-identical between `feature-validation` and `tests-and-docs`.
+- The published `v0.1.0` tag and Release remain untouched.
+- No merge, tag, publication, force-push, or manual ARM64 workflow dispatch is authorized.

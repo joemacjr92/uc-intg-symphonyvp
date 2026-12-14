@@ -32,7 +32,7 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 ## 2. Serialize disconnect with the initial connection attempt
 
 **Priority:** High — connection lifecycle correctness  
-**Status:** Pending after item 4; investigation is complete, but the repository implementation is not yet applied.
+**Status:** Runtime implementation and deterministic regression test committed; automatic CI pending. The existing connect/retry/cancellation coverage is retained.
 
 ### Finding
 
@@ -42,11 +42,13 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 
 ### Planned work
 
-- [ ] Inspect the current `connect()`, `disconnect()`, recovery-worker, and cancellation lifecycle before changing code.
-- [ ] Confirm the lock ordering and cancellation behavior; avoid deadlocks or waiting indefinitely for a stalled connection.
-- [ ] Serialize `disconnect()` against the in-progress initial connection using `_connect_lock`, or implement an equivalent lifecycle-safe solution if inspection shows a better approach.
-- [ ] Add a deterministic regression test: hold the first connection/discovery attempt open, request disconnect, then release the delayed attempt; assert the device remains disconnected and no late recovery/SSE worker leaves it live.
-- [ ] Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation, and reconnect after a completed disconnect.
+- [x] Inspect the current `connect()`, `disconnect()`, recovery-worker, and cancellation lifecycle plus the pinned `ucapi-framework==1.10.0` implementation.
+- [x] Confirm `connect()` holds `_connect_lock` across framework discovery and poll-task creation; the framework does not serialize disconnect itself.
+- [x] Confirm lock ordering: `_connect_lock` is outermost; worker cleanup, framework poll cancellation, and API-client close do not acquire it recursively.
+- [x] Serialize the entire `disconnect()` teardown under the existing `_connect_lock`, so a delayed connection cannot create workers after teardown.
+- [x] Add a deterministic event/barrier regression test that holds initial discovery open, requests disconnect, releases discovery, and verifies no late live state or orphaned settings/poll worker.
+- [x] Retain coverage for normal connect, concurrent connect, failed-connect retry, cancellation/retry, and reconnect after a completed disconnect.
+- [ ] Confirm the Tests workflow passes on the exact updated source/test commit.
 
 **Acceptance criteria:** A disconnect requested during a slow initial connection cannot be undone by that stale connection attempt; normal reconnect remains possible and all lifecycle tests pass.
 
@@ -85,7 +87,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 ## 4. Make Compare a momentary toggle control
 
 **Priority:** Medium — Remote interaction correctness  
-**Status:** Runtime implementation and focused regression tests committed; automatic CI pending. Live-server and physical Remote validation remain outstanding.
+**Status:** Runtime implementation, focused regression tests, and CI complete (Tests #323, 80 tests). Live-server and physical Remote validation remain outstanding.
 
 ### Finding
 
@@ -126,8 +128,8 @@ The proposed v0.1.1 scope is these four items. Do not add unrelated enhancements
 
 The user reprioritized the remaining corrective work on 14 December 2026:
 
-1. **Item 4 — Compare toggle.** The implementation and focused tests are committed; confirm CI, then retain live-server and physical Remote validation as separate outstanding gates.
-2. **Item 2 — disconnect race.** After item 4 automated validation, serialize disconnect against initial connection using the already-reviewed _connect_lock lifecycle approach. Add the deterministic delayed-discovery race test, preserve connect/retry/cancellation/reconnect coverage, and validate the result.
+1. **Item 4 — Compare toggle.** Runtime and test changes are complete; Tests #323 passed compilation and all 80 tests on exact commit `52086d015e32652a979be1fd66939de95cf38165`. Live-server and physical Remote validation remain separate gates.
+2. **Item 2 — disconnect race.** Runtime implementation and deterministic barrier regression test are committed. Confirm CI on the exact mirrored source/test commit, then preserve the live/physical evidence boundaries and proceed to the next release-preparation steps.
 
 Keep the existing branch and release boundaries below. Do not start unrelated work.
 

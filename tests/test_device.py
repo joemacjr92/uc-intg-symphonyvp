@@ -320,6 +320,65 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await self.stop_server()
 
 
+    async def test_disconnect_waits_for_slow_initial_connection_and_prevents_late_live_state(self):
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "disconnect-race", "Disconnect Race", "127.0.0.1", 80
+        ))
+        discovery_entered = asyncio.Event()
+        release_discovery = asyncio.Event()
+        created_workers = []
+
+        async def delayed_establish():
+            discovery_entered.set()
+            await release_discovery.wait()
+            device._status = {"api_version": 1, "compare_s": 0}
+            device._last_status_at = time.monotonic()
+            device._live = True
+            device._start_settings_refresh()
+            created_workers.append(device._settings_refresh_task)
+
+        async def idle_poll():
+            await asyncio.Event().wait()
+
+        device.establish_connection = delayed_establish
+        device.poll_device = idle_poll
+        connect_task = asyncio.create_task(device.connect())
+        await discovery_entered.wait()
+
+        disconnect_requested = asyncio.Event()
+        original_disconnect = device.disconnect
+
+        async def observed_disconnect():
+            disconnect_requested.set()
+            await original_disconnect()
+
+        device.disconnect = observed_disconnect
+        disconnect_task = asyncio.create_task(device.disconnect())
+        await disconnect_requested.wait()
+        # Let disconnect enter the lock acquisition while connect still owns it.
+        await asyncio.sleep(0)
+        self.assertFalse(disconnect_task.done())
+        self.assertTrue(device._connect_lock.locked())
+
+        release_discovery.set()
+        self.assertTrue(await connect_task)
+        await disconnect_task
+
+        self.assertFalse(device.is_connected)
+        self.assertFalse(device._live)
+        self.assertIsNone(device.status)
+        self.assertIsNone(device._settings_refresh_task)
+        self.assertIsNone(device._poll_task)
+        self.assertEqual(len(created_workers), 1)
+        self.assertTrue(created_workers[0].done())
+        self.assertFalse(device._connect_lock.locked())
+
+        # A delayed continuation must not restore the just-disconnected device.
+        await asyncio.sleep(0.1)
+        self.assertFalse(device.is_connected)
+        self.assertFalse(device._live)
+        self.assertIsNone(device.status)
+
     async def test_compare_toggle_starts_and_stops_from_live_state(self):
         port = await self.start_server()
         device = SymphonyVPDevice(SymphonyVPConfig(
