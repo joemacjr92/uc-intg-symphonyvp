@@ -368,3 +368,18 @@ The public README on `main` now reflects the current 31-sensor implementation an
 - The ARM64 Test Bundle remains manual-only and was not dispatched. No tag or GitHub Release was created. No LICENSE has been selected or added.
 - P5 work remaining: design/implement/review a tag-triggered ARM64 release workflow; audit the obsolete root `web-control/` prototype and references without deleting anything until the audit is complete; obtain the user's license decision; plan physical Remote package lifecycle validation (clean install, startup, restart, upgrade, removal/reinstall); prepare release notes; obtain separate explicit approval before tagging or publishing.
 - Do not repeat deferred/skipped P1/P2 functional checks. Package lifecycle validation is a distinct release gate.
+
+
+## P5 release workflow placement and trigger decision — 14 December 2026
+
+The user approved placing the release workflow on `main`, while keeping the manual ARM64 Test Bundle and development documentation on `tests-and-docs`. This is a narrow release-workflow exception; do not merge the divergent `tests-and-docs` history into `main`.
+
+- `.github/workflows/release-arm64.yml` lives on `main`.
+- It is triggered by version-tag pushes (`v*`), manual dispatch with an explicit `target_ref` input, and publication of a GitHub Release.
+- There are no ordinary branch-push or pull-request triggers.
+- Tag pushes build and validate the exact tagged source and upload the archive/checksum as workflow artifacts. Publishing the matching GitHub Release triggers a fresh build of that exact tag and attaches both files to the already-existing Release. The workflow does not create tags or Releases.
+- Manual dispatch builds the explicitly selected branch, tag, or commit and exposes the validated archive/checksum as workflow artifacts; it does not publish a Release.
+- The workflow checks that `driver.json` and `pyproject.toml` versions agree, and that version tags match them. It runs compilation/unit tests, builds with the existing Unfolded Circle `r2-pyinstaller` ARM64 image, validates the Remote bundle/executable/dashboard assets, and generates SHA-256.
+- The existing `.github/workflows/build-test-bundle.yml` on `tests-and-docs` remains manual-only and was not dispatched or modified.
+- Workflow implementation commit: `ae5a0a62e83266f6712118675804cb85d20b5834`. GitHub recognizes the workflow as active. Tests #268 passed on that exact `main` commit.
+- The release workflow has not yet been run for a tag or by manual dispatch. Actual ARM64 package creation, archive inspection, checksum verification, and Release attachment remain unverified until an authorized run occurs. No tag or GitHub Release was created.
