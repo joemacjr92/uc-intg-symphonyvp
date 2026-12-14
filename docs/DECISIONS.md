@@ -164,3 +164,12 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change was made.
 
 Priority 2.1 is complete from an implementation and automated-CI standpoint. It has not yet been verified in the simulator or on the physical Remote/live Symphony VP. The next planned engineering item is Priority 2.2, dashboard heartbeat and update-rate control; do not start it without explicit user direction. Physical validation of P1/P2.1 remains an alternative next step and a release gate.
+
+
+## CI discrepancy investigation — offline recovery SSE assertion (14 December 2026)
+
+- Tests run #107 and ARM64 Test Bundle run #75 both reported the same failure in `test_goes_offline_and_recovers`: the test expected `live_streams_started == 2` but observed `1`. ARM64 run #75 failed in its preliminary unit-test job; the ARM64 package build was skipped, so this is not evidence of a packaging/build defect.
+- Tests run #111 passed all 33 tests on the same source commit used by ARM64 run #75 (`2d6882aaad5459be77249b8de7dfcd867d836684`). The runtime file and test file blobs were unchanged between the earlier failure and that passing run.
+- Inspection of the exact test and runtime explains a real synchronization gap in the test: after mock-server restart it waited for `device.is_connected`, the settings-refresh worker, and an entity update. `establish_connection()` sets `_live = True` and starts the settings worker before `poll_device()` enters `live_status()` and the mock server receives the replacement SSE request. Those earlier signals therefore do not prove the second stream has started.
+- No runtime defect has been demonstrated. The test now explicitly waits for the mock server's `live_streams_started == 2` condition before asserting that exactly one stream is active.
+- Test-only correction committed to `tests-and-docs`: `063c6a70872a5994ec46356ce84b7a1038e0dff9`. Await the resulting Tests and ARM64 workflows before calling the discrepancy resolved. Do not change runtime based only on this assertion race.
