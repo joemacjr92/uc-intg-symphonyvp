@@ -29,7 +29,7 @@ Implemented runtime areas:
 - ARM64 Test Bundle **#88** (ID `49322124501`) passed on the same commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
 - The test branch's runtime `device.py` is byte-identical to `feature-validation` at this checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
-- The user has now live-device/physical-Remote verified initial offline startup with cached-schema entity registration and automatic recovery, plus recovery after an established connection is lost. The remaining live validation items are concurrent writes, duplicate-connect race behavior, external settings synchronization, and P2.2 heartbeat/update-coalescing behavior. Simulator validation remains outstanding.
+- The user has live-device/physical-Remote verified initial offline startup and established-connection recovery, and has also verified external settings synchronization. See the final validation-closure section below for authoritative statuses; remaining physical checks were explicitly deferred/skipped by user choice.
 
 ## Priority 1 — connection and write correctness
 
@@ -129,10 +129,10 @@ After the above fixes are on the release candidate:
 - [x] Start the integration while Symphony VP is unreachable; verify cached-schema entities register on the physical Remote and recover automatically when the processor comes online. Initial `UNKNOWN` is the expected UC state until a status is received.
 - [x] Block the network path after an established connection; verify Remote entities become `UNAVAILABLE`, the dashboard remains reachable with its last received telemetry, and entities/dashboard recover automatically after network access is restored (about five seconds in this test). No integration restart or Remote reload was needed.
 - [ ] Put the processor into standby and wake it; verify connection recovery without requiring another subscribe event.
-- [ ] Change profiles directly on the processor/API; verify the Remote reflects the new active profile within the settings refresh interval.
-- [ ] Exercise rapid repeated brightness increments and verify no writes are lost.
-- [ ] Verify the dashboard remains live while idle and does not show false stale-data warnings.
-- [ ] Verify native entity updates remain responsive without excessive update traffic during playback.
+- [x] Change the active profile through the Symphony VP web UI; the Remote reflected the change in approximately 2–3 seconds. (Physical P2.1 PASS.)
+- [ ] DEFERRED TO PRODUCTION — physical rapid repeated brightness increments. Automated regression coverage exists; no physical pass claimed.
+- [ ] DEFERRED TO PRODUCTION — physical idle dashboard heartbeat verification; automated regression coverage exists.
+- [ ] DEFERRED TO PRODUCTION — physical event-aware/coalescing behavior verification; automated regression coverage exists.
 - [ ] Verify invalid optional Web View configuration does not affect native entities.
 
 ## Release gate
@@ -287,3 +287,22 @@ The historical failures and their resolution are documented immediately below. T
 - An empty dashboard on offline startup is expected because no last-known telemetry snapshot is persisted. Dashboard persistence is not part of this validation and should not be added without separate authorization.
 - This live test covers P1.1 recovery behavior and established-connection outage recovery. It does not cover P1.2 concurrent writes, P1.3 duplicate-connect race, P2.1 external settings refresh, or the detailed P2.2 heartbeat/coalescing requirements.
 - No runtime changes were made for this validation.
+
+
+## Validation closure — 14 December 2026 (user-directed scope)
+
+This section is authoritative over earlier forward-looking physical-validation checklists in this document. The user has ended the current physical validation effort; do not keep the following items as prerequisites for the next development step. If a related issue appears in production, investigate and fix it then.
+
+| Validation item | Final status | Evidence / notes |
+|---|---|---|
+| P1.1 — startup while Symphony VP is offline and automatic recovery | **PASS** | Cached-schema entities registered; initial `UNKNOWN` was expected; recovery populated entities without restart or Remote reload. |
+| P1.1 — established connection outage and recovery | **PASS** | Entities became `UNAVAILABLE`; dashboard remained accessible; recovery took approximately five seconds without restart or Remote reload. |
+| P1.2 — rapid brightness increments on physical Remote | **DEFERRED to production** | Automated regression test covers five concurrent +0.25 increments; no physical test claimed. |
+| P1.3 — connection idempotence on physical Remote | **SKIPPED** | Automated tests cover concurrent connect, failure retry, and cancellation retry; physical race not exercised. |
+| P2.1 — external profile/settings synchronization | **PASS** | Profile changed in Symphony VP web UI appeared on Remote in approximately 2–3 seconds, without manual refresh or restart. |
+| P2.2 — heartbeat and event-aware update behavior on physical Remote | **DEFERRED to production** | Automated regression coverage exists; no physical test claimed. |
+| Unfolded Circle simulator | **NOT PERFORMED / DEFERRED** | No simulator validation claimed. |
+
+The previous physical checklist should be read with these final statuses: P1.1 offline-start and outage/recovery are complete; external profile synchronization is complete; standby/wake, physical rapid-write testing, detailed idle-heartbeat/update-coalescing checks, and optional Web View failure testing were not performed as part of this validation closure. These unperformed checks are not represented as passes.
+
+The user has explicitly chosen not to spend additional time on the deferred tests. Do not resume them or block progress on them unless the user asks. This does not waive unrelated implementation/release-engineering work still listed under Priorities 3–5.
