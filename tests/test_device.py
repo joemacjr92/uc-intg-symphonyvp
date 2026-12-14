@@ -2,6 +2,8 @@
 import asyncio
 import unittest
 
+import intg_symphonyvp.device as device_module
+
 from aiohttp import web
 from ucapi.number import Attributes as NumberAttributes, States as NumberStates
 
@@ -37,6 +39,11 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
                 self.active_live_streams -= 1
 
         self.stop = asyncio.Event()
+        self.server_settings = settings or {"profiles": []}
+        self.settings_fail = False
+        self.settings_delay = 0.0
+        self.settings_requests_active = 0
+        self.settings_requests_max = 0
         if not hasattr(self, "live_streams_started"):
             self.live_streams_started = 0
             self.active_live_streams = 0
@@ -49,7 +56,21 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
 
         app.router.add_get("/api/status", status)
         app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
-        app.router.add_get("/api/settings", reply(settings or {"profiles": []}))
+        async def current_settings(_request):
+            self.settings_requests_active += 1
+            self.settings_requests_max = max(
+                self.settings_requests_max, self.settings_requests_active
+            )
+            try:
+                if self.settings_delay:
+                    await asyncio.sleep(self.settings_delay)
+                if self.settings_fail:
+                    return web.Response(status=503)
+                return web.json_response(self.server_settings)
+            finally:
+                self.settings_requests_active -= 1
+
+        app.router.add_get("/api/settings", current_settings)
         app.router.add_get("/api/live", live)
         self.runner = web.AppRunner(app)
         await self.runner.setup()
@@ -252,6 +273,57 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await device.disconnect()
             await self.stop_server()
+
+
+    async def test_external_settings_refresh_recovers_and_cleans_up(self):
+        initial = {
+            "active_profile": "p1",
+            "profiles": [{"id": "p1", "name": "Cinema", "brightness": 0.5}],
+        }
+        port = await self.start_server(settings=initial)
+        device_module._SETTINGS_REFRESH_INTERVAL = 0.05
+        device = SymphonyVPDevice(SymphonyVPConfig("settings", "Settings VP", "127.0.0.1", port))
+        updates = []
+        device.push_update = lambda: updates.append(device.settings.copy())
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: self.active_live_streams == 1)
+            await wait_for(lambda: device._settings_refresh_task is not None)
+
+            external = {
+                "active_profile": "p2",
+                "profiles": [
+                    {"id": "p1", "name": "Cinema", "brightness": 0.5},
+                    {"id": "p2", "name": "Bright", "brightness": 1.0},
+                ],
+            }
+            self.server_settings = external
+            await wait_for(lambda: device.settings == external)
+            self.assertEqual(device.active_profile["name"], "Bright")
+            self.assertTrue(updates)
+
+            last_good = device.settings.copy()
+            self.settings_fail = True
+            await asyncio.sleep(0.15)
+            self.assertEqual(device.settings, last_good)
+
+            self.settings_fail = False
+            recovered = {
+                "active_profile": "p1",
+                "profiles": [{"id": "p1", "name": "Cinema", "brightness": 0.75}],
+            }
+            self.server_settings = recovered
+            await wait_for(lambda: device.settings == recovered)
+            self.settings_delay = 0.08
+            await asyncio.sleep(0.22)
+            self.assertEqual(self.settings_requests_max, 1)
+        finally:
+            task = device._settings_refresh_task
+            await device.disconnect()
+            self.assertIsNone(device._settings_refresh_task)
+            self.assertTrue(task is None or task.done())
+            await self.stop_server()
+            device_module._SETTINGS_REFRESH_INTERVAL = 5.0
 
     async def test_slow_initial_discovery_registers_entities(self):
         schema = {
