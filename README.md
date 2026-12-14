@@ -105,7 +105,7 @@ python -m compileall -q intg_symphonyvp tests
 python -m unittest discover -s tests -v
 ```
 
-The GitHub Actions test workflow runs compilation and unittest discovery on Python 3.11. The ARM64 bundle workflow builds the Unfolded Circle install archive and verifies that the executable, driver metadata, and packaged dashboard assets are present.
+The GitHub Actions test workflow runs compilation and unittest discovery on Python 3.11 for commits to `tests-and-docs`. The ARM64 Test Bundle workflow is **manual-only** (`workflow_dispatch`): it does not run on every commit. Dispatch it when an installable ARM64 bundle is actually needed; it runs compilation and unit tests before building and uploading the Unfolded Circle install archive.
 
 ## Repository layout and branch policy
 
