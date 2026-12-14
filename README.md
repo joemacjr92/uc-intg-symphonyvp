@@ -115,7 +115,7 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and contains runtime hardening through Priority 3.2, including configured-device dashboard cleanup.
+- `feature-validation` is the active runtime validation branch and contains runtime hardening through P3 dashboard bind-failure isolation, including configured-device dashboard cleanup.
 - `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored byte-for-byte here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
@@ -130,7 +130,7 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [Unfolded Circle Community](https://unfolded.community/)
 
 
-## Latest development validation
+## Earlier development validation history
 
 - [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) — passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
 - [Tests #112](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032205) — passed all 33 tests on corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
@@ -138,7 +138,7 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [Tests #124](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124519) — passed all 35 tests and compilation on `54fbada6b4d15485cc11ae7857da421970615936`.
 - [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
 - The offline-recovery test discrepancy was a synchronization race and is resolved. Priorities 1–2 are implemented and CI-tested. Physical Remote checks passed for P1.1 and P2.1; P1.2 is deferred to production, P1.3 was skipped, P2.2 is deferred to production, and simulator validation was not performed. Display Peak's focused physical write-path check passed.
-- P3.2 configured-device dashboard cleanup is implemented and CI-tested. Remaining P3 work includes dashboard port configuration, bind-failure isolation, and multiple-device routing. Do not merge to `main` or tag a release without explicit approval.
+- Historical note: at the time of the earlier P3.2 checkpoint, dashboard port configuration and bind-failure isolation were still outstanding. Both are now implemented and automated-CI tested; only multiple-device HTTP/SSE isolation remains in P3. Do not merge to `main` or tag a release without explicit approval.
 
 
 ## Display Peak Number entity — latest validation

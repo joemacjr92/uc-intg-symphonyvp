@@ -87,13 +87,13 @@ These are release blockers. Implement each with focused regression tests before 
 
 - [x] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL logs a warning and suppresses only the Web View entity, leaving native sensors/controls registration independent.
 - [x] Call `unregister_device()` when a configured device is actually removed; regression tests verify route/state cleanup and subscriber closure while ordinary disconnect preserves registration.
-- [x] Add regression tests for invalid/valid URL overrides and P3.2 device-removal cleanup. Server bind failure and multiple-device routing remain outstanding.
-- [ ] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
-- [ ] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
-- [ ] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
-- [ ] At runtime, bind the embedded server to the configured port; this bind is the definitive availability check.
-- [ ] If the port is occupied or the server otherwise fails to start, log the failure and continue native integration startup without advertising the Web View entity.
-- [ ] Ensure the Remote-advertised Web View URL uses the actual configured dashboard port, including when a published URL override is used.
+- [x] Add regression tests for invalid/valid URL overrides, P3.2 device-removal cleanup, and dashboard bind-failure isolation. Multiple-device HTTP/SSE isolation remains outstanding.
+- [x] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
+- [x] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
+- [x] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
+- [x] At runtime, bind the embedded server to the configured port; this bind is the definitive availability check.
+- [x] If the port is occupied or the server otherwise fails to start, log the failure and continue native integration startup without advertising the Web View entity.
+- [x] Ensure the Remote-advertised Web View URL uses the actual configured dashboard port, including when a published URL override is used.
 
 ## Priority 4 — setup and API validation
 
@@ -101,7 +101,7 @@ These are release blockers. Implement each with focused regression tests before 
 - [ ] Handle bare IPv6 literals correctly when building the API base URL, including bracket formatting where required.
 - [ ] Require the API probe response to contain `api_version == 1`; reject unsupported or missing versions with a useful setup error.
 - [ ] Add tests for hostname, IPv4, bare IPv6, whitespace, scheme/trailing slash normalization, invalid hosts, and API-version mismatch.
-- [ ] Continue validating Symphony API and dashboard ports as integers from 1 through 65535.
+- [ ] Continue validating Symphony API ports as integers from 1 through 65535; dashboard-port validation is complete under Priority 3.
 
 ## Priority 5 — release engineering and cleanup
 

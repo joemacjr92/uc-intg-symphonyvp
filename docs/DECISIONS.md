@@ -83,7 +83,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - The dashboard consumes in-memory state already received by the integration. It must not create another Symphony API session or poll the processor.
 - Dashboard SSE clients receive a named heartbeat event every two seconds while the stream is open, even when no telemetry changes. Dashboard stale detection tracks stream activity (status, bridge, or heartbeat events), not telemetry changes alone.
 - Dashboard startup/configuration failure must not prevent native sensors and controls from initializing. Invalid optional Web View URL configuration should suppress only the Web View entity.
-- The release plan adds an integration-level configurable dashboard port (default `9990`), shared across configured devices. Setup validates the numeric range only; the actual bind at runtime determines whether the port is available.
+- The implemented dashboard port is an integration-level configurable setting (default `9990`), shared across configured devices and persisted separately in `web_control.json`. Setup validates the numeric range; the actual bind at runtime determines availability. Environment precedence is `UC_SYMPHONY_WEBVIEW_PORT`, saved setup value, then `9990`.
 - The release plan adds SSE dashboard heartbeats so an idle but connected dashboard is not incorrectly shown as stale.
 
 ## Validation and reporting
@@ -156,7 +156,7 @@ See [HANDOFF.md](HANDOFF.md) for the current next-chat starting point. See [TEST
 - Settings writes/refreshes and connection lifecycle/availability changes continue to use the immediate publication path. Pending native timers are cancelled on immediate publication and disconnect.
 - Regression tests cover routine coalescing/latest-value delivery, repeated input transitions inside the interval, and idle dashboard heartbeat delivery.
 
-## Current checkpoint — Priority 2.1 (14 December 2026)
+## Historical checkpoint — Priority 2.1 (14 December 2026)
 
 - `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`.
 - `feature-validation` is at `2be696c7c80703fc81baaaf2d9b3bcedd84cab75`, containing Priority 1.1–1.3 and Priority 2.1 runtime changes.
@@ -251,7 +251,7 @@ Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e
 - On unregister, drain each bounded subscriber queue before enqueueing its close sentinel. This prevents a full telemetry queue from dropping the close signal and leaving an SSE subscriber attached.
 - Regression coverage verifies single removal, full configuration clear, normal disconnect preservation, active SSE subscriber closure, route removal, and full-queue sentinel delivery.
 
-## Current checkpoint — Priority 3.2 complete (14 December 2026)
+## Historical checkpoint — Priority 3.2 complete (14 December 2026)
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
 - `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` — P3.2 runtime implementation.
@@ -260,7 +260,7 @@ Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e
 - Tests run **#167** (ID `49337989051`) passed on exact test/source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
 - ARM64 Test Bundle run **#131** (ID `49337989078`) passed on that same commit, including the ARM64 executable, Remote bundle, archive, and artifact upload.
 - Display Peak Number entity physical Remote validation also passed: the user confirmed the value change was sent successfully and appeared in the Symphony VP web UI.
-- Remaining P3 work includes configurable dashboard HTTP port setup/persistence, runtime bind-failure isolation, and multiple-device routing coverage. Do not merge to `main`, tag, release, or alter branch policy without explicit approval.
+- At this historical checkpoint, dashboard port setup/persistence, bind-failure isolation, and multiple-device routing were still outstanding. The first two are now complete; see the current checkpoint at the end of this file. Do not merge to `main`, tag, release, or alter branch policy without explicit approval.
 
 
 ## Dashboard idle-state rendering — 14 December 2026
@@ -277,7 +277,7 @@ The idle-curve reset is fully validated for the requested behavior. The implemen
 - Manual visual validation: **PASS**. No physical Remote control-path test is applicable to this client-side rendering change.
 - Current verified development branch heads before this documentation-only update: `feature-validation` `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; `tests-and-docs` `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`; `main` `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
 
-The next planned implementation task is configurable dashboard HTTP port setup and integration-level persistence (default `9990`). Follow with bind-failure isolation and multiple-device routing coverage. Inspect the existing setup/configuration architecture before making changes.
+This was the next task at the time of this historical note. Dashboard port configuration and bind-failure isolation have since been implemented; see the current checkpoint at the end of this file.
 
 
 ## Configurable Web Control HTTP port — 14 December 2026
@@ -299,3 +299,17 @@ The next planned implementation task is configurable dashboard HTTP port setup a
 - A Web View entity is advertised only while the dashboard server is running. A failed startup therefore leaves native entities available without a stale Web View.
 - No automatic background retry is introduced. After a failed optional startup, recovery occurs on integration restart; the server object must nevertheless be clean enough for an explicit subsequent start attempt.
 - Multiple-device HTTP/SSE isolation is a separate remaining P3 validation item and must not be inferred from the single-device bind-failure tests.
+
+
+## Current verified checkpoint — P3 bind-failure isolation complete (14 December 2026)
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
+- `feature-validation`: `24f6e74cf32c6c999c0919e0a372675db6a1d852` — runtime includes transactional dashboard startup and listener use of the resolved configured port.
+- `tests-and-docs`: `475da8879001a50453be4a883c06ed54fed13f8e` — tests, CI, documentation, and byte-identical runtime mirror.
+- All 16 runtime files were verified identical across `feature-validation` and `tests-and-docs`.
+- Tests workflow #213 (run ID `49346498187`) passed compilation and all 63 unit tests on exact code/test commit `78e5777558205a9a95bb0291c5571b88c1122951`. The subsequent `tests-and-docs` commit updated documentation only.
+- Dashboard port configuration/persistence and bind-failure isolation are implemented and automated-CI tested. ARM64 package, simulator, physical Remote, and live Symphony VP validation were not performed for the bind-failure change. ARM64 workflow remains manual-only.
+- The only remaining P3 dashboard task is multiple-device HTTP/SSE isolation: per-device route and initial-state correctness, no cross-device telemetry, removal isolation, and disconnect/reconnect preservation.
+- No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change has occurred.
+
+The next task is to inspect current multi-device registration/routing and add focused two-device tests before changing runtime code. Preserve runtime-only-on-`feature-validation`, tests/docs-only-on-`tests-and-docs`, and byte-identical runtime mirroring. Do not repeat previously deferred/skipped P1/P2 physical tests.
