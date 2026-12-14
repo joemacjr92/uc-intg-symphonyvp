@@ -23,7 +23,8 @@ def webview_base_url(remote_address: str, port: int | None = None) -> str:
                 or parsed.username is not None or parsed.password is not None):
             raise ValueError("UC_SYMPHONY_WEBVIEW_URL must be an HTTP(S) URL without credentials")
         return override.rstrip("/")
-    port = port or int(os.getenv("UC_SYMPHONY_WEBVIEW_PORT", str(DEFAULT_WEB_PORT)))
+    if port is None:
+        port = self.port
     host = "127.0.0.1"
     config_home = os.getenv("UC_CONFIG_HOME", "")
     if not config_home or config_home.startswith("/config"):
@@ -51,10 +52,26 @@ class WebControlServer:
         self._runner = None
         self._site = None
         self._queues: dict[str, set[asyncio.Queue]] = {}
+        self._port: int | None = None
 
     @property
     def is_running(self) -> bool:
         return self._site is not None
+
+    @property
+    def port(self) -> int:
+        """Return the port selected for the current integration process."""
+        if self._port is not None:
+            return self._port
+        return int(os.getenv("UC_SYMPHONY_WEBVIEW_PORT", str(DEFAULT_WEB_PORT)))
+
+    def configure_port(self, port: int) -> None:
+        """Set the resolved integration-level listener port before startup."""
+        if self.is_running:
+            raise RuntimeError("Cannot change the Web Control port while the server is running")
+        if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+            raise ValueError("Dashboard HTTP port must be an integer between 1 and 65535")
+        self._port = port
 
     def register_device(self, device) -> None:
         self._devices[device.identifier] = device
