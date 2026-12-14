@@ -1,20 +1,69 @@
-# Symphony VP Web Control
+# Embedded Live Dashboard / Web View
 
-The standalone proof of concept remains in `web-control/`. The integration also includes a packaged, embedded read-only dashboard at `intg_symphonyvp/web_control/static/`; the embedded server serves one dashboard URL per configured Symphony VP device.
+The integration includes a packaged, read-only telemetry dashboard exposed through the Unfolded Circle Remote Web View entity.
 
-## Embedded deployment
+## Runtime locations
 
-- HTTP server port: `UC_SYMPHONY_WEBVIEW_PORT` (default `9990`).
-- Bind address: `UC_SYMPHONY_WEBVIEW_BIND` (default `0.0.0.0`).
-- Published base URL override: `UC_SYMPHONY_WEBVIEW_URL` (for Docker port mappings, reverse proxies, or a known reachable address).
-- On a local Remote installation, the Web View URL uses loopback.
-- On an external installation, the integration uses `UC_INTEGRATION_INTERFACE` when configured, otherwise it selects the local route toward the Remote. IPv6 addresses are bracketed.
-- The dashboard consumes the integration's in-memory device state. It does not open another connection to Symphony VP.
+- Server: `intg_symphonyvp/web_control/__init__.py`
+- Packaged assets: `intg_symphonyvp/web_control/static/index.html`, `app.js`, and `styles.css`
+- Remote entity: `intg_symphonyvp/webview.py`
+- Device state and telemetry: the existing `SymphonyVPDevice` and its shared `/api/live` SSE connection
 
-The Web View is advertised only after the embedded server has started. If the optional HTTP server fails to bind, native sensors and tune entities continue to initialize normally.
+The root-level `web-control/` directory is an earlier standalone prototype retained on the development branch for reference. It is not the runtime server or the assets packaged into the Remote bundle.
 
-The embedded page is read-only in this phase. It exposes the existing Compression Curve and Source vs. Screen views, metrics, markers, and live status. No histogram is included.
+## Architecture and behavior
 
-## Validation still required
+1. The integration starts the optional embedded `aiohttp` dashboard server.
+2. Each configured Symphony VP device is registered with the server by its integration identifier.
+3. The integration advertises a Web View entity only if the dashboard server successfully starts.
+4. The Remote opens a device-specific URL: `/<device_id>/`.
+5. The dashboard receives an initial connection state and current status snapshot through its local `/api/live` SSE endpoint.
+6. Subsequent snapshots are fanned out from the integration's existing in-memory state, which is already being updated by Symphony's single upstream SSE stream.
 
-Automated tests cover HTTP asset routing, per-device URL routing, initial SSE state, and URL override. Validate the packaged integration on a Remote and an external deployment, including a second configured processor, before treating Web View support as release-ready.
+The dashboard does not open another connection to Symphony VP, does not poll `/api/status`, and does not issue control writes. It is read-only; use native Remote entities to change settings.
+
+The two dashboard views are Compression Curve and Source vs. Screen. The page also presents live signal/processing metrics and curve markers. No histogram is included in this implementation.
+
+## Network configuration
+
+| Environment variable | Default | Description |
+|---|---:|---|
+| `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | HTTP port for the embedded dashboard |
+| `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Local bind address |
+| `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Explicit base URL the Remote can reach |
+
+The server binds to all interfaces by default. The integration resolves a URL for the Remote based on the deployment environment and route to the configured Symphony device. An explicit URL override is available for Docker port mappings, reverse proxies, VLAN routing, or other non-standard deployments.
+
+The URL override must be an HTTP(S) URL without embedded credentials. When using an external integration host, the Remote must be able to reach the selected host and port.
+
+## Resilience and isolation
+
+- Dashboard startup is optional. A bind/startup failure is logged and must not prevent native integration initialization.
+- Web View entities are not advertised if the server did not start.
+- Device URLs are identifier-specific, so multiple configured processors remain separated.
+- Unregistering a device closes its dashboard SSE subscribers.
+- Dashboard clients receive bounded queues; slow clients should not cause unbounded memory growth.
+- The dashboard consumes the device state already held by the integration.
+
+## Existing automated coverage
+
+`tests/test_web_control.py` covers:
+
+- Device-specific dashboard and static asset routing.
+- 404 behavior for unknown device IDs.
+- Initial bridge state and status snapshot on the dashboard SSE endpoint.
+- Explicit published URL override.
+
+The test suite does not replace Remote validation.
+
+## Release validation
+
+Before release:
+
+- Confirm the server starts on default and custom port/bind settings.
+- Confirm startup failure leaves native sensors and controls operational.
+- Confirm the Remote can reach the URL in local and external deployments.
+- Confirm multiple devices open the correct dashboard.
+- Confirm the page updates from the shared stream after status changes and disconnect/reconnect.
+- Confirm the ARM64 archive contains all three static assets at the expected package path.
+- Confirm the dashboard remains read-only and does not create another upstream Symphony connection.
