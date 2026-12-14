@@ -112,6 +112,6 @@ See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regres
 
 - A single per-device asynchronous lock serializes profile writes.
 - Increment/decrement uses an atomic device method so the current value is read only after acquiring the lock, and the lock remains held through calculation, schema-step rounding, validation, and the HTTP write.
-- Absolute profile writes acquire the same lock, preventing them from racing with a read/modify/write adjustment.
+- Absolute profile writes and active-profile selection acquire the same lock, preventing them from racing with a read/modify/write adjustment.
 - Success is returned only after a valid API response updates the cached settings. Exceptions preserve the existing logged failure behavior; lock release is guaranteed by `async with`.
 - Regression tests cover five simultaneous +0.25 brightness increments (expected cumulative change +1.25) and a failed write followed by a successful retry.
