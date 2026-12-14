@@ -225,3 +225,27 @@ Preserve branch boundaries:
 - Keep tests and development docs off `main` unless the user explicitly approves a policy change.
 - Never merge to `main`, tag, publish/release, force-push, change branch policy, or modify the external Symphony VP project without explicit approval.
 - Keep implementation, automated CI, simulator, physical Remote, and live-device evidence distinct.
+
+
+---
+
+# Handoff update — 14 December 2026 (Priority 3.1 complete)
+
+## Current implementation checkpoint
+
+- `feature-validation`: P3.1 runtime fix committed; invalid optional `UC_SYMPHONY_WEBVIEW_URL` configuration now logs a warning and suppresses only the Web View entity.
+- `tests-and-docs`: contains the byte-identical runtime mirror, regression tests for invalid and valid URL overrides, and updated `TESTING.md`.
+- `main`: unchanged. No merge, tag, release, or branch-policy change.
+
+## P3.1 behavior
+
+- URL validation occurs before Web View entity construction.
+- Only the expected URL-validation `ValueError` is caught. Unrelated entity-construction errors are not hidden.
+- The Web View factory returns no entity for an invalid optional URL; native sensor and tune factories are unchanged and remain independently registered.
+- Automated tests cover invalid FTP override suppression and valid HTTPS override entity creation.
+- Physical Remote validation of malformed URL behavior was not performed.
+
+## Next work
+
+Proceed to **P3.2 — unregister a device only when the configured device is actually removed**. Inspect the pinned framework lifecycle/removal path before coding. Ensure ordinary disconnect/reconnect does not unregister dashboard state. Keep the runtime/tests/docs branch boundaries and byte-identical runtime mirror.
+
