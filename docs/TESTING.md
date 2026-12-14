@@ -86,8 +86,8 @@ These are release blockers. Implement each with focused regression tests before 
 ## Priority 3 — Web View and lifecycle resilience
 
 - [x] Catch invalid `UC_SYMPHONY_WEBVIEW_URL` configuration in `create_webview`; a bad optional Web View URL logs a warning and suppresses only the Web View entity, leaving native sensors/controls registration independent.
-- [ ] Call `unregister_device()` when a configured device is actually removed, and verify it removes dashboard state/subscribers without unregistering on ordinary disconnect/reconnect.
-- [x] Add regression tests proving invalid URL override suppresses only the Web View entity and a valid override still creates it. Server bind failure, device removal, and multiple-device routing remain outstanding.
+- [x] Call `unregister_device()` when a configured device is actually removed; regression tests verify route/state cleanup and subscriber closure while ordinary disconnect preserves registration.
+- [x] Add regression tests for invalid/valid URL overrides and P3.2 device-removal cleanup. Server bind failure and multiple-device routing remain outstanding.
 - [ ] Add an optional Embedded Web Control HTTP port field to the integration setup/configuration flow; default it to `9990`.
 - [ ] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
 - [ ] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
@@ -355,3 +355,19 @@ Regression coverage in `tests/test_tune.py` verifies Number entity creation/opti
 **CI evidence:** Tests run #142 (ID `49335359896`) passed all 40 tests on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`. ARM64 Test Bundle run #104 (ID `49335360018`) passed on the same exact commit, including tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload. Later documentation-only commits do not alter the tested runtime code.
 
 **Physical Remote validation: PASS (14 December 2026).** The user confirmed the Number entity works on the physical Remote: changes were sent successfully and the updated value appeared in the Symphony VP web UI. This confirms the Remote-to-integration-to-processor write path for the tested Display Peak control. It does not claim exhaustive boundary testing, simulator validation, or completion of the previously deferred P1/P2 checks.
+
+
+## Implementation log — Priority 3.2 (14 December 2026)
+
+**Configured-device dashboard cleanup — implemented, regression-tested, and CI-passing.**
+
+- Inspected the exact pinned `ucapi-framework==1.10.0` source at tag `v1.10.0`.
+- `BaseConfigManager.remove()` invokes its configured remove handler only after the device configuration is removed. `clear()` invokes the same handler with `None` after clearing configuration.
+- The framework's `BaseIntegrationDriver.on_device_removed()` delegates to `remove_device()` for one device and `clear_devices()` for a full configuration clear. Its default cleanup removes framework entities and schedules `device.disconnect()`, but does not clean the integration's independent dashboard registry.
+- `SymphonyVPDriver.on_device_removed()` captures the affected device instance(s), delegates to the framework implementation, and calls `web_control_server.unregister_device()` for only those removed instances. A full configuration clear unregisters every captured instance.
+- Ordinary disconnect/reconnect and Remote standby/wake continue to use the normal device connection lifecycle and do not unregister dashboard state.
+- `WebControlServer.unregister_device()` now drains any queued telemetry before enqueueing the close sentinel. This guarantees an active SSE subscriber is signalled even when its bounded queue is full.
+- Regression tests cover single-device removal, full configuration clear, ordinary disconnect preservation, active SSE stream closure, route removal, and a full subscriber queue.
+- Runtime files `intg_symphonyvp/driver.py` and `intg_symphonyvp/web_control/__init__.py` are byte-identical between `feature-validation` and `tests-and-docs`.
+- Tests run **#167** (ID `49337989051`) passed on exact source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
+- ARM64 Test Bundle run **#131** (ID `49337989078`) passed on the same commit, including compilation, unit tests, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
