@@ -60,23 +60,39 @@ class SymphonyVPSensor(SensorEntity):
 
 
 def create_sensors(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[SensorEntity]:
-    """Create the initial signal, processing, engine and audio sensor set."""
+    """Create the curated signal, processing, engine, aspect and audio sensor set."""
     definitions = [
+        # Input signal
         ("input_present", "Input Present", "input.present", None, None),
         ("input_resolution", "Input Resolution", "input", None, "resolution"),
         ("input_frame_rate", "Input Frame Rate", "input.rate", "Hz", "rate"),
         ("input_eotf", "Input EOTF", "input.eotf", None, None),
         ("input_dolby_vision", "Dolby Vision Input", "input.dolby_vision", None, None),
         ("input_lldv", "Low Latency Dolby Vision", "input.lldv", None, None),
+        ("input_colour_format", "Input Colour Format", "input.colour_format", None, None),
+        ("input_bit_depth", "Input Bit Depth", "input.depth", "bits", None),
+        ("input_max_cll", "Input MaxCLL", "input.max_cll", "nits", None),
+        ("input_max_fall", "Input MaxFALL", "input.max_fall", "nits", None),
+        ("input_mastering_peak", "Mastering Display Peak", "input.mastering_peak", "nits", None),
+        ("input_mastering_black", "Mastering Display Black", "input.mastering_black", "nits", None),
+        # Output signal
         ("output_mode", "Output Mode", "output.mode", None, None),
         ("output_signal", "Output Signal", "output.signal", None, None),
         ("output_colorimetry", "Output Colorimetry", "output.colorimetry", None, None),
+        # Processing and engine
         ("processing", "Processing", "processing", None, None),
         ("engine_running", "Engine Running", "engine_running", None, None),
         ("engine_frame_peak", "Frame Peak", "engine.frame_peak_nits", "nits", None),
         ("engine_smoothed_peak", "Smoothed Peak", "engine.smoothed_peak_nits", "nits", None),
         ("engine_frame_avg", "Average Brightness", "engine.frame_avg_nits", "nits", None),
         ("engine_gamut", "Output Gamut", "engine.gamut", None, None),
+        ("engine_source_peak", "Source Peak", "engine.source_peak_nits", "nits", None),
+        ("lookahead_delay", "Look-ahead Delay", "lookahead.ms", "ms", None),
+        ("engine_missed_measurements", "Missed Measurements", "engine.lost", None, None),
+        ("engine_scene_cuts", "Scene Cuts", "engine.scene_cuts", None, None),
+        # Detected picture geometry
+        ("aspect_ratio", "Detected Aspect Ratio", "aspect.ratio", None, None),
+        # Timing and audio
         ("picture_delay", "Picture Delay", "audio.picture_ms", "ms", None),
         ("audio_delay", "Audio Delay", "audio.delay_ms", "ms", None),
         ("audio_state", "Audio State", "audio.state", None, None),
