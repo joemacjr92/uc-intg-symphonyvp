@@ -2,6 +2,13 @@
 
 This file records the current product, repository, and engineering decisions for the Symphony VP Unfolded Circle integration. Update it when a decision changes; do not silently reinterpret an existing decision.
 
+## Authoritative first-release plan
+
+- The canonical hardening and `0.1.0` release checklist is [TESTING.md](TESTING.md).
+- Treat that document as the source of truth for remaining work, priorities, regression tests, physical Remote validation, release engineering, and release gates.
+- At the start of future work, read this file and `TESTING.md`, then inspect the live GitHub branch/commit state. Do not assume checkpoint SHAs below are still current.
+- Update the plan as items are implemented or validated. Mark an item complete only with evidence and the exact commit/test scope; do not silently turn planned work into an implementation claim.
+
 ## Repository and branch boundaries
 
 - Repository: `joemacjr92/uc-intg-symphonyvp`.
@@ -9,7 +16,7 @@ This file records the current product, repository, and engineering decisions for
 - `feature-validation` is currently an exact pointer match to `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
 - `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c)) from before it was synchronized to `main`.
-- Do not move tests or development docs into `main` as part of routine work. Release-facing documentation can be synchronized deliberately as part of release preparation.
+- Do not move tests or development docs into `main` as part of routine work. The release plan proposes reconsidering this specifically for automated tests and CI; that branch-policy change is **not yet approved or implemented**. Preserve the current separation until an explicit decision is made.
 - Never force-update or replace a branch without preserving its previous head and confirming the target SHA.
 - Do not open an upstream PR or modify the external Symphony VP firmware/API repository without an explicit plan and approval.
 
@@ -34,7 +41,8 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Use only documented Symphony VP HTTP API endpoints and schema-valid values.
 - Use one shared `aiohttp` session per device.
 - Load `/api/status`, `/api/schema`, and `/api/settings` during connection setup; setup probe uses documented `/api/info`.
-- Use `GET /api/live` Server-Sent Events for ongoing telemetry. Do not add frequent polling or a second independent long-lived Symphony API connection.
+- Use `GET /api/live` Server-Sent Events for ongoing telemetry. The release plan proposes a low-rate (approximately five-second) `/api/settings` refresh because profile/settings changes made directly on the processor are not present in the telemetry stream. This is a planned, narrowly scoped exception to the previous no-polling decision, not yet implemented.
+- Keep SSE as the high-rate telemetry source; do not add a second independent long-lived Symphony API connection.
 - Profile selection and profile-setting writes must use the documented API paths and payloads.
 - Processor changes use `PATCH /api/processor`.
 - Compare uses `POST /api/compare` with the documented 30-second duration.
@@ -46,7 +54,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Include high-value signal metadata, output state, engine telemetry, detected picture geometry, and audio/timing information.
 - Do not automatically expose every diagnostic metric available from the API.
 - Missing optional values remain unknown; disconnected entities become unavailable.
-- Values are sourced from the latest status snapshot and updated from the single shared live SSE stream.
+- Values are sourced from the latest status snapshot and updated from the single shared live SSE stream. The release plan proposes rate-limiting noisy native entity updates to approximately one per second while preserving full-rate dashboard/in-memory updates; this is not yet implemented.
 
 ## Native control decisions
 
@@ -58,6 +66,7 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Respect schema `when` dependencies. A setting that does not apply to the active profile/mode must not remain actionable.
 - Keep the complete schema cached internally, but do not expose every advanced setting as a Remote entity.
 - Do not add speculative controls or undocumented settings.
+- Serialize read/modify/write control operations per device so simultaneous button presses cannot overwrite each other; this is a release blocker in the plan and is not yet implemented.
 
 ## Web View decisions
 
@@ -67,7 +76,9 @@ This is a first-release scope, not a claim that every entity/action has complete
 - Default dashboard HTTP port is `9990`; bind address defaults to `0.0.0.0`.
 - Support explicit published URL override through `UC_SYMPHONY_WEBVIEW_URL`.
 - The dashboard consumes in-memory state already received by the integration. It must not create another Symphony API session or poll the processor.
-- Dashboard startup failure must not prevent native sensors and controls from initializing.
+- Dashboard startup/configuration failure must not prevent native sensors and controls from initializing. Invalid optional Web View URL configuration should suppress only the Web View entity.
+- The release plan adds an integration-level configurable dashboard port (default `9990`), shared across configured devices. Setup validates the numeric range only; the actual bind at runtime determines whether the port is available.
+- The release plan adds SSE dashboard heartbeats so an idle but connected dashboard is not incorrectly shown as stale.
 
 ## Validation and reporting
 
@@ -90,4 +101,4 @@ Do not generalize a successful sensor/Web View smoke test into proof that every 
 
 ## Open hardening and release items
 
-See [TESTING.md](TESTING.md). Priority items are current-branch test/CI alignment, API error and reconnect handling, setup validation, sensor inventory/optional-field behavior, profile and processor write paths, Compare, Web View packaging/networking, ARM64 bundle inspection, and clean installation/restart verification.
+See [TESTING.md](TESTING.md) for the authoritative prioritized checklist, regression tests, physical Remote test plan, cleanup, and release gate.
