@@ -593,3 +593,15 @@ No `v0.1.0` tag, GitHub Release, or open PR was present at audit time. The only 
 The post-v0.1.0 Display Peak range correction removes the former 0–10,000 nit override. The entity now receives `min`, `max`, and `step` directly from the device schema, whose current Display Peak contract is 20–4000 nits in one-nit increments. The fixture now carries those schema fields; factory assertions verify the exposed bounds; command tests reject values below 20 and above 4000; and increment/decrement coverage verifies clamping at 20 and 4000.
 
 The implementation and test changes have been committed to `feature-validation` and `tests-and-docs` respectively, with the runtime file mirrored byte-for-byte (blob `9d70626d43828b21365a6034ac57ee2116b7d445`). Tests workflow #313 passed compilation and all 75 unit tests on exact source/test commit `a632cf781dd70bccf890f86fa7acf61917c89813`. Live-server and physical Remote boundary validation remain outstanding. This correction does not alter the published `v0.1.0` release or `main`.
+
+
+## Corrective follow-up — Compare start/stop toggle (14 December 2026)
+
+The Compare action retains its existing fixed-label Button entity and entity ID for Remote configuration compatibility. Its PUSH command now toggles the temporary bypass using fresh compare_s telemetry:
+
+- The authoritative Symphony VP API exposes compare_s in /api/status and in the existing /api/live SSE snapshots (four per second). POST /api/compare with seconds: 30 starts the temporary bypass; seconds: 0 stops it immediately. Symphony VP automatically expires the bypass.
+- The integration rejects toggles when compare_s is absent, invalid, or more than two seconds old. It does not infer Compare state from the saved Processing setting.
+- The command response is validated and reconciled immediately. The existing SSE stream then tracks countdown and expiry. Routine countdown changes do not force native Remote updates; active/inactive transitions do.
+- Regression coverage added for start, early stop, automatic expiry through SSE, unknown/stale telemetry, API failure, and Button command routing.
+
+**Validation status:** implementation and tests are committed; the Tests workflow result for the exact source/test commit is pending. Live Symphony VP validation and physical Remote validation are not yet performed and must be recorded separately. No ARM64 workflow was dispatched, and no tag, Release, or main update was made.

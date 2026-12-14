@@ -894,3 +894,32 @@ Do not begin with UI assumptions or implement based only on the earlier handoff 
 - Do not merge, tag, publish, force-push, dispatch the manual ARM64 workflow, change branch policy, or modify the external Symphony VP project without explicit approval.
 - Keep implementation, unit/CI, live-server, physical Remote, and ARM64 evidence distinct.
 - Do not expand the corrective scope beyond items 2 and 4 without discussion.
+
+
+---
+
+# Current corrective checkpoint — Compare toggle implemented; disconnect race next (14 December 2026)
+
+## Item 4 — Compare start/stop toggle
+
+The implementation is on feature-validation and the test branch carries the byte-identical runtime mirror. The fixed-label button.*.compare entity and existing entity ID are preserved, avoiding an entity-type change and reconfiguration of the Remote control.
+
+- Runtime commit: 2ab974df6b7340e4d1ca574895fea48ebc1103a0.
+- Runtime files changed: intg_symphonyvp/device.py and intg_symphonyvp/tune.py.
+- The command uses fresh compare_s state from the existing SSE/status path. It sends seconds: 30 when inactive and seconds: 0 when active.
+- Missing, invalid, or more-than-two-second-old telemetry is treated as unknown; the command fails safely without issuing a request.
+- The API response is validated and used for immediate reconciliation. Existing SSE updates track the timer and automatic expiry; countdown ticks do not trigger a native Remote update unless the active/inactive state changes.
+- Focused tests cover start/stop, automatic expiry through SSE, stale/unknown state, API failure, and Button command routing.
+
+CI result is pending on the exact mirrored source/test commit. Live-server and physical Remote validation remain separate and outstanding. No ARM64 workflow was dispatched.
+
+## Item 2 — disconnect race
+
+This is now the next implementation focus. Use the previously reviewed lifecycle approach: acquire the existing _connect_lock at the beginning of disconnect(), then stop workers and complete framework teardown while holding it. Add the deterministic delayed-discovery barrier test first or in the same focused change. Preserve concurrent-connect, failed-connect retry, cancellation/retry, and reconnect coverage.
+
+## Branch/release guardrails
+
+- main remains at 4d230b055ac7a7a16f969411efa30e1baa1ad4cd; do not update it.
+- feature-validation contains runtime implementation only; tests-and-docs contains tests/development docs and the byte-identical runtime mirror.
+- The published v0.1.0 tag and Release remain untouched.
+- No merge, tag, publication, force-push, or manual ARM64 workflow dispatch is authorized.

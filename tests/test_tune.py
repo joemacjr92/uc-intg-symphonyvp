@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import PropertyMock, patch
 
 from ucapi import StatusCodes
+from ucapi.button import Commands as ButtonCommands
 from ucapi.select import Attributes as SelectAttributes, Commands as SelectCommands, States as SelectStates
 from ucapi.number import (
     Commands as NumberCommands, DisplayMode, Options as NumberOptions, States as NumberStates,
@@ -16,7 +17,7 @@ from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
 from intg_symphonyvp.tune import (
     SymphonyProfileSelect, SymphonyTuneNumber, SymphonyTuneSelect, SymphonyProcessorSelect,
-    _visible, create_tune_entities,
+    _visible, create_tune_entities, SymphonyCompareButton,
 )
 
 
@@ -47,6 +48,7 @@ class FakeDevice:
 
     def __init__(self):
         self.settings = copy.deepcopy(SETTINGS)
+        self.compare_toggles = 0
 
     @property
     def profiles(self):
@@ -62,6 +64,10 @@ class FakeDevice:
 
     async def set_profile_value(self, key, value):
         self.active_profile[key] = value
+        return True
+
+    async def toggle_compare(self):
+        self.compare_toggles += 1
         return True
 
 
@@ -91,6 +97,14 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
                          (20, 4000, 1))
         self.assertEqual(display_peak.options[NumberOptions.DISPLAY_MODE], DisplayMode.STEPPER)
         self.assertEqual(display_peak.options[NumberOptions.UNIT], "nits")
+
+    async def test_compare_button_uses_toggle_command(self):
+        entities = create_tune_entities(self.config, self.device)
+        compare = next(entity for entity in entities
+                       if isinstance(entity, SymphonyCompareButton))
+        result = await compare._handle_command(compare, ButtonCommands.PUSH, None)
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertEqual(self.device.compare_toggles, 1)
 
     async def test_factory_builds_controls_from_persisted_schema_cache(self):
         config = SymphonyVPConfig(

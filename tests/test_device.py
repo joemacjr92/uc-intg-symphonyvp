@@ -1,6 +1,9 @@
 """Tests for losing and regaining the Symphony VP live feed."""
 import asyncio
+import json
+import time
 import unittest
+from unittest.mock import PropertyMock, patch
 
 import intg_symphonyvp.device as device_module
 
@@ -32,7 +35,10 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             try:
                 await response.prepare(_request)
                 while not self.stop.is_set():
-                    await response.write(b'data: {"engine": {"frame_avg_nits": 12}}\n\n')
+                    payload = {"engine": {"frame_avg_nits": 12}, **self.compare_status()}
+                    await response.write(
+                        f"data: {json.dumps(payload)}\n\n".encode()
+                    )
                     await asyncio.sleep(0.1)
                 return response
             finally:
@@ -45,17 +51,44 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         self.settings_requests_active = 0
         self.settings_requests_total = 0
         self.settings_requests_max = 0
+        self.compare_until = 0.0
+        self.compare_setting = "on"
+        self.compare_requests = []
         if not hasattr(self, "live_streams_started"):
             self.live_streams_started = 0
             self.active_live_streams = 0
         app = web.Application()
 
+        def compare_status():
+            remaining = max(0.0, self.compare_until - time.monotonic())
+            processing = (
+                "bypass" if remaining > 0 or self.compare_setting == "bypass" else "on"
+            )
+            return {
+                "processing": processing,
+                "setting": self.compare_setting,
+                "compare_s": remaining,
+            }
+
+        self.compare_status = compare_status
+
         async def status(_request):
             if status_delay:
                 await asyncio.sleep(status_delay)
-            return web.json_response({"api_version": 1})
+            return web.json_response({"api_version": 1, **compare_status()})
+
+        async def compare(_request):
+            payload = await _request.json()
+            seconds = payload.get("seconds")
+            if (isinstance(seconds, bool) or not isinstance(seconds, (int, float))
+                    or not 0 <= seconds <= 120):
+                return web.json_response({"error": "invalid seconds"}, status=400)
+            self.compare_requests.append(seconds)
+            self.compare_until = time.monotonic() + seconds if seconds else 0.0
+            return web.json_response(compare_status())
 
         app.router.add_get("/api/status", status)
+        app.router.add_post("/api/compare", compare)
         app.router.add_get("/api/schema", reply(schema or {"profile": [], "processor": []}))
         async def current_settings(_request):
             self.settings_requests_total += 1
@@ -286,6 +319,88 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await device.disconnect()
             await self.stop_server()
 
+
+    async def test_compare_toggle_starts_and_stops_from_live_state(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-toggle", "Compare Toggle", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: device.compare_active is False)
+            self.assertTrue(await device.toggle_compare())
+            self.assertTrue(device.compare_active)
+            self.assertEqual(self.compare_requests, [30])
+
+            self.assertTrue(await device.toggle_compare())
+            self.assertFalse(device.compare_active)
+            self.assertEqual(self.compare_requests, [30, 0])
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
+    async def test_compare_auto_expiry_is_seen_through_existing_sse_stream(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-expiry", "Compare Expiry", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: device.compare_active is False)
+            self.assertTrue(await device.toggle_compare())
+            self.assertTrue(device.compare_active)
+
+            # Simulate the processor's countdown reaching expiry without
+            # another API command; the existing SSE stream reports it.
+            self.compare_until = time.monotonic() + 0.25
+            await wait_for(lambda: device.compare_active is False)
+            self.assertEqual(self.compare_requests, [30])
+        finally:
+            await device.disconnect()
+            await self.stop_server()
+
+    async def test_compare_toggle_refuses_missing_or_stale_state(self):
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-unknown", "Compare Unknown", "127.0.0.1", 80
+        ))
+        calls = []
+
+        async def request(*args, **kwargs):
+            calls.append((args, kwargs))
+            return {"processing": "bypass", "setting": "on", "compare_s": 30}
+
+        device._client.request = request
+        try:
+            with patch.object(
+                SymphonyVPDevice, "is_connected", new_callable=PropertyMock,
+                return_value=True,
+            ):
+                device._status = {"compare_s": 0}
+                device._last_status_at = 0.0
+                self.assertIsNone(device.compare_active)
+                self.assertFalse(await device.toggle_compare())
+            self.assertEqual(calls, [])
+        finally:
+            await device.disconnect()
+
+    async def test_compare_api_failure_preserves_last_known_state(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-failure", "Compare Failure", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: device.compare_active is False)
+
+            async def fail(*_args, **_kwargs):
+                raise RuntimeError("simulated Compare API failure")
+
+            device._client.request = fail
+            self.assertFalse(await device.toggle_compare())
+            self.assertFalse(device.compare_active)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
 
     async def test_external_settings_refresh_recovers_and_cleans_up(self):
         initial = {

@@ -283,7 +283,7 @@ class SymphonyCompareButton(ButtonEntity):
                               _params: dict[str, Any] | None = None) -> StatusCodes:
         if cmd_id != ButtonCommands.PUSH:
             return StatusCodes.NOT_IMPLEMENTED
-        return StatusCodes.OK if await self._device.start_compare() else StatusCodes.SERVER_ERROR
+        return StatusCodes.OK if await self._device.toggle_compare() else StatusCodes.SERVER_ERROR
 
 
 def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[Any]:

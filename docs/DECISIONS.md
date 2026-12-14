@@ -349,13 +349,15 @@ The approved branch-policy transition has begun. `main` was fast-forwarded to th
 The public README on `main` now reflects the current 31-sensor implementation and Display Peak number control (0–10,000 nits, one-nit increments). `aiohttp` is pinned to `3.14.5` in both dependency manifests, matching the version used by the successful 75-test CI run. No LICENSE has been selected or added. No release workflow, tag, or GitHub Release has been created. The ARM64 Test Bundle remains manual-only.
 
 
-## Compare control behavior — verified current implementation and agreed direction (14 December 2026)
+## Compare control behavior — implementation decision (14 December 2026)
 
-- Current behavior: the native UC action is labelled `Compare (30 s)` and calls `device.start_compare()`, which sends `POST /api/compare` with `{"seconds":30}`. It starts the temporary processing bypass; the integration does not currently expose an early-stop action or change the button label while comparison is active. Symphony VP automatically restores processing when the 30-second duration expires.
-- Upstream API behavior: `POST /api/compare` with `{"seconds":0}` stops an active comparison early. The endpoint's response includes comparison/processing state, but the integration's reliable state source and event propagation still need inspection before implementation.
-- Agreed design direction: retain one fixed-label UC button; do not depend on a dynamic/state-changing UC button label. The action should start a 30-second bypass when inactive and stop it immediately when active. The visual comparison is performed by viewing the display; the Remote is only used to start or stop the bypass.
-- This is a design decision for a future implementation, not implemented or tested behavior. Before coding, inspect whether `compare_s` (or an equivalent authoritative state) is available through the existing `/api/live` SSE stream or another already-used status response. Avoid extra high-frequency polling or a second API session. Define safe behavior for unknown/stale state and command failures, then add focused tests for start, early stop, automatic expiry, state transitions, and failure handling.
-- The current `Compare (30 s)` README wording must not be interpreted as evidence that early stop/toggle is already supported.
+- The authoritative upstream API contract in https://github.com/alexscotti/symphonyvp/blob/main/docs/api.md documents compare_s in GET /api/status, includes complete status snapshots on GET /api/live four times per second, and defines POST /api/compare with seconds: 0 as an immediate stop. The endpoint returns processing, setting, and compare_s; the normal 30-second expiry is automatic.
+- Preserve the existing fixed-label button.compare entity and its ID. A Button cannot display an active/inactive state, but its command can safely toggle using authoritative device state. This avoids changing the entity type and orphaning existing Remote configurations.
+- A second press sends seconds: 0 when fresh compare_s is greater than zero; otherwise it sends seconds: 30. Do not infer Compare state from processing, because a separately saved Processing=BYPASS setting is distinct from the temporary Compare timer.
+- The cached compare_s is usable only while the device is connected and telemetry is no older than two seconds. Missing, invalid, or stale state makes the action fail safely without sending a command.
+- Validate the API response and reconcile compare_s, processing, and setting immediately. The existing SSE stream remains the ongoing source for countdown and automatic expiry. Publish native updates on active/inactive transitions, not every countdown tick; do not add polling or another API session.
+- API command failures preserve the last known state. Disconnect clears status/freshness, making Compare unavailable through the existing device lifecycle.
+- Automated regression coverage includes start, early stop, automatic expiry via SSE, unknown/stale state, command failure, and button command routing. CI, live-server, and physical Remote evidence are recorded separately; unit tests do not establish live or physical success.
 
 ## Current verified project checkpoint — P5 release preparation (14 December 2026)
 

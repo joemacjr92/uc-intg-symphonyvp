@@ -32,7 +32,7 @@ A scratch-copy change that removed the Display Peak special case in `create_tune
 ## 2. Serialize disconnect with the initial connection attempt
 
 **Priority:** High — connection lifecycle correctness  
-**Status:** Next implementation focus; not implemented in the repository. A candidate lock-based fix was observed in a scratch copy only. Inspect framework lifecycle/cancellation semantics before coding.
+**Status:** Pending after item 4; investigation is complete, but the repository implementation is not yet applied.
 
 ### Finding
 
@@ -85,7 +85,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 ## 4. Make Compare a momentary toggle control
 
 **Priority:** Medium — Remote interaction correctness  
-**Status:** Second implementation focus (after item 2); not implemented. Revalidate authoritative API/status behavior before choosing the control model.
+**Status:** Runtime implementation and focused regression tests committed; automatic CI pending. Live-server and physical Remote validation remain outstanding.
 
 ### Finding
 
@@ -93,12 +93,14 @@ The current Compare control is presented as a button, but the intended Remote in
 
 ### Planned work
 
-- [ ] Inspect Symphony VP's Compare API behavior and the current Remote command implementation.
-- [ ] Confirm how the device reports the active/inactive Compare state, including the automatic end of the 30-second bypass.
-- [ ] Implement an appropriate toggle interaction that starts and stops Compare, without presenting an unsupported or stale state.
-- [ ] Ensure the Remote control returns to inactive when the device's temporary bypass expires, is stopped, or becomes unavailable.
-- [ ] Add regression tests for start, stop, automatic expiry, repeated commands, and device disconnect.
-- [ ] Update README, decision notes, and testing documentation where the user-facing behavior is described.
+- [x] Inspect the authoritative Symphony VP API documentation and current Remote command implementation.
+- [x] Confirm compare_s is included in /api/status and in the existing /api/live SSE snapshots (four updates per second); confirm seconds: 0 stops Compare immediately.
+- [x] Keep the existing fixed-label button.compare entity and entity ID. A second press starts/stops based on fresh compare_s; no dynamic label or entity-type migration is required.
+- [x] Reject the command when Compare telemetry is missing or older than two seconds; command failures preserve the last known state.
+- [x] Use the API command response for immediate state reconciliation, then the existing SSE stream for countdown and automatic expiry.
+- [x] Add regression tests for start, early stop, automatic expiry through SSE, unknown/stale state, API failure, and button command routing.
+- [x] Update the README, decision notes, handoff, and testing documentation.
+- [ ] Confirm the Tests workflow passes on the exact updated source/test commit.
 - [ ] Validate the behavior against a live Symphony VP server and physical Remote.
 
 **Acceptance criteria:** The Remote presents Compare as a usable start/stop toggle, accurately reflects the temporary bypass lifecycle, and does not remain active after the device has ended Compare.
@@ -120,12 +122,14 @@ On 2026-12-14, `feature-validation` was deliberately reset to the exact `main` c
 The proposed v0.1.1 scope is these four items. Do not add unrelated enhancements to this corrective pass without discussing them first.
 
 
-## Next-session execution order — items 2 and 4
+## Corrective implementation order — items 4 then 2
 
-The next development session is explicitly scoped to these two items, in order:
+The user reprioritized the remaining corrective work on 14 December 2026:
 
-1. **Item 2 — disconnect race.** Inspect `device.py`, recovery-worker lifecycle, and pinned `ucapi-framework==1.10.0` cancellation semantics. Add a deterministic event/barrier regression test before applying a narrow lock/lifecycle fix. Verify disconnect cannot be undone by a delayed initial connection and that normal reconnect remains possible.
-2. **Item 4 — Compare toggle.** Revalidate the authoritative Symphony VP API and live/status/SSE representation of Compare active state, early stop, and automatic expiry. Do not rely solely on the unverified earlier note about `seconds: 0`. Reuse existing SSE telemetry; do not add polling or another API session. Confirm UC interaction capabilities and define stale/unknown/error behavior before coding.
+1. **Item 4 — Compare toggle.** The implementation and focused tests are committed; confirm CI, then retain live-server and physical Remote validation as separate outstanding gates.
+2. **Item 2 — disconnect race.** After item 4 automated validation, serialize disconnect against initial connection using the already-reviewed _connect_lock lifecycle approach. Add the deterministic delayed-discovery race test, preserve connect/retry/cancellation/reconnect coverage, and validate the result.
+
+Keep the existing branch and release boundaries below. Do not start unrelated work.
 
 For both items, runtime changes belong on `feature-validation`; tests and development documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Keep `main` and v0.1.0 immutable. No merge, tag, release, force-push, or manual ARM64 dispatch without separate approval.
 
