@@ -304,7 +304,7 @@ Physical Remote validation passed. The user confirmed that Display Peak Number e
 
 First inspect the live branch heads and read `docs/DECISIONS.md`, `docs/TESTING.md`, `docs/HANDOFF.md`, and `README.md` from `tests-and-docs`. Do not assume any historical SHA in this handoff is still the current branch head.
 
-The immediate next step is to ask for and evaluate the user's physical Remote result for Display Peak. If it works, record that specific validation and then resume the planned P3.2 lifecycle investigation only if the user wants to continue development. If it fails, capture the exact Remote behavior/logs and investigate narrowly before changing code. Do not repeat P1/P2 physical tests the user has explicitly deferred.
+Display Peak physical Remote validation is complete and recorded as PASS for the tested write path. P3.2 configured-device dashboard cleanup is implemented and CI-passing. Continue with the remaining P3 work only; do not repeat P1/P2 physical tests the user has explicitly deferred.
 
 ## Branch and safety rules
 
