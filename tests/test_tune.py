@@ -163,8 +163,13 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
                     await entity._handle_command(entity, NumberCommands.INCREMENT, None),
                     await entity._handle_command(entity, NumberCommands.DECREMENT, None),
                 ]
-            self.assertEqual(results, [StatusCodes.OK] * 3)
-            self.assertEqual(writes, [10000, 10000, 9999])
+                device._settings["profiles"][0]["display_peak"] = 0
+                results.extend([
+                    await entity._handle_command(entity, NumberCommands.DECREMENT, None),
+                    await entity._handle_command(entity, NumberCommands.INCREMENT, None),
+                ])
+            self.assertEqual(results, [StatusCodes.OK] * 5)
+            self.assertEqual(writes, [10000, 10000, 9999, 0, 1])
         finally:
             await device.disconnect()
 
