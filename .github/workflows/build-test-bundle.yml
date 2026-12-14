@@ -48,13 +48,13 @@ jobs:
           VERSION=$(jq -r .version driver.json)
           DRIVER_ID=$(jq -r .driver_id driver.json)
           SHORT_SHA=$(git rev-parse --short=8 HEAD)
-          BRANCH_SLUG=$(echo "$GITHUB_REF_NAME" | tr '/' '-' | tr -cd '[:alnum:]._-' )
-          ARTIFACT_NAME="uc-intg-${DRIVER_ID}-${VERSION}-${BRANCH_SLUG}-${SHORT_SHA}-aarch64"
+          ARTIFACT_NAME="symphonyvp-test"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "DRIVER_ID=$DRIVER_ID" >> "$GITHUB_ENV"
           echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
-          echo "Building ${DRIVER_ID} ${VERSION} from ${GITHUB_REF_NAME} (${SHORT_SHA})"
+          echo "Building ${DRIVER_ID} ${VERSION} from ${GITHUB_REF_NAME} (${SHORT_SHA})" >> "$GITHUB_STEP_SUMMARY"
+          echo "Bundle: ${ARTIFACT_NAME}.tar.gz" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build ARM64 executable with PyInstaller
         shell: bash
