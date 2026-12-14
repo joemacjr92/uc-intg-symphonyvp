@@ -56,17 +56,30 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 
 ### Findings
 
-- The README states there are **31 sensors**, but its visible sensor list contains **20**.
+- Both `main` and the former `feature-validation` implementation define **31 sensor entities** in `intg_symphonyvp/sensor.py`; `create_sensors()` constructs one entity for each definition.
+- The `main` README correctly says **31 sensors**, but its visible table documents only **20**.
+- The former `feature-validation` README says **20 sensors** and lists those same 20, so its count is stale relative to the implementation.
+- The 11 sensor definitions missing from the README table are:
+  - Input Colour Format
+  - Input Bit Depth
+  - Input MaxCLL
+  - Input MaxFALL
+  - Mastering Display Peak
+  - Mastering Display Black
+  - Source Peak
+  - Look-ahead Delay
+  - Missed Measurements
+  - Scene Cuts
+  - Detected Aspect Ratio
 - The README does not document the **Dashboard HTTP Port** setup field.
 
 ### Planned work
 
-- [ ] Reconcile the actual registered sensor entities against the README list; determine whether the count or list is wrong rather than assuming either value is correct.
-- [ ] Update the sensor count and list so they describe the actual public entities consistently.
-- [ ] Document the Dashboard HTTP Port setup field, including its purpose, default behavior, and any applicable constraints, after verifying those details against the current implementation.
+- [ ] Expand the README sensor table to document all 31 registered sensor entities, retaining the existing 20 and adding the 11 listed above.
+- [ ] Document the Dashboard HTTP Port setup field, including its purpose, default behavior, and applicable constraints, after verifying those details against the current setup flow and implementation.
 - [ ] Check the README against the current setup flow and packaged behavior for any related wording that became inaccurate.
 
-**Acceptance criteria:** The published sensor count matches the actual registered sensor entities and the README accurately documents Dashboard HTTP Port setup.
+**Acceptance criteria:** The README documents all 31 registered sensor entities and accurately documents Dashboard HTTP Port setup.
 
 ## 4. Make Compare a momentary toggle control
 
@@ -88,6 +101,10 @@ The current Compare control is presented as a button, but the intended Remote in
 - [ ] Validate the behavior against a live Symphony VP server and physical Remote.
 
 **Acceptance criteria:** The Remote presents Compare as a usable start/stop toggle, accurately reflects the temporary bypass lifecycle, and does not remain active after the device has ended Compare.
+
+## Branch baseline
+
+On 2026-12-14, `feature-validation` was deliberately reset to the exact `main` commit `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`. The former `feature-validation` head (`4ae7d4e0f1b32c37c813f495ec9100d0b071855f`) was preserved as `backup/feature-validation-pre-main-sync-2026-12-14`. The branches were verified identical immediately after the reset. This is a baseline synchronization only; no corrective runtime work was applied.
 
 ## Implementation and release boundaries
 
