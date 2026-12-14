@@ -4,7 +4,7 @@
 **Target:** Proposed v0.1.1 corrective release  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-This document tracks three findings identified after the v0.1.0 release. These are follow-up work items, not changes already implemented or validated. Keep the published v0.1.0 tag and Release immutable; address the items in a subsequent development cycle.
+This document tracks four findings identified after the v0.1.0 release. These are follow-up work items, not changes already implemented or validated. Keep the published v0.1.0 tag and Release immutable; address the items in a subsequent development cycle.
 
 ## 1. Display Peak must use the device schema limits
 
@@ -68,6 +68,27 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 
 **Acceptance criteria:** The published sensor count matches the actual registered sensor entities and the README accurately documents Dashboard HTTP Port setup.
 
+## 4. Make Compare a momentary toggle control
+
+**Priority:** Medium — Remote interaction correctness  
+**Status:** Open; intended interaction model agreed, implementation and validation not yet completed.
+
+### Finding
+
+The current Compare control is presented as a button, but the intended Remote interaction is a toggle: the user should be able to start and stop Symphony VP's temporary 30-second processing bypass. A persistent state toggle must not imply that Compare remains active indefinitely or that the Remote can independently guarantee the device's temporary bypass state.
+
+### Planned work
+
+- [ ] Inspect Symphony VP's Compare API behavior and the current Remote command implementation.
+- [ ] Confirm how the device reports the active/inactive Compare state, including the automatic end of the 30-second bypass.
+- [ ] Implement an appropriate toggle interaction that starts and stops Compare, without presenting an unsupported or stale state.
+- [ ] Ensure the Remote control returns to inactive when the device's temporary bypass expires, is stopped, or becomes unavailable.
+- [ ] Add regression tests for start, stop, automatic expiry, repeated commands, and device disconnect.
+- [ ] Update README, decision notes, and testing documentation where the user-facing behavior is described.
+- [ ] Validate the behavior against a live Symphony VP server and physical Remote.
+
+**Acceptance criteria:** The Remote presents Compare as a usable start/stop toggle, accurately reflects the temporary bypass lifecycle, and does not remain active after the device has ended Compare.
+
 ## Implementation and release boundaries
 
 - Runtime changes belong on `feature-validation` only.
@@ -78,4 +99,4 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 - Keep unit/CI, live Symphony VP, physical Remote, and ARM64 package evidence distinct.
 - Do not assume scratch-copy fixes are production fixes. Reproduce and validate each change in the repository.
 
-The proposed v0.1.1 scope is these three items. Do not add unrelated enhancements to this corrective pass without discussing them first.
+The proposed v0.1.1 scope is these four items. Do not add unrelated enhancements to this corrective pass without discussing them first.
