@@ -8,7 +8,6 @@ on:
       - exploration/**
       - tests-and-docs
       - main
-      - main
   pull_request:
   workflow_dispatch:
 
