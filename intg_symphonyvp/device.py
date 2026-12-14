@@ -1,6 +1,7 @@
 """Symphony VP device lifecycle, settings cache and shared live status stream."""
 import asyncio
 import logging
+import time
 from typing import Any
 
 from ucapi_framework import DeviceEvents, PollingDevice
@@ -10,6 +11,8 @@ from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.web_control import web_control_server
 
 _LOG = logging.getLogger(__name__)
+_INITIAL_RETRY_DELAY = 1.0
+_MAX_RETRY_DELAY = 30.0
 
 
 class SymphonyVPDevice(PollingDevice):
@@ -19,9 +22,12 @@ class SymphonyVPDevice(PollingDevice):
         super().__init__(device_config, poll_interval=1, **kwargs)
         self._client = SymphonyApiClient(device_config.host, device_config.port)
         self._status: dict[str, Any] | None = None
-        self._schema: dict[str, Any] = {}
+        cached_schema = getattr(device_config, "schema_cache", {})
+        self._schema: dict[str, Any] = dict(cached_schema) if isinstance(cached_schema, dict) else {}
         self._settings: dict[str, Any] = {}
         self._live = False
+        self._retry_delay = _INITIAL_RETRY_DELAY
+        self._next_retry_at = 0.0
         self.events.on(DeviceEvents.CONNECTED, self._on_connected)
         web_control_server.register_device(self)
 
@@ -76,8 +82,13 @@ class SymphonyVPDevice(PollingDevice):
         if device_id == self.identifier:
             self.push_update()
 
+    def _schedule_retry(self) -> None:
+        """Schedule the next recovery attempt with bounded exponential backoff."""
+        self._next_retry_at = time.monotonic() + self._retry_delay
+        self._retry_delay = min(self._retry_delay * 2, _MAX_RETRY_DELAY)
+
     async def refresh_settings(self, *, publish: bool = True) -> dict[str, Any]:
-        """Read current profile values; API mutations return this same settings shape."""
+        """Read current profile values and persist the schema used for entity creation."""
         schema, settings = await asyncio.gather(
             self._client.get("/api/schema"),
             self._client.get("/api/settings"),
@@ -89,21 +100,38 @@ class SymphonyVPDevice(PollingDevice):
         if not isinstance(settings.get("profiles"), list):
             raise ValueError("Symphony VP returned an invalid profiles list")
         self._schema, self._settings = schema, settings
+        # update_config persists this per-device cache through BaseConfigManager.
+        self.update_config(schema_cache=schema)
         if publish:
             self.push_update()
         return settings
 
     async def establish_connection(self) -> None:
-        """Load status, schema and profiles before the framework registers entities."""
-        status = await self._client.get("/api/status")
-        if not isinstance(status, dict) or "api_version" not in status:
-            raise ValueError("Symphony VP returned an invalid /api/status response")
-        self._status = status
-        await self.refresh_settings(publish=False)
-        self._live = True
-        _LOG.info("[%s] Connected to Symphony VP API %s; loaded %d profiles and %d tune entries",
-                  self.name, status.get("api_version"), len(self.profiles),
-                  len(self._schema.get("profile", [])))
+        """Discover the processor; remain startable offline so cached entities register."""
+        try:
+            status = await self._client.get("/api/status")
+            if not isinstance(status, dict) or "api_version" not in status:
+                raise ValueError("Symphony VP returned an invalid /api/status response")
+            await self.refresh_settings(publish=False)
+            self._status = status
+            self._live = True
+            self._retry_delay = _INITIAL_RETRY_DELAY
+            self._next_retry_at = 0.0
+            _LOG.info(
+                "[%s] Connected to Symphony VP API %s; loaded %d profiles and %d tune entries",
+                self.name, status.get("api_version"), len(self.profiles),
+                len(self._schema.get("profile", [])),
+            )
+        except Exception:
+            # PollingDevice must still start its task: poll_device owns retries and
+            # the driver's connection-before-registry flow can use schema_cache.
+            self._live = False
+            self._status = None
+            self._schedule_retry()
+            _LOG.warning(
+                "[%s] Symphony VP unavailable during connection setup; will retry",
+                self.name, exc_info=True,
+            )
 
     async def set_active_profile(self, profile_id: str) -> bool:
         if not self.is_connected or not any(p.get("id") == profile_id for p in self.profiles):
@@ -181,24 +209,36 @@ class SymphonyVPDevice(PollingDevice):
         self.push_update()
 
     async def poll_device(self) -> None:
-        """Keep one SSE stream open; framework handles stream failure/reconnect."""
+        """Maintain one SSE stream and retry discovery after startup or stream failure."""
+        if not self._live:
+            if time.monotonic() < self._next_retry_at:
+                return
+            await self.establish_connection()
+            if not self._live:
+                return
+            # A later successful discovery may unlock schema-derived entities.
+            self.events.emit(DeviceEvents.CONNECTED, self.identifier)
+
         try:
             async for payload in self._client.live_status():
                 if not self._live:
-                    # Profiles may have changed while we were away.
-                    await self.refresh_settings(publish=False)
                     self._status = payload
                     self._live = True
-                    _LOG.info("[%s] Symphony VP is back", self.name)
+                    _LOG.info("[%s] Symphony VP live feed is back", self.name)
                     self.events.emit(DeviceEvents.CONNECTED, self.identifier)
                 elif payload != self._status:
                     self._status = payload
                     self.push_update()
         except Exception:
             self._mark_offline()
-            raise
+            self._schedule_retry()
+            _LOG.warning("[%s] Symphony VP live feed failed; retry scheduled", self.name,
+                         exc_info=True)
+            return
+
         # The server can also end the stream cleanly.
         self._mark_offline()
+        self._schedule_retry()
 
     async def disconnect(self) -> None:
         try:
@@ -206,8 +246,8 @@ class SymphonyVPDevice(PollingDevice):
         finally:
             self._live = False
             self._status = None
-            self._schema = {}
             self._settings = {}
+            self._next_retry_at = 0.0
             await self._client.close()
             self.push_update()
         _LOG.info("[%s] Symphony VP connection closed", self.name)
