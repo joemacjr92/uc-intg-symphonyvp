@@ -348,3 +348,36 @@ Runtime changes only on `feature-validation`; tests/docs and byte-identical runt
 - Source commit: f9beb4b19cb2651186c01fb77a7f938bd4526ace.
 - Mirrored source and regression test commit: 061912aff6d417058eefa4a7e685307e3db6b117.
 - Tests #177 (ID 49340109440) and ARM64 Test Bundle #141 (ID 49340110011) both passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117. The ARM64 bundle was created and uploaded.
+
+
+---
+
+# Handoff update — 14 December 2026 (Web Control idle-curve visual validation passed)
+
+## Current verified checkpoint
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged release target.
+- `feature-validation`: `f9beb4b19cb2651186c01fb77a7f938bd4526ace` — runtime through P3.2 and Web Control idle-curve reset.
+- `tests-and-docs`: `e8c7c56ebfcd21c3c64281a8452fac7b2a927792` — runtime mirror, regression tests, CI workflows, and development docs before this documentation-only update.
+- Tests #177 (ID `49340109440`) and ARM64 Test Bundle #141 (ID `49340110011`) passed on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`. The ARM64 bundle was built and uploaded.
+- The user installed the updated bundle and confirmed the graph clears when content stops, stays blank when switching graph tabs while idle, and repopulates when processing resumes. **Manual visual validation: PASS.** The idle-curve fix is closed.
+- Display Peak Number physical Remote write-path validation: PASS. P1/P2 physical validation statuses remain as documented; do not repeat tests the user deferred/skipped.
+
+## Immediate next task
+
+Implement configurable Web Control dashboard HTTP port setup and integration-level persistence. The current default is `9990`. Before coding:
+
+1. Inspect the existing UC setup flow, config manager, device configuration schema, and how configuration is persisted/shared across configured devices.
+2. Propose the smallest coherent design for a user-entered dashboard HTTP port, default `9990`, with one integration-level setting used consistently by all configured devices.
+3. Clarify how this setting interacts with `UC_SYMPHONY_WEBVIEW_PORT`, `UC_SYMPHONY_WEBVIEW_BIND`, and `UC_SYMPHONY_WEBVIEW_URL`; establish precedence and migration/default behavior before implementation.
+4. Keep native integration startup independent from the optional dashboard server. After port configuration, the next P3 tasks are bind-failure isolation and multiple-device dashboard routing coverage.
+
+Do not start coding until the setup/configuration architecture has been inspected and a narrow implementation plan is presented.
+
+## Standing branch and validation rules
+
+- Runtime implementation only on `feature-validation`.
+- Tests, CI, README, and development documentation only on `tests-and-docs`; mirror runtime files byte-for-byte when runtime changes are authorized.
+- Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
+- Keep automated tests/CI, ARM64 package build, simulator validation, physical Remote validation, and live-device verification distinct.
+- Do not repeat deferred/skipped P1/P2 physical checks unless the user explicitly reopens them.
