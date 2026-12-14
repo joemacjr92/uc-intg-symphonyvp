@@ -513,3 +513,10 @@ The approved branch-policy exception is limited to keeping the release workflow 
 ## Prototype cleanup verification — 14 December 2026
 
 **PASS — cleanup completed with explicit user approval.** Removed all seven files under the root `web-control/` directory and `docs/WEB_CONTROL_PROMPT.md` from `tests-and-docs`. The packaged runtime at `intg_symphonyvp/web_control/` and `docs/WEB_CONTROL.md` remain. README and dashboard documentation no longer describe the prototype as retained. A fresh recursive repository-tree check confirmed that no root `web-control/` paths or `docs/WEB_CONTROL_PROMPT.md` remain. No runtime code or packaging inputs were changed.
+
+## License decision — 14 December 2026
+
+- The repository is licensed under the Mozilla Public License 2.0 (MPL-2.0), consistent with the licensing approach used by the HTP-1 and Fire TV integration projects.
+- The full, unmodified MPL-2.0 text is provided in the root `LICENSE` file.
+- `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
+- This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
