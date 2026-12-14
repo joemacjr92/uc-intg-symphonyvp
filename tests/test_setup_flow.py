@@ -1,15 +1,21 @@
 """Tests for Symphony setup validation and configured-port persistence."""
+import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.setup_flow import SymphonyVPSetupFlow
+from intg_symphonyvp.web_control.settings import WebControlSettings
 
 
 class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
     def make_flow(self):
         flow = object.__new__(SymphonyVPSetupFlow)
         flow._add_mode = True
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        flow.config = SimpleNamespace(data_path=temp_dir.name)
         return flow
 
     async def test_custom_port_is_probed_and_persisted(self):
@@ -19,6 +25,7 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(result, SymphonyVPConfig)
         self.assertEqual(result.port, 8088)
         self.assertEqual(result.name, "Cinema VP")
+        self.assertEqual(WebControlSettings(flow.config.data_path).load_port(), 9990)
         probe.assert_awaited_once_with("vp.local", 8088)
 
     async def test_default_port_and_blank_name_fallback(self):
@@ -27,6 +34,24 @@ class SetupFlowTests(unittest.IsolatedAsyncioTestCase):
             result = await flow.query_device({"host": "vp.local"})
         self.assertEqual(result.port, 80)
         self.assertEqual(result.name, "Symphony VP")
+
+    async def test_custom_dashboard_port_is_persisted_integration_wide(self):
+        flow = self.make_flow()
+        with patch("intg_symphonyvp.setup_flow.probe_symphonyvp", new=AsyncMock(return_value=None)):
+            result = await flow.query_device({
+                "host": "vp.local", "port": "80", "webview_port": "8123"
+            })
+        self.assertIsInstance(result, SymphonyVPConfig)
+        self.assertEqual(WebControlSettings(flow.config.data_path).load_port(), 8123)
+
+    async def test_invalid_dashboard_port_is_rejected_before_probe(self):
+        flow = self.make_flow()
+        with patch("intg_symphonyvp.setup_flow.probe_symphonyvp", new=AsyncMock()) as probe:
+            result = await flow.query_device({
+                "host": "vp.local", "port": "80", "webview_port": "65536"
+            })
+        self.assertNotIsInstance(result, SymphonyVPConfig)
+        probe.assert_not_awaited()
 
     async def test_invalid_port_is_rejected_before_probe(self):
         flow = self.make_flow()
