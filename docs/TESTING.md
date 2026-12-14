@@ -119,8 +119,8 @@ These are release blockers. Implement each with focused regression tests before 
 ### Repository and documentation cleanup
 
 - [ ] Add an appropriate `LICENSE` file after confirming the intended license.
-- [ ] Remove the obsolete root `web-control/` prototype, including `index.html.old`, once confirming it is not used by packaging or runtime.
-- [ ] Remove obsolete `docs/WEB_CONTROL_PROMPT.md` after confirming no active workflow depends on it.
+- [x] Audit and remove the obsolete root `web-control/` prototype, including `index.html.old`; confirmed it is not used by packaging or runtime.
+- [x] Remove obsolete `docs/WEB_CONTROL_PROMPT.md`; confirmed no active workflow depends on it.
 - [ ] Rewrite the README as user-facing release documentation: remove transient commit hashes and planning notes, and add archive installation/update instructions and a concise feature/configuration overview.
 - [ ] Pin `aiohttp` to an exact tested version in the release dependency specification; verify the lock/pin is consistent across build and runtime installation.
 - [ ] Confirm `driver.json`, `pyproject.toml`, README, and release metadata agree on version `0.1.0`.
@@ -508,3 +508,8 @@ Before implementation, inspect the actual availability and freshness of `compare
 - No tag, GitHub Release, or manual ARM64 workflow dispatch was created.
 
 The approved branch-policy exception is limited to keeping the release workflow on `main`; development documentation and the existing Test Bundle remain on `tests-and-docs`. Do not merge the divergent development branch wholesale.
+
+
+## Prototype cleanup verification — 14 December 2026
+
+**PASS — cleanup completed with explicit user approval.** Removed all seven files under the root `web-control/` directory and `docs/WEB_CONTROL_PROMPT.md` from `tests-and-docs`. The packaged runtime at `intg_symphonyvp/web_control/` and `docs/WEB_CONTROL.md` remain. README and dashboard documentation no longer describe the prototype as retained. A fresh recursive repository-tree check confirmed that no root `web-control/` paths or `docs/WEB_CONTROL_PROMPT.md` remain. No runtime code or packaging inputs were changed.
