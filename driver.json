@@ -1,0 +1,35 @@
+{
+  "driver_id": "symphony_vp",
+  "version": "0.1.0",
+  "min_core_api": "0.22.0",
+  "name": {
+    "en": "Symphony VP"
+  },
+  "description": {
+    "en": "Integration for monitoring and controlling a Symphony Video Processor"
+  },
+  "developer": {
+    "name": "Symphony VP Integration Contributors"
+  },
+  "home_page": "https://github.com/joemacjr92/uc-intg-symphonyvp",
+  "setup_data_schema": {
+    "title": {
+      "en": "Symphony VP Setup"
+    },
+    "settings": [
+      {
+        "id": "info",
+        "label": {
+          "en": "Connection information"
+        },
+        "field": {
+          "label": {
+            "value": {
+              "en": "Enter the IP address or hostname and HTTP port of your Symphony VP. The port defaults to 80; use another port if your installation is configured differently."
+            }
+          }
+        }
+      }
+    ]
+  }
+}
