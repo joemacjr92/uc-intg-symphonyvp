@@ -9,8 +9,8 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
 - `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
-- `tests-and-docs`: `371db24d6af835d9dafad951f5b922fe2b0567da` (tests, CI, mirrored runtime, and development docs).
-- Priority 2.1 test run #94 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`; the ARM64 Test Bundle run #58 for that same branch head is still in progress.
+- `tests-and-docs`: `8e60b51bfd6f7b26136f261924e663a9e439f45b` at the previous documentation checkpoint; this file's update advances it again.
+- Priority 2.1 test and ARM64 bundle workflows both passed against source/documentation checkpoint `1b275bf46c0b34c7cca698269e92933020e7193a`.
 
 Implemented runtime areas:
 
@@ -237,6 +237,6 @@ Simulator and physical Remote validation remain separate outstanding release gat
 ### Priority 2.1 CI evidence update
 
 - GitHub Actions Tests run **#93** (ID `49314728725`) passed on commit `64ec738e8f230c19b3a80758683ab570b34bb478`; all **33 unit tests** passed, including the new external settings refresh lifecycle test.
-- GitHub Actions Tests run **#94** (ID `49314760650`) also passed on `1b275bf46c0b34c7cca698269e92933020e7193a`, the latest documentation checkpoint. The workflow log confirms **33 tests**, all successful.
-- ARM64 Test Bundle run **#58** (ID `49314760668`) was still in progress when this note was written. Do not mark the ARM64 build complete until its final result is checked.
+- GitHub Actions Tests run **#94** (ID `49314760650`) passed on `1b275bf46c0b34c7cca698269e92933020e7193a`; the workflow log confirms **33 tests**, all successful.
+- ARM64 Test Bundle run **#58** (ID `49314760668`) passed on that same commit. The ARM64 PyInstaller build, Remote install bundle preparation, archive creation, and artifact upload all succeeded.
 - The automated tests validate external profile changes appearing in the cached settings, transient HTTP failure retaining the last-known-good settings, recovery after failure, no overlapping refreshes, and task cancellation/restart across disconnect and SSE recovery.
