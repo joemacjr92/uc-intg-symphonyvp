@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard resilience and P4 setup/API validation are implemented on `feature-validation` and mirrored on `tests-and-docs`. P4 normalizes and validates hostname/IP input, supports IPv6 URL formatting, and requires API version 1 during setup. Focused P4 regression tests have been added; full CI confirmation is pending. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for P4. No release is approved.
+> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard resilience and P4 setup/API validation are implemented on `feature-validation` and mirrored on `tests-and-docs`. P4 normalizes and validates hostname/IP input, supports IPv6 URL formatting, and requires API version 1 during setup. Tests #251 passed compilation and all 75 unit tests on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for P4. No release is approved.
 
 ## Current capabilities
 
@@ -94,7 +94,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
 | Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, retry behavior, and multi-device SSE/route isolation have unit coverage |
-| Setup/API validation | Implemented; host normalization, invalid-host rejection, IPv6 URL formatting, API version 1 probe requirement, and strict API port validation covered by focused tests; latest CI pending |
+| Setup/API validation | Implemented; host normalization, invalid-host rejection, IPv6 URL formatting, API version 1 probe requirement, and strict API port validation covered by focused tests; Tests #251 passed |
 | Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
