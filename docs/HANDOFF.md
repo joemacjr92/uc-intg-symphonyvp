@@ -477,3 +477,49 @@ Keep the implementation narrow. Runtime changes only on feature-validation; test
 - Do not dispatch the ARM64 Test Bundle unless specifically requested/approved.
 - Do not repeat physical Remote tests previously deferred or skipped.
 - Keep implementation, unit tests/CI, simulator testing, physical Remote testing, ARM64 builds, and production observations distinct.
+
+
+---
+
+# Handoff update — 14 December 2026 (P3 multi-device dashboard isolation complete)
+
+## Current verified checkpoint
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` — unchanged.
+- `feature-validation`: `bd820d241380c494f3d6d33ebf21c2a8c959a621` — narrow SSE removal-race guard added.
+- `tests-and-docs`: documentation is being updated after the passing test checkpoint `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`; recheck the live head before the next task.
+- The changed runtime file `intg_symphonyvp/web_control/__init__.py` is byte-identical across `feature-validation` and `tests-and-docs`, blob `9a2776e5153d5fda875ce62df34a12cd2c73feec`. The other runtime files were not changed; the previously verified 16-file runtime mirror remains intact.
+- Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
+- No ARM64 Test Bundle was dispatched. No simulator, physical Remote, or live Symphony VP validation was performed for this task.
+- No merge, tag, release, force-push, branch-policy change, or external Symphony VP project modification occurred.
+
+## P3 multi-device result
+
+- Two-device dashboard routes/assets and independent initial SSE status/connection events are covered.
+- Telemetry isolation is explicitly checked in both directions; subscribers receive only their own device's updates.
+- Removing device A closes A's stream and removes A's route while B remains registered, reachable, and able to receive telemetry.
+- Ordinary disconnect does not unregister dashboard state. Simulated disconnect/reconnect transitions reuse the existing SSE subscriber; its registration count remains one.
+- The delayed `StreamResponse.prepare()` regression test reproduced a real race: removal could occur during the await, followed by late queue registration for the removed device.
+- Runtime now checks that the registry still maps the ID to the exact same device instance after response preparation. If not, it ends the response without adding a subscriber.
+- The race guard is the only runtime change in this task and is mirrored byte-for-byte to `tests-and-docs`.
+
+## Next task — Priority 4 setup and API validation
+
+Before coding, inspect the current setup flow and API client implementation, then present a narrow plan. The current plan in `docs/TESTING.md` calls for:
+
+1. Normalize setup host input by trimming whitespace, removing an optional `http://` scheme and trailing slashes, and clearly rejecting unsupported schemes or paths.
+2. Handle bare IPv6 literals correctly when constructing the API base URL, including brackets where required.
+3. Require the setup probe response to contain `api_version == 1`; return a useful setup error for missing or unsupported versions.
+4. Add focused tests for hostnames, IPv4, bare IPv6, whitespace, scheme/trailing-slash normalization, invalid hosts, and API-version mismatch.
+5. Preserve integer port validation from 1 through 65535.
+
+Do not start coding until the setup/API architecture has been inspected and the narrow plan has been presented. Do not expand this into unrelated connection, dashboard, or release work.
+
+## Standing rules
+
+- Runtime implementation only on `feature-validation`.
+- Tests, workflows, README, and development documentation only on `tests-and-docs`; mirror runtime files byte-for-byte whenever runtime changes are made.
+- Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
+- Do not dispatch the ARM64 Test Bundle unless there is a specific reason and explicit approval.
+- Do not repeat P1/P2 physical Remote tests the user previously deferred or skipped.
+- Keep implementation, unit tests/CI, simulator, physical Remote, ARM64 package, and live-device evidence distinct.
