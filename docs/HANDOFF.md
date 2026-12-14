@@ -275,12 +275,12 @@ CI passed on exact code/docs checkpoint `a108ce9f7265e9427ec524a78725085ca2f4fd2
 - `DECISIONS.md` and `TESTING.md` reflect the revised decision and implementation.
 - Tests run **#142** passed all 40 tests on exact commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`.
 - ARM64 Test Bundle run **#104** passed on that same exact commit, including ARM64 build and archive upload.
-- Physical Remote validation has not been performed.
+- Physical Remote validation passed on 14 December 2026: the user confirmed Display Peak changes were sent successfully and appeared in the Symphony VP web UI.
 
 ## Next steps
 
-1. If desired, install and verify the updated integration on the physical Remote; no physical validation is claimed.
-2. Resume P3.2 only when the user wants to return to the lifecycle work.
+1. Display Peak physical Remote validation is closed as PASS for the tested write path.
+2. P3.2 dashboard removal cleanup is implemented and CI-passing; the next remaining P3 work is dashboard port configuration/persistence, bind-failure isolation, and multiple-device routing.
 
 All standing branch rules remain in force: runtime only on `feature-validation`; tests/docs and runtime mirrors on `tests-and-docs`; `main` untouched; no merge, tag, or release without explicit approval.
 
@@ -312,3 +312,28 @@ The immediate next step is to ask for and evaluate the user's physical Remote re
 - Tests, CI, README, and development documentation only on `tests-and-docs`; mirror runtime files byte-for-byte when runtime changes are authorized.
 - Keep `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository modification without explicit approval.
 - Distinguish implementation, automated CI, simulator, physical Remote, and live-device evidence.
+
+
+
+---
+
+# Handoff update — 14 December 2026 (P3.2 lifecycle cleanup complete)
+
+## Current verified checkpoint
+
+- `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
+- `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` (P3.2 runtime implementation).
+- `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca` (runtime mirror, P3.2 tests, docs).
+- Runtime `driver.py` and `web_control/__init__.py` blobs are identical across the development branches.
+- Tests #167 passed on exact commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
+- ARM64 Test Bundle #131 passed on the same commit, including ARM64 build and archive upload.
+- P3.2 removes dashboard registration and closes SSE subscribers only when a configured device is removed or all configuration is cleared. Ordinary disconnect/reconnect does not unregister it. Full-queue subscriber close is covered.
+- Display Peak Number entity physical Remote write-path validation passed: changes were reflected in the Symphony VP web UI.
+
+## Next work
+
+Continue with remaining P3 items: configurable dashboard HTTP port setup and integration-level persistence, runtime bind-failure isolation, and multiple-device routing coverage. Inspect existing setup/configuration architecture before implementation and preserve the current branch policy.
+
+## Standing rules
+
+Runtime changes only on `feature-validation`; tests/docs and byte-identical runtime mirrors on `tests-and-docs`; `main` untouched. No merge, tag, release, force-push, branch-policy change, or external Symphony VP repository change without explicit approval. Do not resume deferred/skipped P1/P2 physical tests.
