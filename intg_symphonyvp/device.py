@@ -267,22 +267,23 @@ class SymphonyVPDevice(PollingDevice):
 
     async def set_processor_value(self, key: str, value: Any) -> bool:
         """Update one documented processor setting through PATCH /api/processor."""
-        if not self.is_connected:
-            return False
-        entry = next((e for e in self._schema.get("processor", [])
-                      if isinstance(e, dict) and e.get("key") == key), None)
-        if not isinstance(entry, dict) or entry.get("type") not in ("choice", "number"):
-            return False
-        try:
-            result = await self._client.request("PATCH", "/api/processor", {key: value})
-            if not isinstance(result, dict) or not isinstance(result.get("processor"), dict):
-                raise ValueError("Invalid settings response after processor update")
-            self._settings = result
-            self.push_update()
-            return True
-        except Exception:
-            _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
-            return False
+        async with self._write_lock:
+            if not self.is_connected:
+                return False
+            entry = next((e for e in self._schema.get("processor", [])
+                          if isinstance(e, dict) and e.get("key") == key), None)
+            if not isinstance(entry, dict) or entry.get("type") not in ("choice", "number"):
+                return False
+            try:
+                result = await self._client.request("PATCH", "/api/processor", {key: value})
+                if not isinstance(result, dict) or not isinstance(result.get("processor"), dict):
+                    raise ValueError("Invalid settings response after processor update")
+                self._settings = result
+                self.push_update()
+                return True
+            except Exception:
+                _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
+                return False
 
     async def start_compare(self) -> bool:
         """Start Symphony's documented 30-second temporary bypass comparison."""
