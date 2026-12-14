@@ -801,26 +801,50 @@ Always distinguish implementation, unit/CI, simulator, physical Remote, live-dev
 
 ---
 
-# Handoff update — malformed optional Web View URL review (14 December 2026)
+# Handoff update — malformed optional Web View URL review and release audit (14 December 2026)
 
-## Finding
+## Finding and regression coverage closure
 
 A review of the current implementation confirmed that malformed optional `UC_SYMPHONY_WEBVIEW_URL` values are already handled in both `main` and `feature-validation`. In `intg_symphonyvp/webview.py`, `create_webview()` validates the advertised base URL inside a `try` block, catches the expected `ValueError`, logs a warning, and returns no Web View entity. The two branches' `webview.py` files were confirmed byte-identical (blob `de7f5300e03738ec1be5eb6354abf25949c9e9b0`).
 
 This is not a missing runtime fix and no duplicate exception handler should be added. The guard is deliberately narrow: unrelated construction/programming errors must not be swallowed.
 
-## Remaining test follow-up
+The requested test-only follow-up is now complete on `tests-and-docs`:
 
-Add regression coverage on `tests-and-docs` for:
-
-1. A malformed override such as `192.168.1.5:9990`, with the dashboard server marked as running, causes `create_webview()` to return an empty list and logs the configuration warning.
-2. The driver still registers the native sensor and available tuning entities when the optional Web View is suppressed.
+1. A malformed override such as `192.168.1.5:9990`, with the dashboard server marked as running, suppresses the Web View entity and logs the configuration warning.
+2. Native sensor and available tuning entity registration continues when the optional Web View is suppressed.
 3. A valid advertised URL still creates the Web View entity.
 
-First inspect the existing test layout and factory/registry test seams; reuse existing fixtures and avoid changing runtime code unless the test demonstrates a real defect. Do not broaden the catch to all exceptions. This test-only follow-up is useful hardening, but it is not a release blocker unless it uncovers a defect.
+Tests workflow #302 (run ID `49385332783`) passed on `tests-and-docs` commit `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`. No runtime patch was required. This regression coverage is not a release blocker.
 
-## Release preparation status
+## Current independently verified release checkpoint — 14 December 2026
 
-The release candidate and evidence recorded in the preceding handoff remain the baseline: `main` candidate `4d230b055ac7a7a16f969411efa30e1baa1ad4cd`, 75-test exact-head CI pass, successful manual ARM64 package build/archive validation, and user-confirmed physical Remote package lifecycle validation. Recheck live branch heads and workflow evidence before acting; do not assume historical SHAs are still current.
+Live branch heads:
+- `main`: `4d230b055ac7a7a16f969411efa30e1baa1ad4cd` — exact release candidate; unchanged.
+- `feature-validation`: `4ae7d4e0f1b32c37c813f495ec9100d0b071855f`.
+- `tests-and-docs`: `4d2da0dcc12bf3c9e4dd9af69ac2e694d39c6888`.
 
-No repository runtime changes, tags, or GitHub Releases were made during this review. The user has not yet authorized creation of `v0.1.0` or publication of the GitHub Release. The next chat should prepare and independently verify the release procedure, not execute it. Obtain explicit approval before creating the tag or publishing the Release.
+Release evidence on the exact `main` candidate:
+- Tests #287 (run ID `49362188491`) passed compilation and all 75 tests.
+- Release ARM64 Package #1 (run ID `49366193894`), manually dispatched with `main` as its target, successfully installed dependencies, compiled, passed all 75 tests, built the ARM64 executable, validated the Remote bundle/archive and dashboard assets, generated/checked SHA-256, and uploaded the artifact.
+- Artifact: `release-package-0.1.0`, ID `16798381147`, approximately 16.5 MB. SHA-256: `88b149fcbf1566d86573420c3a87dbae1651fc6bea2610d078f7af5c4237a197`.
+- The artifact is a temporary workflow artifact, not a GitHub Release asset; it expires 30 days after upload.
+- Physical Remote package lifecycle validation and user-confirmed sensor, select, and Web Control operation passed.
+- `driver.json` and `pyproject.toml` both declare `0.1.0`; dependency pins are consistent; README and release notes describe the current implemented scope.
+
+The release workflow trigger audit:
+- `.github/workflows/release-arm64.yml` on `main` currently supports version-tag pushes (`v*`), manual dispatch with an explicit `target_ref`, and `release.published`. Its manual-dispatch path was exercised successfully by run #1. The tag-push path and published-Release attachment path have not yet been exercised.
+- `.github/workflows/build-test-bundle.yml` on `tests-and-docs` currently has only `workflow_dispatch`. Historical run #152 (run ID `49341179265`) was a push-triggered run against commit `6b5fddec19f90a50c3ddcb08ab61cb31e9321454`, whose workflow revision still included push triggers. The workflow was subsequently changed to manual-only; this historical run does not describe the current trigger configuration.
+
+No open PRs, `v0.1.0` tag, or GitHub Releases were present at this audit. No tag or Release was created. The user has not authorized either action.
+
+## Remaining release actions
+
+1. User accepts the documented validation scope, including simulator validation not performed, physical standby/wake and malformed-URL checks not verified, and the physical P1/P2 checks explicitly deferred to production.
+2. User reviews/accepts `docs/RELEASE_NOTES.md`.
+3. Obtain separate explicit approval to create `v0.1.0` on the exact `main` commit above and publish the matching GitHub Release.
+4. After approval, create the tag on that exact commit and verify the tag-triggered ARM64 build succeeds.
+5. Publish the matching GitHub Release; verify the release-published workflow rebuilds the same tag and attaches the archive and checksum.
+6. Independently download the published assets and verify the archive checksum.
+
+Do not repeat the manual ARM64 build. Do not create a tag, publish a Release, move `main`, merge divergent branch histories, or modify runtime code without the corresponding explicit approval.
