@@ -1,6 +1,6 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — Priority 1.1–1.3 complete  
+**Checkpoint:** 14 December 2026 — Priority 1.1–1.3 complete; Priority 2.1 implemented  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
@@ -8,9 +8,9 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 ## Current baseline
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
-- `feature-validation`: `b101fe2ae4e190e2a609afc883debee7540f06f4` (runtime through Priority 1.3).
-- `tests-and-docs`: `dc5ce52eecd29169247b8343c5840530d0861b26` (tests, CI, mirrored runtime, and development docs).
-- The exact runtime source commit tested by the latest successful CI runs is `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`. Subsequent `tests-and-docs` commits recorded the CI evidence in documentation only.
+- `feature-validation`: `2be696c7c80703fc81baaaf2d9b3bcedd84cab75` (runtime through Priority 2.1).
+- `tests-and-docs`: `371db24d6af835d9dafad951f5b922fe2b0567da` (tests, CI, mirrored runtime, and development docs).
+- Priority 2.1 test run #94 passed against `1b275bf46c0b34c7cca698269e92933020e7193a`; the ARM64 Test Bundle run #58 for that same branch head is still in progress.
 
 Implemented runtime areas:
 
@@ -25,7 +25,7 @@ Implemented runtime areas:
 
 - The latest full GitHub Actions Tests run **#75** (ID `49312196573`) passed on exact source commit `01c4e6417ba5445a029ace9ac8c0b3d8e3fc56f3`: compilation and all **32 unit tests** passed.
 - ARM64 Test Bundle run **#39** (ID `49312196300`) passed on that same exact source commit, including ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload.
-- The test branch's runtime `device.py` is byte-identical to `feature-validation` at the current checkpoint.
+- The test branch's runtime `device.py` is byte-identical to `feature-validation` at the current checkpoint (blob `c49d881fe9a005e18bbd8a430df1c53b45949ae4`).
 - An initial physical Remote smoke test previously succeeded for several sensors and Web View launch. It did not exercise the Priority 1.1–1.3 hardening scenarios.
 - Simulator, physical Remote, and live-device validation of offline recovery, concurrent writes, and duplicate-connect prevention remain outstanding.
 
@@ -232,3 +232,11 @@ Runtime changes are isolated to `feature-validation` and mirrored byte-for-byte 
 Regression coverage added in `tests/test_device.py` for externally changed active profiles, transient HTTP failure with last-known-good retention, recovery after failure, no overlapping refresh requests, and task cleanup. CI results and exact tested commit will be recorded after the workflows complete.
 
 Simulator and physical Remote validation remain separate outstanding release gates.
+
+
+### Priority 2.1 CI evidence update
+
+- GitHub Actions Tests run **#93** (ID `49314728725`) passed on commit `64ec738e8f230c19b3a80758683ab570b34bb478`; all **33 unit tests** passed, including the new external settings refresh lifecycle test.
+- GitHub Actions Tests run **#94** (ID `49314760650`) also passed on `1b275bf46c0b34c7cca698269e92933020e7193a`, the latest documentation checkpoint. The workflow log confirms **33 tests**, all successful.
+- ARM64 Test Bundle run **#58** (ID `49314760668`) was still in progress when this note was written. Do not mark the ARM64 build complete until its final result is checked.
+- The automated tests validate external profile changes appearing in the cached settings, transient HTTP failure retaining the last-known-good settings, recovery after failure, no overlapping refreshes, and task cancellation/restart across disconnect and SSE recovery.
