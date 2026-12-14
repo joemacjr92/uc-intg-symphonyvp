@@ -586,3 +586,18 @@ Check the latest Tests workflow on the final `tests-and-docs` commit, review its
 Tests #251 (run ID `49353439201`) completed successfully on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. Dependency installation, `python -m compileall -q intg_symphonyvp tests`, and all 75 unit tests passed. The workflow had one `unit-tests` job and it completed successfully.
 
 No ARM64 Test Bundle was dispatched. P4 has automated implementation/test/CI closure; it does not claim simulator, physical Remote, or live Symphony VP validation.
+
+
+## P5 release engineering handoff — 2026-12-14
+
+Branch checkpoint:
+
+- `main`: `4c8b40b69e595e1e5a8fdcaf933d53f2104fc3ac` — release-candidate branch now has the P4 runtime, nine test modules, Tests workflow, corrected public README, and `aiohttp==3.14.5` pin.
+- `feature-validation`: `c2a86e7a73ffef449275b0a4bc7605f5a22297c6` — runtime-only development branch; unchanged by this P5 work.
+- `tests-and-docs`: development docs/tests branch; runtime files remain mirrored byte-for-byte.
+
+All 16 runtime files were checked by Git blob SHA and match across `main`, `feature-validation`, and `tests-and-docs`. `main` is three commits ahead of `feature-validation` only because of branch promotion/release-preparation commits; no runtime-file differences were introduced by P5.
+
+The first `main` CI run (#256) passed compilation and 75 tests on `7605b7cc9270c7cf12cd91fcb1342499032c4919`. The current main SHA still needs an exact-head CI run. Do not claim the latest SHA is fully CI-validated until that run is observed.
+
+Next work: get exact-head CI evidence, implement and review the tag-triggered ARM64 release workflow (not the manual Test Bundle), complete the packaging/reference cleanup audit, obtain the user's license decision, perform the package lifecycle checks on the Remote, then update release notes. Creating a tag or publishing a release remains a separate explicit approval. Keep `main` free of development-only documentation and do not merge the divergent `tests-and-docs` branch wholesale.
