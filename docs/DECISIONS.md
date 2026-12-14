@@ -266,3 +266,15 @@ Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e
 ## Dashboard idle-state rendering — 14 December 2026
 
 When Symphony VP reports no active input or engine_running == false, Web Control should return to the same empty-curve state used at startup. Reset both the rendered SVG and the retained lastCurve data; clearing only the path is insufficient because changing curve tabs calls renderCurve() and can redraw the retained data. Keep chart axes/layout visible. A subsequent active LUT repopulates the curve normally. An explicit present: false takes precedence over stale frame metric fields.
+
+
+## Web Control idle-curve reset — validation closure (14 December 2026)
+
+The idle-curve reset is fully validated for the requested behavior. The implementation clears both the rendered SVG and retained LUT state when there is no active input or the engine is stopped, so tab switching cannot redraw stale data. Chart axes/layout remain visible; a new LUT repopulates the graph when processing resumes. Explicit `present: false` takes precedence over stale frame metrics.
+
+- Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`.
+- The user installed the updated ARM64 bundle and visually confirmed: graph clears when content stops; remains blank across graph-tab changes while idle; repopulates when processing resumes.
+- Manual visual validation: **PASS**. No physical Remote control-path test is applicable to this client-side rendering change.
+- Current verified development branch heads before this documentation-only update: `feature-validation` `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; `tests-and-docs` `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`; `main` `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
+
+The next planned implementation task is configurable dashboard HTTP port setup and integration-level persistence (default `9990`). Follow with bind-failure isolation and multiple-device routing coverage. Inspect the existing setup/configuration architecture before making changes.
