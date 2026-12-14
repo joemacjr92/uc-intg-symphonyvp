@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through P3.2 is on `feature-validation` (`cfc7a86`). The matching runtime mirror, P3.2 regression tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Tests #167 and ARM64 Test Bundle #131 passed on exact source/test commit `3514011`; later commits update documentation only. The Display Peak Number write path passed physical Remote verification. Simulator validation remains unperformed, and the user has deferred/skipped the remaining P1/P2 physical checks. Remaining P3–5 work is not complete; this is not a `0.1.0` release.
+> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through P3.2 is on `feature-validation` (`cfc7a86`). The matching runtime mirror, regression tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Tests #167 and ARM64 Test Bundle #131 passed on exact source/test commit `3514011`; later commits update documentation only. The Display Peak Number write path passed physical Remote verification. Simulator validation remains unperformed, and the user has deferred/skipped the remaining P1/P2 physical checks. Remaining P3–5 work is not complete; this is not a `0.1.0` release.
 
 ## Current capabilities
 
@@ -152,3 +152,8 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - Ordinary disconnect/reconnect and standby/wake preserve dashboard registration.
 - Active dashboard SSE subscribers are closed on removal, including when their telemetry queues are full.
 - Tests #167 and ARM64 Test Bundle #131 passed on exact source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
+
+
+## Web Control — idle curve reset
+
+When content stops, the dashboard now clears the cached LUT and its rendered curve/fill/markers, returning to the blank graph state shown at startup. Axes and layout remain in place, and the graph repopulates when a new active LUT arrives. Regression coverage was added; CI is pending at this documentation checkpoint.
