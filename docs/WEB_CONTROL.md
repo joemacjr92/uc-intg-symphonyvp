@@ -9,7 +9,7 @@ The integration includes a packaged, read-only telemetry dashboard exposed throu
 - Remote entity: `intg_symphonyvp/webview.py`
 - Device state and telemetry: the existing `SymphonyVPDevice` and its shared `/api/live` SSE connection
 
-The root-level `web-control/` directory is an earlier standalone prototype retained on the development branch for reference. It is not the runtime server or the assets packaged into the Remote bundle.
+The earlier standalone root-level `web-control/` prototype has been removed. It was not the runtime server or the assets packaged into the Remote bundle.
 
 ## Architecture and behavior
 
