@@ -319,3 +319,20 @@ The user has explicitly chosen not to spend additional time on the deferred test
 - Mirrored `intg_symphonyvp/webview.py` byte-for-byte from `feature-validation` to `tests-and-docs`.
 - Physical Remote validation of invalid URL behavior was not performed and is not claimed.
 
+
+
+---
+
+## Control change — Display Peak Number entity (14 December 2026)
+
+**Implementation and automated regression coverage added; CI pending.**
+
+- Replaced the curated Display Peak Select entity with a Number entity.
+- Advertised range is 0–10,000 nits, step 1 nit, with the value readable from the active profile.
+- The entity prefers the stepper presentation for precise entry across the 10,001-position range. The UC Number entity also supports slider presentation through a user display-mode override or an activity slider widget bound to the same value feature.
+- The device's suggested schema `stops` are no longer treated as the allowed values. Absolute writes accept any value within the advertised range and round to the one-nit step.
+- Increment/decrement use the same serialized per-device write lock as other profile writes. They default to one nit and clamp at 0 and 10,000.
+- Regression tests cover factory entity type/options, arbitrary in-range values, out-of-range rejection, and increment/decrement behavior at the upper boundary.
+- Runtime files `intg_symphonyvp/device.py` and `intg_symphonyvp/tune.py` are mirrored byte-for-byte between `feature-validation` and `tests-and-docs`.
+- No physical Remote validation is claimed yet.
+
