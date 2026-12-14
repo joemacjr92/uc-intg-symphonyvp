@@ -193,3 +193,7 @@ The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passi
 - Runtime source: `feature-validation` commit `bd820d241380c494f3d6d33ebf21c2a8c959a621`.
 - Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on `tests-and-docs` commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
 - No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this task. ARM64 workflow remains manual-only.
+
+## License
+
+This project is distributed under the Mozilla Public License 2.0 (MPL-2.0). See [LICENSE](LICENSE) for the full license text. Source files are covered by MPL-2.0; third-party dependencies and separately identified components remain subject to their respective licenses.
