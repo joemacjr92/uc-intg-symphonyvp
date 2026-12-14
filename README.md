@@ -89,7 +89,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
 | Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, URL override, and idle heartbeat have unit coverage |
-| Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
+| Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
 
@@ -110,7 +110,7 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and contains runtime hardening through Priority 3.1 plus the Display Peak Number entity change.
+- `feature-validation` is the active runtime validation branch and contains runtime hardening through Priority 3.2, including configured-device dashboard cleanup.
 - `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored byte-for-byte here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
@@ -132,8 +132,8 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [ARM64 Test Bundle #76](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032426) — passed on the same commit, including ARM64 build and install archive upload.
 - [Tests #124](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124519) — passed all 35 tests and compilation on `54fbada6b4d15485cc11ae7857da421970615936`.
 - [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
-- The offline-recovery test discrepancy was a synchronization race and is resolved. Priority 2.2 is implemented and CI-tested. Simulator and physical Remote/live-device validation of P1/P2.1/P2.2 remain outstanding.
-- Next task: simulator and physical Remote validation; do not merge to `main` or tag a release without explicit approval.
+- The offline-recovery test discrepancy was a synchronization race and is resolved. Priorities 1–2 are implemented and CI-tested. Physical Remote checks passed for P1.1 and P2.1; P1.2 is deferred to production, P1.3 was skipped, P2.2 is deferred to production, and simulator validation was not performed. Display Peak's focused physical write-path check passed.
+- P3.2 configured-device dashboard cleanup is implemented and CI-tested. Remaining P3 work includes dashboard port configuration, bind-failure isolation, and multiple-device routing. Do not merge to `main` or tag a release without explicit approval.
 
 
 ## Display Peak Number entity — latest validation
@@ -144,3 +144,11 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - Increment/decrement operations default to one nit, share the per-device write lock, and clamp at 0 and 10,000.
 - Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 unit tests passed and the ARM64 install archive was built and uploaded.
 - The documentation commits after that code commit do not change runtime code. Physical Remote validation passed on 14 December 2026: the user confirmed that Display Peak changes were sent successfully and appeared in the Symphony VP web UI. This is a focused write-path validation, not exhaustive boundary or simulator testing.
+
+
+## Priority 3.2 — dashboard device-removal cleanup
+
+- The integration unregisters dashboard state only when a configured Symphony VP device is actually removed, including a full configuration clear.
+- Ordinary disconnect/reconnect and standby/wake preserve dashboard registration.
+- Active dashboard SSE subscribers are closed on removal, including when their telemetry queues are full.
+- Tests #167 and ARM64 Test Bundle #131 passed on exact source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
