@@ -375,7 +375,7 @@ Regression coverage in `tests/test_tune.py` verifies Number entity creation/opti
 
 ## Dashboard idle-state curve reset — 14 December 2026
 
-**Fix implemented; automated CI running.**
+**Fix implemented and automated CI-passing.**
 
 - The Web Control dashboard previously reset metric values and changed the curve status label when the processor became idle, but retained the last LUT in lastCurve and left the SVG curve/fill/markers rendered.
 - The dashboard now clears the cached LUT, tone-curve path, fill, endpoint marker, and Tesseract markers whenever engine_running is explicitly false or there is no active input telemetry.
