@@ -323,7 +323,7 @@ Display Peak physical Remote validation is complete and recorded as PASS for the
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged).
 - `feature-validation`: `cfc7a8615b933da36e6f16af149b08837bb7576b` (P3.2 runtime implementation).
-- `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca` (runtime mirror, P3.2 tests, docs).
+- P3.2 source/test checkpoint on `tests-and-docs`: `3514011bbdcc46c997e369959ca0afc2c610a2ca`; subsequent commits through `44292e738b7cb29b6d7038f7503ab027724b9cae` are documentation-only.
 - Runtime `driver.py` and `web_control/__init__.py` blobs are identical across the development branches.
 - Tests #167 passed on exact commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
 - ARM64 Test Bundle #131 passed on the same commit, including ARM64 build and archive upload.
