@@ -212,13 +212,13 @@ The first run after adding the Priority 1.3 tests exposed a timing assumption in
 
 ## Current next steps
 
-See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. The next engineering priority is Priority 2.1: synchronize settings changed outside the integration, while retaining SSE as the high-rate telemetry path. Do not begin that implementation until the user explicitly directs it.
+See [HANDOFF.md](HANDOFF.md) for the exact next-chat scope and operating constraints. Priority 2.1 external settings synchronization is implemented and CI-passing. The next planned engineering priority is Priority 2.2 (dashboard heartbeat and update-rate control); do not begin it until the user explicitly directs it.
 
 
 
 ## Implementation log — Priority 2.1 (14 December 2026)
 
-**External settings synchronization — implementation and regression tests added; CI validation pending.**
+**External settings synchronization — implemented, regression-tested, and CI-passing.**
 
 Runtime changes are isolated to `feature-validation` and mirrored byte-for-byte to `tests-and-docs`:
 
@@ -229,7 +229,7 @@ Runtime changes are isolated to `feature-validation` and mirrored byte-for-byte 
 - Entity/dashboard updates are published only when the settings payload changes.
 - The task is cancelled and awaited on SSE loss and explicit disconnect before the shared API session is closed.
 
-Regression coverage added in `tests/test_device.py` for externally changed active profiles, transient HTTP failure with last-known-good retention, recovery after failure, no overlapping refresh requests, and task cleanup. CI results and exact tested commit will be recorded after the workflows complete.
+Regression coverage added in `tests/test_device.py` for externally changed active profiles, transient HTTP failure with last-known-good retention, recovery after failure, no overlapping refresh requests, and task cleanup. GitHub Actions Tests run #94 and ARM64 Test Bundle run #58 both passed on exact commit `1b275bf46c0b34c7cca698269e92933020e7193a`; all 33 tests passed and the ARM64 bundle was created successfully.
 
 Simulator and physical Remote validation remain separate outstanding release gates.
 
