@@ -7,7 +7,7 @@ This plan distinguishes implemented code, automated coverage, user-reported live
 
 ## Current baseline
 
-The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, two runtime commits ahead with the Priority 1.1 offline-startup/schema-cache implementation.
+The runtime release target remains on `main` at `bca18c93835ae10347004800aa4bdb09a85c8777`. `feature-validation` is at `31789aad8712d3d9c50097aaf8d9aa7a62e8ed2b`, two runtime commits ahead with the Priority 1.1 offline-startup/schema-cache implementation. `tests-and-docs` is at `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`.
 
 Implemented runtime areas:
 
@@ -27,7 +27,7 @@ Implemented runtime areas:
 - An initial physical Remote smoke test previously succeeded for several sensors and the Web View.
 - The Priority 1.1 regression coverage now exercises offline registration, delayed discovery, repeated failed attempts, recovery without another connect request, and cached tune-control creation. Concurrent writes and external settings changes remain untested.
 
-The earlier GitHub Actions Tests run **#38** (ID `49222666334`) passed on `dev/framework-bootstrap`. More recently, Tests run **#58** (ID `49310079129`) passed on `tests-and-docs` commit `e9dc539879922409a5562d1fc2513530a26124de`: dependency installation, compilation, and all 27 unit tests passed against the pinned `ucapi-framework==1.10.0` and `ucapi==0.8.0`. This validates the Priority 1.1 automated test scope, not physical Remote behavior.
+The earlier GitHub Actions Tests run **#38** (ID `49222666334`) passed on `dev/framework-bootstrap`. Tests run **#60** (ID `49310282853`) passed on the current `tests-and-docs` head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`: dependency installation, compilation, and the full unit-test suite passed against pinned `ucapi-framework==1.10.0` and `ucapi==0.8.0`. ARM64 Test Bundle run **#24** (ID `49310282827`) also passed on that exact commit, including ARM64 PyInstaller build and install archive creation. These results validate automated coverage and packaging, not physical Remote behavior.
 
 ## Priority 1 — connection and write correctness
 
@@ -165,7 +165,7 @@ Regression coverage is maintained on `tests-and-docs`, with matching runtime fil
 - `bf8fbc0af26c381939a4348fb6c5795b4481795b` adds a slow initial-discovery test.
 - `e9dc539879922409a5562d1fc2513530a26124de` verifies the cached entity is unavailable while offline and becomes available after automatic recovery, without another connect or subscribe call.
 
-**Automated validation:** GitHub Actions Tests run **#58**, ID `49310079129`, passed on exact commit `e9dc539879922409a5562d1fc2513530a26124de`. Dependency installation, `compileall`, and all **27 unit tests** passed using Python 3.11 and the repository-pinned UCAPI dependencies.
+**Automated validation:** GitHub Actions Tests run **#60**, ID `49310282853`, passed on exact current branch head `a40f61ef4cfce056d3f63c3718f982c401ad0a8c`. Dependency installation, `compileall`, and the full unit-test suite passed using Python 3.11 and the repository-pinned UCAPI dependencies. ARM64 Test Bundle run **#24**, ID `49310282827`, also passed on that exact commit: test/compile, ARM64 PyInstaller build, Remote bundle preparation, archive creation, and artifact upload all succeeded.
 
 **Still not tested:** Unfolded Circle simulator, physical Remote, and recovery against the user's live Symphony VP processor. The final physical Remote checklist remains a release gate; automated success does not substitute for that validation.
 
