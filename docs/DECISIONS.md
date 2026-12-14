@@ -396,13 +396,20 @@ The user explicitly approved removal after the packaging/runtime reference audit
 - `pyproject.toml` declares the package license as `MPL-2.0`; the public README links to the license.
 - This is a repository licensing/documentation change only. No runtime implementation or dependency code was changed. Existing third-party dependencies retain their own licenses.
 
-## Backup configuration schema-cache review — open item (14 December 2026)
+## Backup configuration schema-cache review — closed (14 December 2026)
 
-The existing implementation decision is to persist the last-known schema per device in the integration configuration so schema-derived entities can be registered when Symphony VP is unavailable during startup. The cache is retained across disconnects and refreshed after successful discovery.
+**Decision: retain the complete per-device `schema_cache` in `SymphonyVPConfig` and in the integration configuration backup. Do not remove, relocate, or trim it for release 0.1.0.**
 
-The user has now reviewed the Remote's exported backup configuration and observed that the saved integration entry contains a substantial `schema_cache` (processor/profile parameter definitions, groups, labels, options, ranges, defaults, units, help text, and conditional-visibility metadata).
+The review traced the config dataclass, device discovery/refresh, offline startup and reconnect behavior, and the pinned `ucapi-framework==1.10.0` backup/restore implementation.
 
-**This is a review item, not a decision to remove or relocate the cache.** Before changing behavior, inspect the current serialization, restore, refresh, and version-compatibility paths and the associated regression tests. Determine whether UC's configuration backup is the intended persistence boundary for offline schema recovery, whether cache size is acceptable, and how stale/incompatible schema data is handled. Preserve offline entity registration and automatic recovery unless a replacement design demonstrably retains those behaviors.
+- The schema cache is required to register schema-derived entities when Symphony VP is offline during integration startup. The device loads the restored cache before connection discovery; the framework's generic dataclass serialization includes it in the integration-specific setup backup, and restore reconstructs the device configuration before the device is added.
+- The cache is retained across disconnects. Successful discovery validates the top-level schema shape and replaces/persists the cache; failed discovery leaves the last-known cache available.
+- The inspected backup is 46,655 bytes in total. The pretty-printed schema cache occupies approximately 38,259 characters. It contains schema metadata and definitions (including help text, groups, choices, ranges, defaults, units, and conditional visibility), not a snapshot of current picture settings or credentials. This is a modest absolute size for the offline-registration value it provides.
+- Retaining the full schema also preserves definitions for future schema-derived controls. Trimming it to today's exposed allowlist would discard useful offline definitions without a meaningful absolute backup-size benefit.
+- Moving the cache to a separate persistence mechanism would require custom backup/restore, migration, and synchronization behavior and could break offline registration after restore. No such replacement is justified for this release.
+- Existing physical validation already confirmed offline startup with cached-schema entity registration and automatic recovery after connectivity returned. Do not repeat those checks as part of this review.
 
-No runtime or backup-format change is authorized by this note. Present findings and a narrow proposal before implementation.
+**Separate hardening findings (not release-scope changes):** runtime discovery currently checks for an `api_version` field but does not enforce exact version compatibility in the same way as the setup probe; nested cache validation is shallow; the cache has no age/revision marker; and a refreshed schema does not necessarily reconstruct already-registered entities when the schema changes. These should be addressed as separately scoped hardening work with focused regression tests. They do not justify changing the persistence boundary now.
+
+No runtime code or backup format was changed. This review is closed with the existing persistence decision retained.
 
