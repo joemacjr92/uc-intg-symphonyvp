@@ -249,3 +249,30 @@ Preserve branch boundaries:
 
 Proceed to **P3.2 — unregister a device only when the configured device is actually removed**. Inspect the pinned framework lifecycle/removal path before coding. Ensure ordinary disconnect/reconnect does not unregister dashboard state. Keep the runtime/tests/docs branch boundaries and byte-identical runtime mirror.
 
+
+
+---
+
+# Handoff update — 14 December 2026 (Display Peak numeric control)
+
+## Scope completed in code; CI pending at this checkpoint
+
+The user requested replacing the Symphony VP Display Peak Select with a Number entity.
+
+- `feature-validation` now creates `number.<device>.tune_display_peak` with min 0, max 10,000, step 1, unit `nits`, and preferred `stepper` display mode.
+- The schema's suggested `stops` no longer restrict the entity's advertised/writeable values.
+- The same Number entity supports slider presentation through a user display-mode override or an activity slider widget bound to its value feature.
+- Absolute writes validate the requested bounds and one-nit step. Increment/decrement use the per-device write lock and default to one nit, clamped at 0 and 10,000.
+- `device.py` and `tune.py` are mirrored byte-for-byte to `tests-and-docs`.
+- `tests/test_tune.py` covers entity type/options, arbitrary in-range writes, out-of-range rejection, and increment/decrement at the upper bound.
+- `DECISIONS.md` and `TESTING.md` reflect the revised decision and implementation.
+- Physical Remote validation has not been performed.
+
+## Next steps
+
+1. Verify the full unit-test workflow and ARM64 bundle workflow on the current `tests-and-docs` head.
+2. If CI passes, report the exact commits and leave physical validation to the user's choice.
+3. Resume P3.2 only when the user wants to return to the lifecycle work.
+
+All standing branch rules remain in force: runtime only on `feature-validation`; tests/docs and runtime mirrors on `tests-and-docs`; `main` untouched; no merge, tag, or release without explicit approval.
+
