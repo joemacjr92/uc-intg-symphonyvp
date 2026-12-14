@@ -255,7 +255,7 @@ Proceed to **P3.2 — unregister a device only when the configured device is act
 
 # Handoff update — 14 December 2026 (Display Peak numeric control)
 
-## Scope completed in code; CI pending at this checkpoint
+## Implementation and CI validation complete
 
 The user requested replacing the Symphony VP Display Peak Select with a Number entity.
 
@@ -266,13 +266,14 @@ The user requested replacing the Symphony VP Display Peak Select with a Number e
 - `device.py` and `tune.py` are mirrored byte-for-byte to `tests-and-docs`.
 - `tests/test_tune.py` covers entity type/options, arbitrary in-range writes, out-of-range rejection, and increment/decrement at the upper bound.
 - `DECISIONS.md` and `TESTING.md` reflect the revised decision and implementation.
+- Tests run **#142** passed all 40 tests on exact commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`.
+- ARM64 Test Bundle run **#104** passed on that same exact commit, including ARM64 build and archive upload.
 - Physical Remote validation has not been performed.
 
 ## Next steps
 
-1. Verify the full unit-test workflow and ARM64 bundle workflow on the current `tests-and-docs` head.
-2. If CI passes, report the exact commits and leave physical validation to the user's choice.
-3. Resume P3.2 only when the user wants to return to the lifecycle work.
+1. If desired, install and verify the updated integration on the physical Remote; no physical validation is claimed.
+2. Resume P3.2 only when the user wants to return to the lifecycle work.
 
 All standing branch rules remain in force: runtime only on `feature-validation`; tests/docs and runtime mirrors on `tests-and-docs`; `main` untouched; no merge, tag, or release without explicit approval.
 
