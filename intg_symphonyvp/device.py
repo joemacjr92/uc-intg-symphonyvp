@@ -31,6 +31,7 @@ class SymphonyVPDevice(PollingDevice):
         self._connect_lock = asyncio.Lock()
         self._settings_refresh_task: asyncio.Task[None] | None = None
         self._status: dict[str, Any] | None = None
+        self._last_status_at = 0.0
         cached_schema = getattr(device_config, "schema_cache", {})
         self._schema: dict[str, Any] = dict(cached_schema) if isinstance(cached_schema, dict) else {}
         self._settings: dict[str, Any] = {}
@@ -68,6 +69,25 @@ class SymphonyVPDevice(PollingDevice):
         return self._status
 
     @property
+    def compare_active(self) -> bool | None:
+        """Return the live Compare state, or None when telemetry is missing/stale."""
+        if (not self.is_connected or self._last_status_at <= 0
+                or time.monotonic() - self._last_status_at > 2.0):
+            return None
+        return self._compare_active_from_status(self._status)
+
+    @staticmethod
+    def _compare_active_from_status(status: dict[str, Any] | None) -> bool | None:
+        """Interpret the API's compare_s countdown without confusing saved bypass."""
+        if not isinstance(status, dict):
+            return None
+        remaining = status.get("compare_s")
+        if (isinstance(remaining, bool) or not isinstance(remaining, (int, float))
+                or not math.isfinite(remaining) or remaining < 0):
+            return None
+        return remaining > 0
+
+    @property
     def schema(self) -> dict[str, Any]:
         return self._schema
 
@@ -103,7 +123,11 @@ class SymphonyVPDevice(PollingDevice):
     def _publish_telemetry_update(self, previous_status: dict[str, Any]) -> None:
         """Keep dashboard telemetry full-rate while coalescing routine native updates."""
         web_control_server.publish(self)
-        important_change = any(
+        compare_changed = (
+            self._compare_active_from_status(previous_status)
+            != self._compare_active_from_status(self._status)
+        )
+        important_change = compare_changed or any(
             previous_status.get(section) != (self._status or {}).get(section)
             for section in ("input", "output", "processing", "engine_running")
         )
@@ -224,6 +248,7 @@ class SymphonyVPDevice(PollingDevice):
                 raise ValueError("Symphony VP returned an invalid /api/status response")
             await self.refresh_settings(publish=False)
             self._status = status
+            self._last_status_at = time.monotonic()
             self._live = True
             self._start_settings_refresh()
             self._retry_delay = _INITIAL_RETRY_DELAY
@@ -334,20 +359,46 @@ class SymphonyVPDevice(PollingDevice):
                 _LOG.exception("[%s] Unable to update processor setting %s", self.name, key)
                 return False
 
-    async def start_compare(self) -> bool:
-        """Start Symphony's documented 30-second temporary bypass comparison."""
+    async def toggle_compare(self) -> bool:
+        """Toggle the temporary Compare bypass using fresh /api/live state."""
         if not self.is_connected:
             return False
+        active = self.compare_active
+        if active is None:
+            _LOG.warning("[%s] Cannot toggle Compare without fresh compare_s telemetry", self.name)
+            return False
+
+        seconds = 0 if active else 30
         try:
-            await self._client.request("POST", "/api/compare", {"seconds": 30})
-            status = await self._client.get("/api/status")
-            if not isinstance(status, dict):
-                raise ValueError("Invalid status response after starting Compare")
-            self._status = status
+            result = await self._client.request(
+                "POST", "/api/compare", {"seconds": seconds}
+            )
+            if not isinstance(result, dict):
+                raise ValueError("Invalid response after changing Compare mode")
+            remaining = result.get("compare_s")
+            if (isinstance(remaining, bool) or not isinstance(remaining, (int, float))
+                    or not math.isfinite(remaining) or remaining < 0):
+                raise ValueError("Compare response did not contain a valid compare_s value")
+            processing = result.get("processing")
+            setting = result.get("setting")
+            if processing not in ("on", "bypass") or setting not in ("on", "bypass"):
+                raise ValueError("Compare response did not contain valid processing state")
+            if (remaining > 0) != (seconds > 0):
+                raise ValueError("Compare response did not confirm the requested state")
+
+            # The command response is authoritative immediately; subsequent SSE
+            # snapshots continue to track the countdown and automatic expiry.
+            self._status = dict(self._status or {})
+            self._status.update({
+                "compare_s": remaining,
+                "processing": processing,
+                "setting": setting,
+            })
+            self._last_status_at = time.monotonic()
             self.push_update()
             return True
         except Exception:
-            _LOG.exception("[%s] Unable to start Compare mode", self.name)
+            _LOG.exception("[%s] Unable to toggle Compare mode", self.name)
             return False
 
     async def _mark_offline(self) -> None:
@@ -355,6 +406,7 @@ class SymphonyVPDevice(PollingDevice):
             return
         self._live = False
         self._status = None
+        self._last_status_at = 0.0
         await self._stop_settings_refresh()
         _LOG.warning("[%s] Lost the Symphony VP live feed", self.name)
         self.push_update()
@@ -372,8 +424,10 @@ class SymphonyVPDevice(PollingDevice):
 
         try:
             async for payload in self._client.live_status():
+                self._last_status_at = time.monotonic()
                 if not self._live:
                     self._status = payload
+                    self._last_status_at = time.monotonic()
                     self._live = True
                     _LOG.info("[%s] Symphony VP live feed is back", self.name)
                     self.events.emit(DeviceEvents.CONNECTED, self.identifier)
@@ -400,6 +454,7 @@ class SymphonyVPDevice(PollingDevice):
         finally:
             self._live = False
             self._status = None
+            self._last_status_at = 0.0
             self._settings = {}
             self._next_retry_at = 0.0
             await self._client.close()
