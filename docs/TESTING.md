@@ -88,6 +88,12 @@ Important qualifications:
 
 ### 5. Web View and package validation
 
+- [ ] Add an optional Embedded Web Control HTTP port field to the existing integration setup/configuration flow; default it to `9990`.
+- [ ] Validate the configured dashboard port as a whole number from `1` through `65535`. Do not attempt a setup-time connection or bind test: the embedded server is not running during setup.
+- [ ] Persist the selected dashboard port as integration-level configuration shared by all configured Symphony VP devices.
+- [ ] At runtime, bind the embedded server to the configured port; this bind is the definitive availability check.
+- [ ] If the port is occupied or the server otherwise fails to start, log the failure and continue native integration startup without advertising the Web View entity.
+- [ ] Ensure the Remote-advertised Web View URL uses the actual configured dashboard port, including when a published URL override is used.
 - [ ] Confirm the optional Web View server starts on the configured bind/port.
 - [ ] Confirm dashboard startup failure does not block native integration startup.
 - [ ] Confirm Remote Web View URL is reachable for local and external deployments.
