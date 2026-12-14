@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation`. The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Priority 2.1 validation passed: all 33 unit tests and the ARM64 Test Bundle workflow succeeded on exact source/documentation commit `1b275bf`. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
+> **Development checkpoint (14 December 2026):** The release target `main` remains unchanged at `bca18c9`. Runtime hardening through Priority 1.3 and Priority 2.1 external settings synchronization is on `feature-validation` (`2be696c`). The matching runtime mirror, tests, CI workflows, and development documentation are maintained on `tests-and-docs`. Priority 2.1 passed all 33 unit tests and the ARM64 Test Bundle workflow; the latest full test and ARM64 workflows also passed against the `tests-and-docs` checkpoint `a07a159`. This is not a `0.1.0` release: simulator and physical Remote validation remain outstanding, followed by the remaining Priority 2.2–5 work.
 
 ## Current capabilities
 
@@ -86,7 +86,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Profile/tune/processor entities | Implemented; unit coverage exists for schema handling, value validation, and dependencies |
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; unit test covers disconnect and recovery |
-| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow passed |
+| External settings synchronization | Implemented; 33-test suite and ARM64 bundle workflow passed; latest full CI also passed |
 | Embedded dashboard | Implemented; HTTP routing, per-device routing, initial SSE state, and URL override have unit coverage |
 | Remote smoke test | Initial smoke test passed: sensor updates and Web View launch worked |
 | Exhaustive control validation | Outstanding |
@@ -109,7 +109,7 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and is ahead of `main` with the Priority 1.1–1.3 hardening and Priority 2.1 settings synchronization changes.
+- `feature-validation` is the active runtime validation branch and is eight commits ahead of `main` with Priority 1.1–1.3 hardening and Priority 2.1 settings synchronization.
 - `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
@@ -122,3 +122,12 @@ The old root-level `web-control/` directory is a standalone prototype retained f
 - [GitHub Issues](https://github.com/joemacjr92/uc-intg-symphonyvp/issues)
 - [Repository and releases](https://github.com/joemacjr92/uc-intg-symphonyvp)
 - [Unfolded Circle Community](https://unfolded.community/)
+
+
+## Latest development validation
+
+- [Tests #104](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333649) — passed against `tests-and-docs` checkpoint `a07a159`.
+- [ARM64 Test Bundle #68](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49315333650) — passed against the same checkpoint.
+- The runtime `device.py` mirror is byte-identical between `feature-validation` and `tests-and-docs`.
+- Automated CI is green. Simulator and physical Remote validation of P1/P2.1 remain outstanding.
+- Next planned work: Priority 2.2 dashboard heartbeat and update-rate control. Do not begin without explicit direction.
