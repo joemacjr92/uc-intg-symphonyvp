@@ -68,14 +68,19 @@ Add **Symphony VP** in the Remote's integration settings and provide:
 - Device Name.
 - IP Address or Hostname.
 - HTTP Port (defaults to `80`).
+- Dashboard HTTP Port (defaults to `9990`); this setting is shared by all configured devices and requires an integration restart to take effect.
 
-The embedded dashboard has separate network settings:
+The dashboard port is saved once at integration scope in `web_control.json`, not in each device's connection record. The setup field is available when adding or updating a device, and the selected port applies to every configured device. Changes take effect after restarting the integration.
+
+The embedded dashboard also supports these network environment variables:
 
 | Environment variable | Default | Purpose |
 |---|---:|---|
-| `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | Dashboard HTTP port |
+| `UC_SYMPHONY_WEBVIEW_PORT` | Saved setting, otherwise `9990` | Overrides the dashboard port configured in setup |
 | `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Dashboard bind address |
 | `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Explicit base URL override reachable by the Remote |
+
+Port precedence is `UC_SYMPHONY_WEBVIEW_PORT` (when set), then the saved setup value, then `9990`. `UC_SYMPHONY_WEBVIEW_BIND` independently controls the listener address. `UC_SYMPHONY_WEBVIEW_URL` overrides only the URL advertised to the Remote; it does not change the listener port.
 
 For an external integration host, ensure the Remote can reach the host and port. Set the URL override when Docker port mapping, reverse proxying, or network routing makes automatic address selection unsuitable.
 
