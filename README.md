@@ -93,7 +93,7 @@ For an external integration host, ensure the Remote can reach the host and port.
 | Compare action | Implemented; live action behavior still needs explicit confirmation |
 | SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
 | External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
-| Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, and retry behavior have unit coverage; multi-device isolation remains pending |
+| Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, retry behavior, and multi-device SSE/route isolation have unit coverage |
 | Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
 | Exhaustive control validation | Outstanding |
 | Release package | Must be built and inspected on the ARM64 workflow before release |
@@ -115,7 +115,7 @@ The GitHub Actions test workflow runs compilation and unittest discovery on Pyth
 ## Repository layout and branch policy
 
 - `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and contains runtime hardening through P3 dashboard bind-failure isolation, including configured-device dashboard cleanup.
+- `feature-validation` is the active runtime validation branch and contains runtime hardening through P3 multi-device dashboard isolation, including configured-device cleanup and SSE removal-race protection.
 - `tests-and-docs` holds tests, CI/build workflows, development documentation, and the standalone Web Control prototype. Runtime files are mirrored byte-for-byte here for CI.
 - `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
 - Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
@@ -180,3 +180,15 @@ The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passi
 - Tests #213 (run ID 49346498187) passed compilation and all 63 unit tests on exact commit 78e5777558205a9a95bb0291c5571b88c1122951.
 - No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this change. The ARM64 workflow remains manual-only.
 - Remaining P3 work: explicit two-device dashboard HTTP/SSE isolation and lifecycle tests.
+
+
+## Priority 3 — multi-device dashboard isolation (14 December 2026)
+
+- Each configured device has its own dashboard URL and initial SSE status/connection event.
+- Telemetry publishing is isolated in both directions; an update from one device is not delivered to the other device's subscriber.
+- Removing one device closes only its subscriber and removes only its route; the other device remains available and continues receiving updates.
+- Ordinary disconnect/reconnect preserves the existing dashboard registration and subscriber.
+- A race during delayed SSE response preparation was reproduced. The runtime now rechecks device registration after the await and refuses to create a subscriber if that exact device instance was removed.
+- Runtime source: `feature-validation` commit `bd820d241380c494f3d6d33ebf21c2a8c959a621`.
+- Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on `tests-and-docs` commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
+- No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this task. ARM64 workflow remains manual-only.
