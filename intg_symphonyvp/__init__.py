@@ -12,6 +12,7 @@ from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.driver import SymphonyVPDriver
 from intg_symphonyvp.setup_flow import SymphonyVPSetupFlow
 from intg_symphonyvp.web_control import web_control_server
+from intg_symphonyvp.web_control.settings import WebControlSettings
 
 try:
     with (Path(__file__).parent.parent / "driver.json").open(encoding="utf-8") as file:
@@ -30,12 +31,14 @@ async def main() -> None:
         format="%(asctime)s | %(levelname)-8s | %(name)-25s | %(message)s",
     )
     driver = SymphonyVPDriver()
+    config_path = get_config_path(driver.api.config_dir_path or "")
+    web_control_settings = WebControlSettings(config_path)
     try:
+        web_control_server.configure_port(web_control_settings.effective_port())
         await web_control_server.start()
     except Exception:
         # The dashboard is optional: never prevent native integration startup.
         _LOG.exception("Unable to start optional Symphony VP Web Control server")
-    config_path = get_config_path(driver.api.config_dir_path or "")
     config_manager = BaseConfigManager(
         config_path, add_handler=driver.on_device_added,
         remove_handler=driver.on_device_removed, config_class=SymphonyVPConfig,
