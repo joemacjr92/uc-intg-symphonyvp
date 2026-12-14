@@ -42,6 +42,8 @@ class ApiClientTests(unittest.TestCase):
             "https://vp.local",
             "ftp://vp.local",
             "vp.local/path",
+            "http://vp.local?",
+            "http://vp.local#",
             "vp.local:8080",
             "bad host",
             "999.1.1.1",
