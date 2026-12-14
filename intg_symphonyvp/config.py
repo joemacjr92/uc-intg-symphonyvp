@@ -22,6 +22,9 @@ def normalize_host(host: str) -> str:
     if not value:
         raise ValueError("IP address or hostname is required.")
 
+    if "?" in value or "#" in value:
+        raise ValueError("Enter only an IP address or hostname, without a query or fragment.")
+
     # Accept bracketed or unbracketed IPv6 input, but store it unbracketed.
     ipv6_candidate = value[1:-1] if value.startswith("[") and value.endswith("]") else value
     try:
