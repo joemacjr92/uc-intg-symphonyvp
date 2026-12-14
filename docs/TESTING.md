@@ -1,6 +1,6 @@
 # Hardening, Validation, and First Release Plan
 
-**Checkpoint:** 14 December 2026 — Priorities 1.1–1.3 and 2.1–2.2 implemented; automated CI passing  
+**Checkpoint:** 14 December 2026 — Priorities 1–4 implemented; P4 CI validation pending  
 **Target:** First public release, `0.1.0`
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
@@ -8,8 +8,8 @@ This plan distinguishes implementation, automated coverage, simulator testing, p
 ## Current baseline
 
 - `main`: `bca18c93835ae10347004800aa4bdb09a85c8777` (unchanged release target).
-- `feature-validation`: `47824a07bc3b04a5d0816bcab18865f09ea22887` (runtime through Priority 2.2).
-- `tests-and-docs`: current branch contains mirrored runtime, regression tests, workflows, and docs; recheck its live head before work. The P2.2 code/test source commit validated by CI was `54fbada6b4d15485cc11ae7857da421970615936`.
+- `feature-validation`: `889f626bc432f66f7f9bf245ed6823560a85648a` (runtime through Priority 4 setup/API validation).
+- `tests-and-docs`: current branch contains mirrored runtime, regression tests, workflows, and docs; recheck its live head before work. P3 CI passed on `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`; P4 validation is pending.
 - Tests run #124 and ARM64 Test Bundle #88 both passed against exact commit `54fbada6b4d15485cc11ae7857da421970615936`.
 
 Implemented runtime areas:
@@ -97,11 +97,14 @@ These are release blockers. Implement each with focused regression tests before 
 
 ## Priority 4 — setup and API validation
 
-- [ ] Normalize the setup host input by trimming whitespace and removing an optional `http://` scheme and trailing slashes; reject unsupported schemes/paths clearly rather than constructing malformed base URLs.
-- [ ] Handle bare IPv6 literals correctly when building the API base URL, including bracket formatting where required.
-- [ ] Require the API probe response to contain `api_version == 1`; reject unsupported or missing versions with a useful setup error.
-- [ ] Add tests for hostname, IPv4, bare IPv6, whitespace, scheme/trailing slash normalization, invalid hosts, and API-version mismatch.
-- [ ] Continue validating Symphony API ports as integers from 1 through 65535; dashboard-port validation is complete under Priority 3.
+**Status: implementation and focused regression coverage added; awaiting the Tests workflow result.**
+
+- [x] Normalize setup host input by trimming whitespace, accepting an optional `http://` scheme, and removing trailing slashes.
+- [x] Reject unsupported schemes, paths, credentials, query/fragment components, embedded ports, malformed IP literals, and invalid hostnames with useful setup errors.
+- [x] Handle bare and bracketed IPv6 literals; the shared API URL builder adds brackets where required.
+- [x] Require `api_version` to be exactly integer `1`; missing, unsupported, boolean, floating-point, and string values are rejected.
+- [x] Add focused tests for hostname, IPv4, bare/bracketed IPv6, whitespace, scheme/trailing-slash normalization, invalid hosts, IPv6 probe URLs, and API-version mismatch.
+- [x] Preserve strict Symphony API port validation as a whole number from 1 through 65535.
 
 ## Priority 5 — release engineering and cleanup
 
@@ -443,3 +446,16 @@ Simulator and physical Remote validation remain separate release gates only wher
 - Tests workflow #228 (run ID `49350780551`) passed compilation and all 68 unit tests on exact test commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
 - ARM64 Test Bundle was not dispatched. No simulator, physical Remote, or live Symphony VP validation was performed for this task.
 - P3 multi-device dashboard isolation is closed for automated regression coverage. Do not infer physical/live-device validation from CI.
+
+
+## Implementation log — Priority 4 setup and API validation (14 December 2026)
+
+Runtime changes are on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`:
+
+- `config.py` centralizes host normalization and base-URL construction. It accepts hostnames, IPv4, bare/bracketed IPv6, whitespace, optional `http://`, and trailing slashes. It rejects malformed or ambiguous URL/host input before a connection attempt.
+- `setup_flow.py` validates and normalizes the host before probing and persists the normalized bare host.
+- `api_client.py` and `probe.py` use the same URL builder, including IPv6 bracket formatting.
+- `probe.py` requires the `/api/info` response to contain exact integer `api_version: 1` and returns specific errors for missing or unsupported versions.
+- API port validation remains 1–65535 and continues to reject booleans, fractional values, malformed strings, and out-of-range values.
+
+Tests added in `test_setup_flow.py`, `test_api_client.py`, and `test_probe.py`. Compilation and full-suite CI status will be recorded once the workflow completes. No ARM64 bundle, simulator, physical Remote, or live-device validation was performed for P4.
