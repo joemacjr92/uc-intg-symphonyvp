@@ -2,7 +2,7 @@
 
 A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
 
-> **Release status (14 December 2026):** The first release candidate is on `main` at `bca18c9`. The native integration and embedded Live Dashboard are implemented. An initial smoke test on the Remote succeeded for sensor updates and Web View launch. Tomorrow's work is a focused hardening pass, full test run, ARM64 package validation, and the first public `0.1.0` release. This is not yet a claim that every control has been exhaustively validated.
+> **Development checkpoint (14 December 2026):** The release target `main` remains at `bca18c9`. Runtime hardening through Priority 1.3 is on `feature-validation` (`b101fe2`). The matching runtime mirror, 32-test suite, CI workflows, and development documentation are maintained on `tests-and-docs`. Tests run #75 and ARM64 Test Bundle run #39 both passed against exact source commit `01c4e64`. This is not a `0.1.0` release: simulator and physical Remote validation and remaining Priority 2–5 work are still outstanding.
 
 ## Current capabilities
 
