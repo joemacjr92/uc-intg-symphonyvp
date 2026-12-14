@@ -263,3 +263,12 @@ The documentation-only refresh generated additional workflow runs. At the time o
 - No runtime files or test code were changed by the documentation refresh. The new branch-head workflow results must be checked before treating CI as green at the latest docs checkpoint.
 
 Investigate the offline-recovery test failure if it reproduces. Compare the exact test/runtime blobs across the run commits before changing implementation or test timing.
+
+
+## CI discrepancy investigation — 14 December 2026
+
+- Tests #107 failed in `test_goes_offline_and_recovers`; the same test failure caused ARM64 Test Bundle #75 to stop during its preliminary unit-test job, before the bundle build.
+- Tests #111 passed all 33 tests on exact source commit `2d6882aaad5459be77249b8de7dfcd867d836684`, which was also the source commit for ARM64 run #75. The runtime and test blobs were unchanged, so the different outcomes are consistent with a timing-sensitive assertion rather than a source-code difference.
+- Root cause in the test synchronization was identified: the test treated `device.is_connected`, settings worker creation, and an entity update as proof that the replacement SSE request had reached the server. Those occur earlier in the lifecycle.
+- Corrected `test_goes_offline_and_recovers` to wait explicitly until the mock server observes its second `/api/live` request, then assert one active stream. Test-only commit: `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
+- **Pending:** rerun full Tests and ARM64 Test Bundle workflows against the correction. Do not claim green CI or alter runtime until those results are available.
