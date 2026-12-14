@@ -447,16 +447,18 @@ class SymphonyVPDevice(PollingDevice):
         self._schedule_retry()
 
     async def disconnect(self) -> None:
-        self._cancel_pending_native_update()
-        await self._stop_settings_refresh()
-        try:
-            await super().disconnect()
-        finally:
-            self._live = False
-            self._status = None
-            self._last_status_at = 0.0
-            self._settings = {}
-            self._next_retry_at = 0.0
-            await self._client.close()
-            self.push_update()
+        """Serialize full teardown against an in-progress initial connection."""
+        async with self._connect_lock:
+            self._cancel_pending_native_update()
+            await self._stop_settings_refresh()
+            try:
+                await super().disconnect()
+            finally:
+                self._live = False
+                self._status = None
+                self._last_status_at = 0.0
+                self._settings = {}
+                self._next_retry_at = 0.0
+                await self._client.close()
+                self.push_update()
         _LOG.info("[%s] Symphony VP connection closed", self.name)
