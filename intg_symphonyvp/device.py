@@ -137,18 +137,20 @@ class SymphonyVPDevice(PollingDevice):
             )
 
     async def set_active_profile(self, profile_id: str) -> bool:
-        if not self.is_connected or not any(p.get("id") == profile_id for p in self.profiles):
-            return False
-        try:
-            result = await self._client.request("POST", "/api/active", {"id": profile_id})
-            if not isinstance(result, dict) or not isinstance(result.get("profiles"), list):
-                raise ValueError("Invalid settings response after profile selection")
-            self._settings = result
-            self.push_update()
-            return True
-        except Exception:
-            _LOG.exception("[%s] Unable to select profile %s", self.name, profile_id)
-            return False
+        """Serialize profile selection against numeric read/modify/write commands."""
+        async with self._write_lock:
+            if not self.is_connected or not any(p.get("id") == profile_id for p in self.profiles):
+                return False
+            try:
+                result = await self._client.request("POST", "/api/active", {"id": profile_id})
+                if not isinstance(result, dict) or not isinstance(result.get("profiles"), list):
+                    raise ValueError("Invalid settings response after profile selection")
+                self._settings = result
+                self.push_update()
+                return True
+            except Exception:
+                _LOG.exception("[%s] Unable to select profile %s", self.name, profile_id)
+                return False
 
     async def set_profile_value(self, key: str, value: Any) -> bool:
         """Serialize an absolute profile write against all other profile writes."""
