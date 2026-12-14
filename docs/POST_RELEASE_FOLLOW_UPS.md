@@ -53,7 +53,7 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 ## 3. Correct and complete the public README
 
 **Priority:** Medium — documentation accuracy  
-**Status:** Open.
+**Status:** README updated on `feature-validation`; content verified against the current sensor definitions and setup flow.
 
 ### Findings
 
@@ -76,9 +76,9 @@ In a scratch copy, making `disconnect()` acquire the per-device `_connect_lock` 
 
 ### Planned work
 
-- [ ] Expand the README sensor table to document all 31 registered sensor entities, retaining the existing 20 and adding the 11 listed above.
-- [ ] Document the Dashboard HTTP Port setup field, including its purpose, default behavior, and applicable constraints, after verifying those details against the current setup flow and implementation.
-- [ ] Check the README against the current setup flow and packaged behavior for any related wording that became inaccurate.
+- [x] Expand the README sensor table to document all 31 registered sensor entities, retaining the existing 20 and adding the 11 listed above.
+- [x] Document the Dashboard HTTP Port setup field, including its purpose, shared integration-wide scope, default 9990, valid range 1–65535, saved-setting/environment-override precedence, and restart requirement.
+- [x] Check the README against the current setup flow and settings implementation; distinguish the dashboard listener port from the Symphony VP API port, listener bind address, and advertised dashboard URL.
 
 **Acceptance criteria:** The README documents all 31 registered sensor entities and accurately documents Dashboard HTTP Port setup.
 
