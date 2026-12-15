@@ -39,7 +39,7 @@ All nine command bindings remain represented. The two-page layout and command bi
 - Authoritative Tests workflow #429 (run ID 49615428908) passed compilation and all 106 tests on exact `tests-and-docs` commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
 - Simulator command-path validation passed.
 - Physical Remote command operation and the two-page UI were validated.
-- ARM64 test artifact was installed and the physical Remote UI was tested successfully.
+- The ARM64 test artifact used for physical Remote validation was built before the 0.2.0 version bump (with 0.1.1 metadata). No v0.2.0 ARM64 package has been built yet; that remains a separate gate requiring approval for manual workflow dispatch.
 
 Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. This candidate has not yet been promoted to `main`, tagged, or published.
 
