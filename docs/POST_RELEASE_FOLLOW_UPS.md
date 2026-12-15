@@ -8,12 +8,12 @@ The four corrective items tracked below are **closed for v0.1.1**. Historical un
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
 | `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | `04a84d3da21681919c69e2568b5739f23e54fbc5` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - `main` is release-only; `feature-validation` is the runtime development branch; `tests-and-docs` owns tests, test CI, engineering docs, and the byte-identical runtime mirror.
 - The local clone is synchronized, clean, and on `main`; GitHub has no open pull requests.
 - All 16 runtime files are byte-identical across the three branches.
-- Tests workflow [#350](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49446567337) passed on exact `tests-and-docs` HEAD `04a84d3da21681919c69e2568b5739f23e54fbc5` (83-test suite).
+- Tests workflow [#354](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449091422) passed on exact pre-final-documentation HEAD `7f25f67088177583a3f9c50e4f7f63635355bf3d` (83-test suite). The subsequent changes are documentation-only; verify the latest workflow run before starting runtime work.
 - No new development scope has been selected. The corrective tracker is not an authorization to reopen completed items or start unrelated work.
 - Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval. Never merge `tests-and-docs` wholesale into a runtime branch.
 
