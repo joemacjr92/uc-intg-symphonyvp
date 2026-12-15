@@ -1,5 +1,11 @@
 # Post-release follow-ups
 
+**Current status (14 December 2026): CLOSED for v0.1.1.** All four tracked corrective items have been implemented and included in the published v0.1.1 release. Their historical planning records are retained below; older open checkboxes, branch heads, and release boundaries are snapshots from before publication and are not current instructions.
+
+**Published release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
+**Release source:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`  
+**Current development branches:** `feature-validation` at `196bfdf667ebfe2c3f01b2d0c586af298ac17ce2`; `tests-and-docs` at `b9589097382d06e3ecfe13bad3291f6f4beda349`.
+
 **Tracking status:** Open — identified after publication of v0.1.0  
 **Target:** Proposed v0.1.1 corrective release  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
@@ -136,3 +142,22 @@ Keep the existing branch and release boundaries below. Do not start unrelated wo
 For both items, runtime changes belong on `feature-validation`; tests and development documentation belong on `tests-and-docs`, with runtime files mirrored byte-for-byte. Keep `main` and v0.1.0 immutable. No merge, tag, release, force-push, or manual ARM64 dispatch without separate approval.
 
 Item 1's corrected physical Remote range/write check remains outstanding and must not be represented as passed. Item 3's README correction is complete.
+
+---
+
+## Final corrective closure — v0.1.1 published (14 December 2026)
+
+| Item | Delivered result | Closure evidence |
+|---|---|---|
+| Display Peak schema limits | Uses schema-provided 20–4000 nits, step 1; no hard-coded 0–10,000 override | Runtime included in v0.1.1; schema boundary regression tests retained |
+| Disconnect during initial connection | `disconnect()` serializes teardown against `connect()`; deterministic race and reconnect coverage | Included in v0.1.1; test/docs suite includes both lifecycle cases |
+| Public README | 31 sensors, current setup fields, Display Peak range, Compare toggle | Public README on `main` is the reference; development README synchronized to it |
+| Compare toggle | Fixed-label Button starts at 30 seconds and stops at zero seconds using fresh `compare_s` state | Included in v0.1.1; start/stop, expiry, stale-state, API-failure, and routing tests retained |
+
+**Release/package evidence:** Release ARM64 Package #6 (run ID `49425687673`) succeeded on `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`; both the ARM64 archive and SHA-256 file are attached to the published Release.
+
+**Current test/CI evidence:** Tests #330 (run ID `49416233814`) passed compilation and the full 83-test suite on exact `tests-and-docs` commit `b9589097382d06e3ecfe13bad3291f6f4beda349`. All 16 runtime files are byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
+
+**Remaining validation distinctions:** Do not infer live Symphony VP checks of all corrected boundaries/lifecycle cases or physical Remote package lifecycle validation from unit tests or the successful ARM64 build. Record these only after they are actually performed. Simulator validation is also separate.
+
+The next phase is repository hygiene and branch ancestry review, not new feature implementation. Keep the established branch policy and do not merge, delete, rewrite, force-push, tag, or publish without explicit approval.
