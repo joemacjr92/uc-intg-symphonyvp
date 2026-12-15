@@ -72,6 +72,21 @@ Changes made through the Remote are sent to Symphony VP and the returned setting
 
 The native **Compare (30 s)** button toggles Symphony VP's temporary processing bypass. Press once to start the 30-second bypass; press again while it is active to stop it immediately. The bypass also expires automatically after 30 seconds and does not change the saved profile. The button keeps a fixed label; its action follows the processor's live Compare timer.
 
+### Native OSD Remote
+
+The integration provides one first-class **OSD Remote** entity for controlling Symphony VP's on-screen menu. It can be used directly from the Remote and its commands can be assigned to Activities.
+
+The Remote has two 4×6 pages:
+
+- **OSD:** BACK and MENU controls at the top, with a directional pad and dedicated OK control below.
+- **Menu Controls:** large OPEN and CLOSE controls for explicit menu actions.
+
+The nine commands are **MENU_OPEN**, **MENU_CLOSE**, **UP**, **DOWN**, **LEFT**, **RIGHT**, **OK**, **BACK** and **MENU**. MENU performs a guarded toggle by reading the current menu state before issuing an explicit open or close. Navigation commands are sent directly and do not automatically open the menu.
+
+The default Remote 3 physical mapping uses the dedicated **MENU** button for the menu toggle, **BACK** for BACK, the D-pad for navigation and D-pad center for OK. HOME is not remapped. Activity-specific physical assignments remain configurable, so existing Movie Activity/Kodi button assignments are not taken over.
+
+The integration registers exactly one OSD Remote entity. It does not add an OSD state sensor or a separate temporary Menu Button.
+
 ### Live Web View dashboard
 
 The integration includes an embedded, read-only dashboard that opens as a Web View entity on the Remote.
