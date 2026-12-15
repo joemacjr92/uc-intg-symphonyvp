@@ -1,4 +1,6 @@
-# Hardening, Validation, and First Release Plan
+# Hardening, Validation, and Release Plan — historical engineering record
+
+> **Current status:** v0.1.1 is published. The original first-release plan and chronological implementation log below are retained for history. Earlier branch heads, open release gates, and next-step instructions are superseded by the final **Post-v0.1.1 current baseline** section at the end of this document. Use that section for current work.
 
 **Checkpoint:** 14 December 2026 — P5 release preparation; exact-head `main` CI passed; release workflow and package gates remain  
 **Target:** First public release, `0.1.0`
@@ -614,3 +616,56 @@ The existing per-device `_connect_lock` now serializes the full `disconnect()` t
 A deterministic event/barrier regression test blocks initial discovery, requests disconnect, releases discovery, and verifies that disconnect completes with `is_connected == False`, no live status, no settings worker, and no poll task. It also verifies that the settings worker created by the delayed connection is fully stopped and that no late state reappears.
 
 Existing concurrent-connect, failed-connect retry, cancellation/retry, and recovery coverage remains. A separate test verifies a completed disconnect can be followed by a fresh connection and a single new SSE stream. Compare coverage also verifies the saved Processing=BYPASS setting is not mistaken for an active temporary Compare timer. Tests workflow #328 (run ID `49415877082`) passed compilation and all 83 tests on exact commit `7e01de98915880d8f7f60370589ad1df9a0199fa`. No ARM64 workflow was dispatched.
+
+
+---
+
+## Post-v0.1.1 current baseline — 14 December 2026
+
+### Release and branch heads
+
+- Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1), source `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- `main`: `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2` — release-only.
+- `feature-validation`: `196bfdf667ebfe2c3f01b2d0c586af298ac17ce2` — runtime only.
+- `tests-and-docs`: `b9589097382d06e3ecfe13bad3291f6f4beda349` before this documentation update — tests, workflows, development docs, and runtime mirror.
+
+### Authoritative test suite and reconciliation
+
+The tests on `tests-and-docs` are authoritative. They are intentionally not copied to `feature-validation`.
+
+- `tests/test_tune.py`: retain the 14-method `tests-and-docs` version, not the 13-method `feature-validation` version. It adds Compare button routing and more complete Display Peak boundary rejection.
+- `tests/test_device.py`: retain the 17-method `tests-and-docs` version, not the 10-method `feature-validation` version. It adds delayed-initial-connect disconnect serialization, reconnect after disconnect, and five additional Compare lifecycle/error scenarios.
+- The other seven test files are byte-identical across the two branches.
+- Total current suite: **83 test methods**.
+
+Tests workflow #330 (run ID `49416233814`) passed compilation and the full unit-test step on exact commit `b9589097382d06e3ecfe13bad3291f6f4beda349`. This is the exact CI evidence for the current test/docs suite before this documentation-only update. A fresh workflow must validate the final documentation commit.
+
+### Runtime synchronization
+
+A recursive Git tree comparison confirms all 16 paths under `intg_symphonyvp/` have identical blob SHAs on `main`, `feature-validation`, and `tests-and-docs`. Keep them byte-identical. Do not add tests to `feature-validation` or make runtime edits on `tests-and-docs`.
+
+### v0.1.1 package evidence
+
+Release ARM64 Package workflow #6 (run ID `49425687673`) passed on exact `main` release SHA `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`. Compilation, unit tests, ARM64 executable build, Remote bundle validation, archive layout checks, SHA-256 generation, and artifact upload passed. The published Release contains:
+
+- `intg-symphonyvp-0.1.1-arm64.tar.gz`
+- `intg-symphonyvp-0.1.1-arm64.tar.gz.sha256`
+
+The successful build is package evidence, not proof of physical Remote installation or live Symphony VP validation for every corrective behavior.
+
+### Validation status by category
+
+| Category | Current evidence |
+|---|---|
+| Automated tests and compilation | Passed: 83-test suite on #330; release workflow #6 also passed its test/compile steps |
+| ARM64 build and archive validation | Passed: release workflow #6 on the exact v0.1.1 source SHA |
+| Physical Remote package lifecycle for v0.1.1 | Not independently confirmed in this checkpoint |
+| Live Symphony VP verification of corrected Display Peak boundaries, Compare toggle, and disconnect race | Separate checks; do not infer from unit/CI |
+| Simulator validation | No new evidence recorded |
+
+### Remaining work
+
+1. Complete the documentation cleanup and verify the final documentation commit with CI.
+2. Review branch ancestry and the branch inventory without merging or rewriting history.
+3. Recommend and agree on the next development baseline before starting implementation.
+4. Preserve the branch policy and require explicit approval before deletion, reset, force-push, merge, tag, or publication.
