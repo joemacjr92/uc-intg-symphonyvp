@@ -14,7 +14,23 @@ See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, loc
 - Keep automated tests, ARM64 packaging, simulator, physical Remote, and live-device evidence as separate categories. A CI pass does not establish physical or live-device validation.
 - The manual ARM64 Test Bundle is not to be dispatched without explicit approval.
 
-No new development task has been selected. Do not treat historical open checkboxes or old next-step lists below as current assignments. Agree on scope and acceptance criteria before beginning the next task.
+The next planned task is the Native OSD Menu and Navigation investigation. Before runtime implementation, verify the complete API/event contract and agree on the Remote interaction model and acceptance criteria. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+
+## Planned Native OSD menu test strategy
+
+After the API contract and interaction design are verified and implementation is approved, add focused automated coverage for:
+
+- Menu-state parsing for closed/open states and optional/unknown fields based on the verified schema.
+- Open, close, and all supported key request payloads and successful responses.
+- HTTP 409 closed-menu behavior.
+- HTTP 503 ambiguous-outcome handling: assert there is no blind retry, duplicate key submission, or fallback delivery to another device.
+- `used: true` and the verified behavior for `used: false`.
+- Event parsing, sequence/reconnect handling, and boot-ID changes only after the `/api/events` transport and payload contract are established.
+- Rapid sequential key presses and supported repeat behavior, without assuming retries are safe.
+
+Keep unit tests, ARM64 packaging, simulator validation, physical Remote validation, and live Symphony VP observations as separate evidence. Do not claim event/reboot behavior as covered until the API contract is confirmed. The full investigation plan is in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+
+---
 
 ---
 
