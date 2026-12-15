@@ -1027,3 +1027,33 @@ Keep evidence categories separate:
 ## Immediate next-chat instructions
 
 Start by verifying the current heads and latest workflow runs again. Read this final handoff section and the latest checkpoint at the end of `TESTING.md`, `DECISIONS.md`, and `POST_RELEASE_FOLLOW_UPS.md`. Do not assume the heads above remain current after documentation commits. Do not begin feature implementation until the documentation/test synchronization task is closed and the next task is explicitly selected.
+
+
+## Branch ancestry and cleanup audit — 14 December 2026
+
+### `main` versus `feature-validation`
+
+The branches share merge base `16a8fb4c362ee973ee3e270efb59263f34dcaac7`. Their histories are not in a fast-forward relationship:
+
+- `feature-validation` has one unique commit, `196bfdf667ebfe2c3f01b2d0c586af298ac17ce2`, titled “Fix Display Peak tests to match Symphony schema bounds”. It changes only `tests/test_tune.py`; its current blob is identical to the corresponding file on `main`.
+- `main` has three commits after the merge base: the driver version bump, package version bump, and Display Peak test correction.
+- A full tree comparison finds exactly two current file differences: `driver.json` and `pyproject.toml`. Both declare 0.1.0 on `feature-validation` and 0.1.1 on `main`.
+- All 16 runtime files are byte-identical.
+
+**Conclusion:** the runtime source on `feature-validation` matches the v0.1.1 release, but the branch is not ancestry-aligned to the release and its package metadata is still 0.1.0. Do not describe it as a clean branch based on the current release source.
+
+**Recommendation for approval before the next implementation:** merge `main` into `feature-validation` using a normal merge commit, not a reset or rebase. The current tree comparison indicates this would reconcile only the two version metadata files; the test file already matches. This preserves existing history and establishes v0.1.1 as the development parent. Do not perform the merge until explicitly approved.
+
+### `tests-and-docs` relationship
+
+The branch has a separate, intentionally long development history and remains the owner of tests, workflows, and development documentation. Its runtime mirror is byte-identical to the other two branches. Do not merge this branch wholesale into `main` or `feature-validation`.
+
+### Other branch inventory
+
+The repository also contains `archive/feature-validation-pre-main-sync`, `backup/feature-validation-pre-main-sync-2026-12-14`, `dev/framework-bootstrap`, `docs`, `exploration/webview-integration`, and `release/0.1.0`.
+
+- `archive/feature-validation-pre-main-sync` and `exploration/webview-integration` currently point to the same commit `e131c4c4b1cfb40ca1dff628cf3439176c137c63`; they are duplicate-ref cleanup candidates.
+- The `backup/` branch preserves the pre-main-sync feature head and should be retained until the new baseline is accepted.
+- `dev/framework-bootstrap`, `docs`, and `release/0.1.0` are historical-purpose branches; review their unique commits before considering archival or deletion.
+
+No branch was deleted, renamed, moved, merged, or rewritten during this audit. Branch cleanup requires separate approval.
