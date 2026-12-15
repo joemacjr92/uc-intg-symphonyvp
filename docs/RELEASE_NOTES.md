@@ -1,7 +1,9 @@
 # Symphony VP Integration v0.2.0
 
-**Release candidate:** 15 December 2026  
-**Status:** Promoted to `main`; GitHub tag and Release publication pending.
+**Release date:** 15 December 2026  
+**Status:** Release candidate validated; GitHub Release publication pending.  
+**Source commit:** `ca7649dde979bbf155d84f3103afe02e88f8d3a4`  
+**Tag:** `v0.2.0`
 
 ## Highlights
 
@@ -36,12 +38,17 @@ All nine command bindings remain represented. The two-page layout and command bi
 
 ## Validation
 
-- Authoritative Tests workflow [#457](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651995630) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `a875cecfac421a40e6209fc5f962094256955d75`.
-- Simulator command-path validation passed.
-- Physical Remote command operation and the two-page UI were validated.
-- The user confirmed that a v0.2.0 ARM64 package built from the current code was installed on the Remote and tested successfully on the physical Remote. No workflow run ID, artifact ID or checksum has been recorded here.
+- **Automated tests:** 106 tests passed in the Tests workflow on `tests-and-docs` commit `7a9e6e5da2f59f66d2dc840a4f3ae69dc15caa13`.
+- **Simulator:** Remote entity and command-path validation passed.
+- **Physical Remote:** The user installed a build containing this code and confirmed the Remote entity, controls and command operation work on the actual Remote.
+- **ARM64 package:** Release workflow #9 successfully built `intg-symphonyvp-0.2.0-arm64.tar.gz`.
+- **Package validation:** Archive layout and extraction checks passed; SHA-256 generation and verification passed.
 
-Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. The v0.2.0 runtime is promoted to `main`; the `v0.2.0` tag and GitHub Release have not yet been created.
+Package checksum:
+
+`f83397bac7eef109b57877b6379c7c78f186ab8f839b68848f5ee7a311040540`
+
+The ARM64 package build and validation succeeded. Attaching the package and checksum to the published GitHub Release remains outstanding.
 
 ## Installation
 
