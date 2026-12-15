@@ -4,10 +4,9 @@ import logging
 from typing import Any
 
 from ucapi import StatusCodes
-from ucapi.button import Attributes as ButtonAttributes, Commands as ButtonCommands, States as ButtonStates
 from ucapi.remote import Attributes, Commands, Features, States
 from ucapi.ui import Buttons
-from ucapi_framework import ButtonEntity, RemoteEntity
+from ucapi_framework import RemoteEntity
 
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
@@ -42,7 +41,7 @@ BUTTON_MAPPING = [
     {"button": Buttons.DPAD_RIGHT, "short_press": {"cmd_id": "RIGHT"}},
     {"button": Buttons.DPAD_MIDDLE, "short_press": {"cmd_id": "OK"}},
     {"button": Buttons.BACK, "short_press": {"cmd_id": "BACK"}},
-    {"button": Buttons.HOME, "short_press": {"cmd_id": "MENU"}},
+    {"button": Buttons.MENU, "short_press": {"cmd_id": "MENU"}},
 ]
 
 UI_PAGES = [
@@ -93,7 +92,7 @@ class SymphonyVPRemote(RemoteEntity):
         # Keep Remote state synchronized with the device lifecycle and reconnects.
         self.subscribe_to_device(device)
         _LOG.info(
-            "[%s] OSD Remote registered; physical HOME button is mapped to MENU toggle",
+            "[%s] OSD Remote registered; physical MENU button is mapped to MENU toggle",
             self.id,
         )
 
@@ -171,39 +170,6 @@ class SymphonyVPRemote(RemoteEntity):
         return StatusCodes.NOT_IMPLEMENTED
 
 
-
-class SymphonyMenuButton(ButtonEntity):
-    """Temporary native Button entity for toggling the Symphony VP OSD."""
-
-    def __init__(self, config: SymphonyVPConfig, device: SymphonyVPDevice) -> None:
-        self._device = device
-        super().__init__(
-            f"button.{config.identifier}.osd_menu",
-            f"{config.name} Menu",
-            cmd_handler=self._handle_command,
-        )
-        self.subscribe_to_device(device)
-
-    async def sync_state(self) -> None:
-        state = ButtonStates.AVAILABLE if self._device.is_connected else ButtonStates.UNAVAILABLE
-        self.update({ButtonAttributes.STATE: state})
-
-    async def _handle_command(
-        self, _entity: Any, cmd_id: str, _params: dict[str, Any] | None = None,
-        _websocket: Any | None = None,
-    ) -> StatusCodes:
-        """Toggle the OSD using the guarded menu-state read/action path."""
-        _LOG.info("[%s] OSD Menu button command: %s", self.id, cmd_id)
-        if cmd_id != ButtonCommands.PUSH:
-            return StatusCodes.NOT_IMPLEMENTED
-        if not self._device.is_connected:
-            _LOG.warning("[%s] OSD Menu button rejected: device is disconnected", self.id)
-            return StatusCodes.SERVER_ERROR
-        success = await self._device.toggle_menu()
-        _LOG.info("[%s] OSD Menu button %s", self.id, "succeeded" if success else "failed")
-        return StatusCodes.OK if success else StatusCodes.SERVER_ERROR
-
-
 def create_remote(config: SymphonyVPConfig, device: SymphonyVPDevice) -> list[Any]:
-    """Create the OSD Remote and temporary native Menu button."""
-    return [SymphonyVPRemote(config, device), SymphonyMenuButton(config, device)]
+    """Create the single native OSD Remote entity."""
+    return [SymphonyVPRemote(config, device)]
