@@ -18,20 +18,31 @@ from intg_symphonyvp.remote import (
 )
 
 
+class FakeMenuDevice:
+    """Bind the real menu methods to a small fake device/client."""
+
+    _menu_action_unlocked = SymphonyVPDevice._menu_action_unlocked
+    open_menu = SymphonyVPDevice.open_menu
+    close_menu = SymphonyVPDevice.close_menu
+    toggle_menu = SymphonyVPDevice.toggle_menu
+    send_menu_key = SymphonyVPDevice.send_menu_key
+
+    def __init__(self):
+        self.is_connected = True
+        self.name = "Test VP"
+        self._menu_lock = asyncio.Lock()
+        self._client = Mock()
+        self._client.get = AsyncMock(return_value={"open": False})
+        self._client.request = AsyncMock(return_value={})
+
+
 class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
     def make_device(self):
-        device = Mock()
-        device.is_connected = True
-        device.name = "Test VP"
-        device._menu_lock = asyncio.Lock()
-        device._client = Mock()
-        device._client.get = AsyncMock(return_value={"open": False})
-        device._client.request = AsyncMock(return_value={})
-        return device
+        return FakeMenuDevice()
 
     async def test_toggle_opens_when_menu_is_closed(self):
         device = self.make_device()
-        self.assertTrue(await SymphonyVPDevice.toggle_menu(device))
+        self.assertTrue(await device.toggle_menu())
         device._client.get.assert_awaited_once_with("/api/menu")
         device._client.request.assert_awaited_once_with("POST", "/api/menu/open", {})
 
@@ -58,14 +69,14 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
     async def test_key_requires_used_true(self):
         device = self.make_device()
         device._client.request.return_value = {"used": False}
-        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "down"))
+        self.assertFalse(await device.send_menu_key("down"))
         device._client.request.assert_awaited_once_with(
             "POST", "/api/menu/key", {"key": "down"}
         )
 
     async def test_key_rejects_unknown_key_without_request(self):
         device = self.make_device()
-        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "menu"))
+        self.assertFalse(await device.send_menu_key("menu"))
         device._client.request.assert_not_awaited()
 
     async def test_ambiguous_503_is_not_retried(self):
@@ -73,7 +84,7 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
         device._client.request.side_effect = SymphonyApiError(
             "service unavailable", status_code=503
         )
-        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "up"))
+        self.assertFalse(await device.send_menu_key("up"))
         device._client.request.assert_awaited_once()
 
     async def test_menu_lock_serializes_two_toggles(self):
@@ -93,8 +104,8 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
         device._client.get.side_effect = get_state
         device._client.request.side_effect = request
         results = await asyncio.gather(
-            SymphonyVPDevice.toggle_menu(device),
-            SymphonyVPDevice.toggle_menu(device),
+            device.toggle_menu(),
+            device.toggle_menu(),
         )
         self.assertEqual(results, [True, True])
         self.assertEqual(calls, ["/api/menu/open", "/api/menu/close"])
