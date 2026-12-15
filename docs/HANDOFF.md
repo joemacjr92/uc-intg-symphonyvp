@@ -12,19 +12,19 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
 | `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | Design-document updates in progress — recheck live HEAD before implementation | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `tests-and-docs` | `066aaaf8d4c137b5136cb92328e16bec678d7f09` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
 - At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
 - There are no open pull requests.
-- A recursive tree comparison confirms all **16 files under `intg_symphonyvp/` are byte-identical across all three branches**.
+- A recursive tree comparison confirms all **17 runtime files under `intg_symphonyvp/` are byte-identical between `feature-validation` and `tests-and-docs`**. `main` remains untouched and does not contain the OSD Remote.
 - Keep runtime implementation changes on `feature-validation`; mirror the exact runtime files to `tests-and-docs`. Tests, test CI, and engineering documentation belong only on `tests-and-docs`. Keep `main` release-only.
 - Never merge `tests-and-docs` wholesale into either runtime branch. Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval.
 
 ### Automated test baseline
 
-- The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow #372 passed on exact pre-design-document HEAD `f789b10200f264de3e93a5e662d74829e38a3da6`, including compilation and all 83 tests. The OSD design updates are documentation-only commits after that run; check the latest workflow on the final docs HEAD before implementation.
+- The authoritative suite contains **10 test modules and 97 test methods**.
+- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. The current `tests-and-docs` head `066aaaf8d4c137b5136cb92328e16bec678d7f09` adds documentation-only updates after that successful run.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
@@ -43,7 +43,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 
 ### Next planned development initiative — Native OSD Menu and Navigation
 
-The next planned task is to complete the API verification and implement the agreed first-class Remote design. No runtime code has been changed yet; begin from the live feature-validation head and follow the plan in NATIVE_OSD_MENU.md.
+The current task is to complete API verification and validate the first-class Remote implementation already committed to feature-validation. Follow the implementation and validation record in NATIVE_OSD_MENU.md.
 
 - Start with [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). Treat the API details there as the user-supplied initial contract; verify the complete official API schema and live behavior before implementation.
 - Investigate `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
