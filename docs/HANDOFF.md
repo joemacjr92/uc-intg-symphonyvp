@@ -11,7 +11,7 @@
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Release-ready runtime; tagged v0.2.0 |
 | `feature-validation` | `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` | Active runtime development/validation |
-| `tests-and-docs` | `799dc84dd8257a52b8f3f6c6ba54733c0eb10180` | Authoritative tests, CI and engineering documentation; runtime mirror |
+| `tests-and-docs` | Current HEAD — see the [live branch ref](https://github.com/joemacjr92/uc-intg-symphonyvp/tree/tests-and-docs) | Authoritative tests, CI and engineering documentation; runtime mirror |
 
 The local Windows worktree was not inspected. Repository state above was checked directly against GitHub.
 
@@ -39,7 +39,7 @@ The local Windows worktree was not inspected. Repository state above was checked
 
 ## Validation evidence
 
-- Tests workflow **#462** passed on the current `tests-and-docs` HEAD `799dc84dd8257a52b8f3f6c6ba54733c0eb10180`: dependency installation, compilation, and **106 tests** all passed ([run #462](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657093604)).
+- Tests workflow **#462** passed dependency installation, compilation, and **106 tests** on `tests-and-docs` commit `799dc84dd8257a52b8f3f6c6ba54733c0eb10180` ([run #462](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657093604)). The subsequent handoff/follow-up documentation commits are documentation-only; their own Tests workflow runs must be checked before beginning implementation.
 - The ARM64 release build and package validation passed in workflow #11.
 - Simulator command-path validation passed.
 - The user confirmed installation and functional testing on the physical Unfolded Circle Remote.
