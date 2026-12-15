@@ -16,11 +16,17 @@ See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, loc
 
 The next planned task is the Native OSD Menu and Navigation investigation. Before runtime implementation, verify the complete API/event contract and agree on the Remote interaction model and acceptance criteria. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
-## Planned Native OSD menu test strategy
+## Planned Native OSD Remote and Activity test strategy
 
 After the API contract and interaction design are verified and implementation is approved, add focused automated coverage for:
 
 - Menu-state parsing for closed/open states and optional/unknown fields based on the verified schema.
+- Exactly one Remote entity is registered; no menu sensor or separate button entities are created.
+- The Remote advertises the nine agreed simple commands (MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU), with the concise navigation IDs unchanged.
+- The Remote defines a dedicated OSD UI page and does not install default physical button mappings.
+- Direct Remote UI commands and Activity simple-command invocations route through the same handler.
+- MENU toggle reads current state on every invocation, selects explicit open/close, rejects unknown state, serializes rapid invocations, and does not blindly replay an ambiguous action.
+- Activity validation confirms the entity's commands are selectable for Activity UI widgets/sequences and that the user can retain Kodi physical-button assignments in a Movies Activity.
 - Open, close, and all supported key request payloads and successful responses.
 - HTTP 409 closed-menu behavior.
 - HTTP 503 ambiguous-outcome handling: assert there is no blind retry, duplicate key submission, or fallback delivery to another device.
@@ -28,7 +34,7 @@ After the API contract and interaction design are verified and implementation is
 - Event parsing, sequence/reconnect handling, and boot-ID changes only after the `/api/events` transport and payload contract are established.
 - Rapid sequential key presses and supported repeat behavior, without assuming retries are safe.
 
-Keep unit tests, ARM64 packaging, simulator validation, physical Remote validation, and live Symphony VP observations as separate evidence. Do not claim event/reboot behavior as covered until the API contract is confirmed. The full investigation plan is in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+Keep unit tests, ARM64 packaging, simulator validation, physical Remote validation, and live Symphony VP observations as separate evidence. Specifically verify direct Remote navigation and Activity command-picker/widget/sequence behavior on the actual Remote; automated tests cannot prove the rendered Remote UI or Activity editor behavior. Do not claim event/reboot behavior as covered until the API contract is confirmed. The full investigation plan is in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
 ---
 
