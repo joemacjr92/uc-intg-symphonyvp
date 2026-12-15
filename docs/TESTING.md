@@ -14,7 +14,7 @@ See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, loc
 - Keep automated tests, ARM64 packaging, simulator, physical Remote, and live-device evidence as separate categories. A CI pass does not establish physical or live-device validation.
 - The manual ARM64 Test Bundle is not to be dispatched without explicit approval.
 
-The next planned task is the Native OSD Menu and Navigation investigation. Before runtime implementation, verify the complete API/event contract and agree on the Remote interaction model and acceptance criteria. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+The next planned task is the Native OSD Menu and Navigation investigation. Before runtime implementation, verify the remaining API/event contract; the Remote interaction model and acceptance criteria are now recorded in NATIVE_OSD_MENU.md. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
 ## Planned Native OSD Remote and Activity test strategy
 
