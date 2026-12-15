@@ -24,7 +24,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
