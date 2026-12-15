@@ -72,6 +72,10 @@ Changes made through the Remote are sent to Symphony VP and the returned setting
 
 The native **Compare (30 s)** button toggles Symphony VP's temporary processing bypass. Press once to start the 30-second bypass; press again while it is active to stop it immediately. The bypass also expires automatically after 30 seconds and does not change the saved profile. The button keeps a fixed label; its action follows the processor's live Compare timer.
 
+### Temporary native Menu button
+
+A separate native **Menu** Button entity is available as a temporary alternative to the OSD Remote physical-button mapping. Add this button directly to an Activity to toggle the Symphony VP OSD. It is available while the processor is connected and uses the guarded menu-state read before opening or closing the menu.
+
 ### Native OSD Remote
 
 The integration provides one native **OSD Remote** entity for controlling Symphony VP's on-screen menu. It can be used directly from the Remote or assigned to Activity controls.
