@@ -1388,3 +1388,46 @@ The temporary `.osd_menu` ButtonEntity has been removed. The factory registers o
 - Unit tests and documentation: `tests-and-docs` only.
 - `main`, release tags, releases, and manual ARM64 workflows remain untouched.
 - Verify the full authoritative test suite and runtime blob parity after this update.
+
+---
+
+## Current status and next task — 15 December 2026
+
+This is the authoritative current checkpoint. Earlier investigation notes in this document are historical and are superseded wherever they describe a missing simulator Remote implementation, unresolved physical Remote dispatch, or the temporary diagnostic Button as current.
+
+### Completed and validated
+
+- The Symphony integration exposes one native OSD Remote entity.
+- The Remote 3's actual `GET /api/cfg/device/button_layout` response confirms its dedicated hamburger button identifier is `MENU` (icon `uc:menu`, display name `Menu`).
+- The integration default maps Remote 3 `MENU` to Symphony `MENU`; `HOME` is deliberately left unmapped.
+- `BACK` maps to `BACK`; D-pad directions map to `UP/DOWN/LEFT/RIGHT`; `DPAD_MIDDLE` maps to `OK`.
+- The temporary `.osd_menu` ButtonEntity, its registration, and its dedicated tests have been removed. The factory registers exactly one Remote. No OSD state sensor is planned.
+- The user has physically tested the Symphony Remote buttons successfully.
+- The user has now run the updated UC Simulator against the integration and reports that the Remote implementation works as expected.
+- Tests workflow #414 passed compilation and all 105 tests on the then-current `tests-and-docs` test commit. The Remote runtime file was verified byte-identical across `feature-validation` and `tests-and-docs`.
+- No change has been made to `main`; no release, tag, or manual ARM64 workflow was created.
+
+### Current native Remote UI implementation
+
+The existing `UI_PAGES` definition is already a single page named `OSD` with a 4-column × 6-row grid. It currently uses nine `type: text` items:
+
+- MENU spans the entire top row.
+- OPEN and CLOSE occupy the second row.
+- UP / LEFT / OK / RIGHT / DOWN form a D-pad in the middle rows.
+- BACK spans the entire bottom row.
+
+This is only the initial functional layout. The next task is to redesign the on-screen page, not to revisit Remote command dispatch or physical button mapping.
+
+### Next task: agree on a polished 4×6 layout
+
+The user's intended direction is:
+- Keep a 4×6 grid.
+- Put BACK and MENU at the top.
+- Use the five D-pad controls (UP, LEFT, OK, RIGHT, DOWN) in the bottom portion, arranged as a recognizable directional cross.
+- Inspect how the pinned UCAPI / ucapi-framework code represents UI item types, icons, labels, locations, sizes, pages, and grid dimensions before proposing exact coordinates.
+- Review examples from other integrations and confirm what Core/Remote 3 actually renders.
+- Decide whether OPEN and CLOSE remain visible as separate controls, are placed elsewhere, or are omitted from the main screen. Do not silently remove commands; they remain available to Activities/simple-command integrations even if not shown on the dedicated page.
+- Prefer clear directional icons if supported by the pinned library and device; confirm supported icon identifiers rather than guessing. Consider labels/accessibility and simulator rendering.
+- The simulator's successful command-path test does not automatically prove pixel-perfect UI rendering on Remote 3. Keep simulator UI evidence and physical Remote display evidence distinct.
+
+No implementation until the user agrees on the proposed layout. Do not alter command IDs, API behavior, physical mappings, Activity mappings, or add an OSD state sensor as part of the UI-only task unless separately approved.
