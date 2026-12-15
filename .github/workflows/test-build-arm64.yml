@@ -1,0 +1,155 @@
+name: Build ARM64 Test Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm64-test-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHON_VER: 3.11.12-0.3.0
+
+jobs:
+  package:
+    name: Test and build ARM64 Remote package
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Record source revision and validate version metadata
+        id: metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(python - <<'PY'
+          import json
+          import tomllib
+          from pathlib import Path
+          driver = json.loads(Path("driver.json").read_text(encoding="utf-8"))
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          a, b = str(driver["version"]), str(project["project"]["version"])
+          if a != b:
+              raise SystemExit(f"Version mismatch: driver.json={a}, pyproject.toml={b}")
+          print(a)
+          PY
+          )"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "source_ref=$GITHUB_REF" >> "$GITHUB_STEP_SUMMARY"
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "version=$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out authoritative test suite
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository }}
+          ref: tests-and-docs
+          path: tests-source
+
+      - name: Record test-suite revision
+        shell: bash
+        run: |
+          echo "Authoritative test suite: tests-and-docs at $(git -C tests-source rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile sources
+        run: python -m compileall -q intg_symphonyvp tests-source/tests
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests-source/tests -v
+
+      - name: Read driver metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          DRIVER_ID="$(jq -r .driver_id driver.json)"
+          VERSION="$(jq -r .version driver.json)"
+          [[ "$DRIVER_ID" != "null" && "$VERSION" != "null" ]]
+          echo "DRIVER_ID=$DRIVER_ID" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "ARCHIVE=intg-symphonyvp-$VERSION-arm64.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Build ARM64 executable with Unfolded Circle PyInstaller image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --name builder \
+            --platform=linux/arm64 \
+            --user="$(id -u):$(id -g)" \
+            -e DRIVER_ID="$DRIVER_ID" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            "docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER" \
+            bash -c 'cd /workspace && \
+              python -m pip install -r requirements.txt && \
+              pyinstaller --clean --onedir --strip --name "intg-$DRIVER_ID" \
+                --add-data driver.json:. \
+                --add-data intg_symphonyvp/web_control/static:intg_symphonyvp/web_control/static \
+                --collect-all zeroconf \
+                --collect-all aiohttp \
+                --collect-all ucapi \
+                --collect-all ucapi_framework \
+                --collect-submodules intg_symphonyvp \
+                intg_symphonyvp/__main__.py'
+
+      - name: Assemble and validate Remote install bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/bin
+          mv "dist/intg-$DRIVER_ID"/* artifacts/bin/
+          mv "artifacts/bin/intg-$DRIVER_ID" artifacts/bin/driver
+          cp driver.json artifacts/driver.json
+          test -x artifacts/bin/driver
+          test -f artifacts/driver.json
+          for asset in index.html app.js styles.css; do
+            test -s "artifacts/bin/_internal/intg_symphonyvp/web_control/static/$asset"
+          done
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          metadata = json.loads(Path("artifacts/driver.json").read_text(encoding="utf-8"))
+          assert metadata["driver_id"] == os.environ["DRIVER_ID"]
+          assert metadata["version"] == os.environ["VERSION"]
+          assert os.access("artifacts/bin/driver", os.X_OK)
+          PY
+          find artifacts -maxdepth 6 -type f -printf '%M %p\\n' | sort | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Create archive, verify layout, and generate SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          tar czf "$ARCHIVE" -C "$GITHUB_WORKSPACE/artifacts" .
+          VERIFY_DIR="$(mktemp -d)"
+          tar xzf "$ARCHIVE" -C "$VERIFY_DIR"
+          test -x "$VERIFY_DIR/bin/driver"
+          test -f "$VERIFY_DIR/driver.json"
+          for asset in index.html app.js styles.css; do
+            test -s "$VERIFY_DIR/bin/_internal/intg_symphonyvp/web_control/static/$asset"
+          done
+          tar -tvzf "$ARCHIVE" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+          sha256sum --check "$ARCHIVE.sha256"
+
+      - name: Upload validated package as workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: symphonyvp-test-${{ github.run_number }}
+          path: |
+            ${{ env.ARCHIVE }}
+            ${{ env.ARCHIVE }}.sha256
+          if-no-files-found: error
+          retention-days: 30
