@@ -14,7 +14,7 @@ The four corrective items tracked below are **closed for v0.1.1**. Historical un
 - At the last local audit, the clone was clean and on `main`; local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`, so fast-forward the local docs branch before working on it. GitHub has no open pull requests.
 - All 16 runtime files are byte-identical across the three branches.
 - Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781` (83-test suite). This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
-- No new development scope has been selected. The corrective tracker is not an authorization to reopen completed items or start unrelated work.
+- The next planned initiative is Native OSD Menu and Navigation Support (investigation/design first); see [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). This does not reopen the completed v0.1.1 corrective tracker or authorize runtime changes by itself.
 - Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval. Never merge `tests-and-docs` wholesale into a runtime branch.
 
 ---
