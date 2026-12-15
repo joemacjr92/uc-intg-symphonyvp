@@ -42,6 +42,7 @@ jobs:
           PY
           )"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "archive=intg-symphonyvp-$VERSION-arm64.tar.gz" >> "$GITHUB_OUTPUT"
           echo "source_ref=$GITHUB_REF" >> "$GITHUB_STEP_SUMMARY"
           echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "version=$VERSION" >> "$GITHUB_STEP_SUMMARY"
@@ -149,7 +150,7 @@ jobs:
         with:
           name: symphonyvp-test-${{ github.run_number }}
           path: |
-            ${{ env.ARCHIVE }}
-            ${{ env.ARCHIVE }}.sha256
+            intg-symphonyvp-${{ steps.metadata.outputs.version }}-arm64.tar.gz
+            intg-symphonyvp-${{ steps.metadata.outputs.version }}-arm64.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
