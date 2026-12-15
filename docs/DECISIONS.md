@@ -28,7 +28,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
@@ -40,7 +40,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 
 ### Development handoff
 
-- The repository is clean and ready for the next development task, but **no new feature scope or acceptance criteria have yet been selected**. Do not infer that an old historical checklist is the next task.
+- The next planned initiative is Native OSD Menu and Navigation Support; the immediate scope is investigation/design, as detailed in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 - Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
 - Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
 - Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
