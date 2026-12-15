@@ -89,9 +89,14 @@ class SymphonyVPRemote(RemoteEntity):
             ui_pages=UI_PAGES,
             cmd_handler=self._handle_command,
         )
+        _LOG.info(
+            "[%s] OSD Remote registered; physical HOME button is mapped to MENU toggle",
+            self.id,
+        )
 
     async def _execute_simple_command(self, command: str) -> StatusCodes:
         """Dispatch one validated simple command through the shared device."""
+        _LOG.info("[%s] OSD command %s started", self.id, command)
         if command == "MENU_OPEN":
             success = await self._device.open_menu()
         elif command == "MENU_CLOSE":
@@ -102,6 +107,12 @@ class SymphonyVPRemote(RemoteEntity):
             success = await self._device.send_menu_key(KEY_COMMANDS[command])
         else:
             return StatusCodes.BAD_REQUEST
+        _LOG.info(
+            "[%s] OSD command %s %s",
+            self.id,
+            command,
+            "succeeded" if success else "failed",
+        )
         return StatusCodes.OK if success else StatusCodes.SERVER_ERROR
 
     async def _handle_command(
