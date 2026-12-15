@@ -8,9 +8,9 @@
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-only |
 | `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Runtime implementation |
-| `tests-and-docs` | `6ebc362afc7876cabfffdef3e077317dbbe3a6d7` | Tests, CI, engineering docs, runtime mirror |
+| `tests-and-docs` | `837d2176a4ba1dc2492790352babae396ba6da86` | Tests, CI, engineering docs, runtime mirror (before this final handoff edit) |
 
-The branch heads above were independently read from GitHub immediately before this documentation update. The new commit will advance only `tests-and-docs`. No local Windows worktree inspection has been performed. Preserve the branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No merge, rebase, reset, force-push, branch deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
+The branch heads above were independently read from GitHub during this update. The four documentation files were updated only on `tests-and-docs`; this final handoff correction also advances only that branch. No local Windows worktree inspection has been performed. Preserve the branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No merge, rebase, reset, force-push, branch deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
 
 ## Current Remote investigation state
 
@@ -48,7 +48,7 @@ Resume physical validation when Symphony is available. First test the temporary 
 
 ## CI evidence
 
-Tests workflow [#406](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49582488293) completed successfully on documentation commit `02d899a2438fa067d32f6bad913a534b023331d9`: dependency installation, compilation, and all **108 tests** passed. This is automated test evidence only. It does not validate simulator Remote support, physical Remote operation, live Symphony API behavior, or ARM64 packaging. Run the authoritative test workflow again after this documentation update and record its result separately.
+Tests workflow [#406](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49582488293) completed successfully on documentation commit `02d899a2438fa067d32f6bad913a534b023331d9`: dependency installation, compilation, and all **108 tests** passed. This is automated test evidence only. It does not validate simulator Remote support, physical Remote operation, live Symphony API behavior, or ARM64 packaging. Tests workflow [#411](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49587665584) was triggered for commit `837d2176a4ba1dc2492790352babae396ba6da86`; it had completed dependency installation and compilation, with the test step still running when this handoff was updated. Recheck its final result; the final handoff correction may trigger a subsequent run. Record CI evidence separately.
 
 ## Immediate next steps
 
