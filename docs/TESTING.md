@@ -813,3 +813,41 @@ The user has not yet confirmed installation or physical operation of the new Men
 The earlier physical Remote problem remains: Home/Up did not produce Remote command receipt logs while the Remote entity was shown as `UNAVAILABLE`. The temporary Button is intended to separate the API/menu-toggle path from the Remote command mapping path.
 
 Automated CI is not physical Remote, simulator, ARM64 package, or live-device validation.
+
+
+---
+
+## Current OSD Remote / temporary Menu Button validation checkpoint — 15 December 2026
+
+### Automated CI
+
+Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed on exact `tests-and-docs` commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`:
+
+- Dependency installation: PASS.
+- Source compilation: PASS.
+- Unit tests: **108 passed**.
+- Four tests cover temporary Button subscription/state synchronization, successful PUSH dispatch to `toggle_menu()`, disconnected-device rejection, and unsupported command rejection.
+
+### Physical validation — not yet established
+
+The user has not yet reported the physical Menu Button test. Do not mark any of these PASS without direct confirmation:
+
+- Menu Button appears in the Remote and is available while Symphony VP is connected.
+- First PUSH opens the native OSD; second PUSH closes it.
+- Logs show Button command receipt and execution outcome.
+- Native Remote state is available and physical Home/Up commands reach its handler.
+- The OSD navigation keys operate correctly.
+
+The previously observed failure remains: Remote showed `UNAVAILABLE`; Home/Up did not produce handler receipt logs, while the Display Peak number entity command did reach the integration. Remote state initialization and callback signature corrections have already been attempted and did not resolve it.
+
+### Next physical test sequence
+
+The user is bringing Symphony VP up locally. Once running:
+
+1. Verify integration connection to the intended local Symphony instance.
+2. Test the temporary Menu Button first (visible/available; PUSH opens; second PUSH closes).
+3. Capture integration logs and the relevant menu API response on failure.
+4. Test Remote state and Home/Up independently. If there is no handler receipt, collect Core-side command dispatch/mapping evidence before changing code.
+5. Record the exact failure boundary and only then propose an implementation change.
+
+Do not infer live API success/failure from a missing handler log. Keep CI, simulator, physical Remote, live-device, and ARM64 package evidence separate.
