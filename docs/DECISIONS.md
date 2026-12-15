@@ -51,6 +51,26 @@ The decision record notes several possible future schema-cache/discovery hardeni
 
 ---
 
+## Next planned initiative — Native OSD Menu and Navigation
+
+**Status:** Planned investigation/design; runtime implementation not yet authorized.
+
+The next development task is to assess exposing Symphony VP's native OSD menu through the Unfolded Circle Remote. The detailed initial contract, investigation checklist, proposed phases, and acceptance criteria are maintained in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+
+Current design constraints recorded from the supplied API description:
+
+- API operations: `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
+- Supported navigation key values supplied: `up`, `down`, `left`, `right`, `ok`, `back`, `menu`.
+- `used: true` indicates the menu handled the key; HTTP 409 indicates the menu is closed.
+- HTTP 503 is an ambiguous outcome. Never blindly retry or send the same key to another device; first verify the outcome/state.
+- The menu-state field description was truncated after `delay` and `output`. Complete field definitions and event transport/schema must be verified, not inferred.
+- Evaluate the Remote framework's supported interaction model before choosing entities/actions or implementing controls.
+- Reuse the existing configurable HTTP port (default 80) and shared API-client patterns. Do not disrupt the existing `/api/live` telemetry path.
+
+This is a planning priority, not a commitment to a particular UI, entity model, or implementation. No runtime code changes are authorized merely by adding this handoff.
+
+---
+
 ## Authoritative first-release plan
 
 - [TESTING.md](TESTING.md) is the historical first-release hardening and validation record. Its final current-baseline section governs the present test ownership and validation process; historical 0.1.0 checklist items are not current release gates.
