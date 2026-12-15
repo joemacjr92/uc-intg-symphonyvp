@@ -1172,3 +1172,14 @@ Preserve `main` as release-only. No branch deletion, rewrite, tag, or publicatio
 - Automated regression coverage was added for the Remote command receipt/result logs and the framework logger levels.
 - Physical HOME mapping delivery still requires validation on the Core. If no `OSD Remote command: MENU` entry appears when Home is pressed, the Core is not dispatching the configured mapping to this handler; reconfigure/reload the Remote entity's button mapping and retest.
 - CI and physical Remote validation are pending for this change. No change to `main`, no release, and no simulator work.
+
+
+## Logging filter correction — 15 December 2026
+
+The first telemetry cleanup was too broad: setting the entire `ucapi.entities` and `ucapi.api` loggers to INFO also hid useful DEBUG interaction diagnostics, including Remote commands and number/select controls. That approach has been replaced.
+
+The current implementation leaves framework logger levels untouched and installs a targeted handler filter. It suppresses only DEBUG records matching:
+- `ucapi.entities` messages containing `attributes updated`;
+- `ucapi.api` Core event messages containing both `"msg": "entity_change"` and `"cat": "ENTITY"`.
+
+Other framework DEBUG messages remain visible when `UC_LOG_LEVEL=DEBUG`, including command dispatch and control interaction diagnostics. INFO and higher telemetry records are not filtered. Sensor telemetry and entity updates are unchanged.

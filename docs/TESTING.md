@@ -779,3 +779,8 @@ After CI passes, perform a physical Remote check:
 4. If no receipt appears, reconfigure/reload the Remote entity's button mapping in the Core; do not treat absence of the API action log as evidence that the Symphony VP API rejected the request.
 
 This is not yet physical validation. Record CI and physical results separately.
+
+
+## Targeted telemetry logging regression checks — 15 December 2026
+
+Verify the filter suppresses only the repeated DEBUG sensor-attribute and Core entity-change records. Confirm unrelated framework DEBUG records (including Remote command dispatch and entity/control diagnostics) remain eligible, and INFO/WARNING/ERROR records are unaffected. Run with `UC_LOG_LEVEL=DEBUG` to validate interaction diagnostics.

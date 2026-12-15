@@ -605,3 +605,8 @@ Historical checkpoint sections above remain useful engineering chronology; their
 Keep the integration's root logging level controlled by `UC_LOG_LEVEL`, but explicitly set the high-volume framework loggers `ucapi.entities` and `ucapi.api` to INFO. Their DEBUG records duplicate every sensor attribute publication and the corresponding Core entity-change event, obscuring useful operational messages. INFO and above remain visible; warnings and errors are not filtered. This is a presentation-only logging change: telemetry polling, sensor updates, and Core event delivery remain active.
 
 The OSD Remote must log its registration-time HOME → MENU mapping and each accepted command's start and result. If a physical Home press produces no command-receipt log, investigate Core-side Remote configuration/mapping delivery rather than assuming Symphony's OSD endpoint failed.
+
+
+## Superseding decision: narrowly filter telemetry log records — 15 December 2026
+
+The earlier decision to set all of `ucapi.entities` and `ucapi.api` to INFO is superseded. It hid useful framework DEBUG diagnostics for Remote commands and control interactions. Keep logger levels inherited from the configured root level and filter only the two known high-volume DEBUG message patterns: sensor `attributes updated` records from `ucapi.entities`, and Core `entity_change` / `ENTITY` records from `ucapi.api`. Do not filter other framework DEBUG messages, INFO messages, warnings, or errors.
