@@ -7,7 +7,7 @@
 See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
 
 - Authoritative location: `tests-and-docs` only; nine modules and 83 test methods.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
 - Dependency installation, compilation, and the complete unit-test job passed.
 - Runtime source is currently byte-identical across `main`, `feature-validation`, and `tests-and-docs` (16 files under `intg_symphonyvp/`).
 - Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.
@@ -29,8 +29,6 @@ After the API contract and interaction design are verified and implementation is
 - Rapid sequential key presses and supported repeat behavior, without assuming retries are safe.
 
 Keep unit tests, ARM64 packaging, simulator validation, physical Remote validation, and live Symphony VP observations as separate evidence. Do not claim event/reboot behavior as covered until the API contract is confirmed. The full investigation plan is in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
-
----
 
 ---
 
