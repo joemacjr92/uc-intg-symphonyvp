@@ -1,5 +1,24 @@
 # Post-release follow-ups
 
+## Current repository and follow-up status — 14 December 2026
+
+The four corrective items tracked below are **closed for v0.1.1**. Historical unchecked validation items and branch instructions in the original planning record must not be interpreted as current assignments; see [HANDOFF.md](HANDOFF.md) for the authoritative current baseline.
+
+| Branch | Current HEAD | Purpose |
+|---|---|---|
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
+| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
+| `tests-and-docs` | `04a84d3da21681919c69e2568b5739f23e54fbc5` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+
+- `main` is release-only; `feature-validation` is the runtime development branch; `tests-and-docs` owns tests, test CI, engineering docs, and the byte-identical runtime mirror.
+- The local clone is synchronized, clean, and on `main`; GitHub has no open pull requests.
+- All 16 runtime files are byte-identical across the three branches.
+- Tests workflow [#350](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49446567337) passed on exact `tests-and-docs` HEAD `04a84d3da21681919c69e2568b5739f23e54fbc5` (83-test suite).
+- No new development scope has been selected. The corrective tracker is not an authorization to reopen completed items or start unrelated work.
+- Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval. Never merge `tests-and-docs` wholesale into a runtime branch.
+
+---
+
 **Corrective status:** CLOSED for v0.1.1. All four tracked corrective items are included in the published release. The planning records below are historical; their old branch heads, open checkboxes, and branch-policy statements are superseded by the current repository policy at the end of this file.
 
 **Published release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
