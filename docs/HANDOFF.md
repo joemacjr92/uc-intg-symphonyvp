@@ -1,64 +1,87 @@
-# Current repository handoff — authoritative baseline (14 December 2026)
+# Current repository handoff — authoritative baseline (15 December 2026)
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-## Current repository baseline — 14 December 2026
-
-This is the authoritative current state. Older dated checkpoints and branch tables below are retained as history only; do not use them as live instructions.
-
-### Live branch state
+## Live branch state
 
 | Branch | Current HEAD | Purpose |
 |---|---|---|
-| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
-| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | Active tests/docs and runtime-mirror branch; recheck live HEAD at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-ready runtime only; unchanged |
+| `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Active runtime development and validation |
+| `tests-and-docs` | `169bd475ad0c734e12db448f805110f4503bc005` | Authoritative tests, CI, engineering docs, and byte-identical runtime mirror |
 
-- GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
-- At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
-- There are no open pull requests.
-- A recursive tree comparison confirms all **17 runtime files under `intg_symphonyvp/` are byte-identical between `feature-validation` and `tests-and-docs`**. `main` remains untouched and does not contain the OSD Remote.
-- Keep runtime implementation changes on `feature-validation`; mirror the exact runtime files to `tests-and-docs`. Tests, test CI, and engineering documentation belong only on `tests-and-docs`. Keep `main` release-only.
-- Never merge `tests-and-docs` wholesale into either runtime branch. Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval.
+- Current published release remains v0.1.1. No tag, release, package, merge, or change to `main` was made for the OSD work.
+- Runtime changes are made only on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`.
+- Tests, CI, and engineering docs belong only on `tests-and-docs`. Do not merge that branch wholesale into a runtime branch.
+- Never merge, rebase, reset, force-push, delete branches, tag, publish, or dispatch the manual ARM64 Test Bundle without explicit approval.
+- Local Windows worktree/branch state has not been inspected in this handoff. Verify it before local operations; do not assume it is clean or current.
 
-### Automated test baseline
+## Latest completed work — temporary native Menu Button
 
-- The authoritative suite contains **10 test modules and 97 test methods**.
-- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. Subsequent documentation-only commits do not change the runtime or test files covered by that successful run.
-- Dependency installation, source compilation, and the full unit-test job all passed.
-- The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
+The OSD Remote physical-button path did not dispatch Home/Up commands on the user's physical Remote. The Remote entity was showing `UNAVAILABLE` even though other integration entities were available. A state/callback correction was committed, but physical validation still did not succeed.
 
-### Release baseline
+As a diagnostic and practical workaround, a separate native Button entity has now been added while retaining the Remote entity:
 
-- Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1), sourced from `main`.
-- Published assets: `intg-symphonyvp-0.1.1-arm64.tar.gz` and its `.sha256` checksum.
-- Do not create a new tag or publish another release without separate explicit approval.
+- Runtime commit on `feature-validation`: `6230a4094810a0944a978edc7ffbf14be701fbcf` — `feat: add temporary native OSD Menu button`.
+- Exact runtime mirror on `tests-and-docs`: `7c2c832a287f579c1cf560809573fd31e1c251d7`.
+- Test commit: `ebf546674ed91e706305476e066c51aabd94b548` — four Button entity tests added.
+- Documentation commit: `169bd475ad0c734e12db448f805110f4503bc005`.
+- Runtime file `intg_symphonyvp/remote.py` was verified byte-identical between `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`).
 
-### Development handoff
+The new entity is a native `ButtonEntity`, displayed as **Menu**, with entity ID `button.<device_identifier>.osd_menu`. Its PUSH command calls the existing `device.toggle_menu()` path. That method obtains a fresh `GET /api/menu` state, validates the boolean `open` field, then calls explicit open or close. It does not blindly toggle or replay an ambiguous action. The Button tracks device connection availability via the device subscription.
 
-- The next planned initiative is Native OSD Menu and Navigation Support. The Remote design is now agreed. The next task is to verify the remaining Symphony API contract, then implement and validate the Remote according to [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
-- Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
-- Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
-- Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
+The existing OSD Remote remains registered and unchanged in its command inventory/mapping. This Button is explicitly temporary; do not remove or redesign the Remote until the user has tested the Button and the underlying dispatch issue is diagnosed.
 
-### Next planned development initiative — Native OSD Menu and Navigation
+## CI and automated validation
 
-The current task is to complete API verification and validate the first-class Remote implementation already committed to feature-validation. Follow the implementation and validation record in NATIVE_OSD_MENU.md.
+- Tests workflow [#397](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49578761255) completed successfully on exact `tests-and-docs` commit `ebf546674ed91e706305476066c51aabd94b548`.
+- Dependency installation: PASS.
+- Source compilation: PASS.
+- Unit tests: **108 passed** (`Ran 108 tests ... OK`).
+- This is automated test evidence only. It is not ARM64 package, simulator, physical Remote, or live Symphony VP validation.
+- The README and handoff documentation commit followed the test run; it changed documentation only. Runtime and tests were the exact content validated by #397.
 
-- Start with [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). Treat the API details there as the user-supplied initial contract; verify the complete official API schema and live behavior before implementation.
-- Investigate `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
-- Key values supplied: `up`, `down`, `left`, `right`, `ok`, `back`, `menu`. A `used: true` response means the menu handled the key. HTTP 409 means the menu is closed. HTTP 503 is ambiguous: **never blindly retry, duplicate, or forward that key to another device; verify outcome/state first.**
-- Verify the full menu-state schema and event transport. The original description was truncated after mentioning `delay` and `output`; their meanings and any remaining fields are deliberately left unspecified.
-- The agreed interaction model is exactly one first-class Remote entity, no menu sensor, no separate button entities. It has a dedicated OSD navigation page and nine simple commands: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU. The concise navigation IDs intentionally have no MENU_ prefix.
-- MENU is an integration-level toggle: read GET /api/menu on every invocation, validate open, then call explicit open or close. It is not the raw API menu key. Keep explicit MENU_OPEN and MENU_CLOSE for deterministic Activity sequences.
-- Provide default physical button_mapping entries on the Remote entity: DPAD_UP/DOWN/LEFT/RIGHT → UP/DOWN/LEFT/RIGHT, DPAD_MIDDLE → OK, BACK → BACK, and HOME → MENU toggle. Keep MENU_OPEN and MENU_CLOSE as screen/Activity commands. Activity-specific physical assignments remain configurable, so Movies can keep Kodi on physical buttons while exposing Symphony commands through Activity widgets/sequences.
-- The official Remote entity and Activity documentation confirms simple command exposure and Activity command selection. See NATIVE_OSD_MENU.md for references and implementation details.
-- Preserve the existing configurable Symphony HTTP port (default 80), shared API-client conventions, and separate `/api/live` telemetry path.
-- The Remote/entity design direction and acceptance criteria are recorded in NATIVE_OSD_MENU.md. Runtime implementation is still not started; obtain explicit go-ahead in the next development chat. Runtime work belongs on `feature-validation`; tests and docs belong on `tests-and-docs`, with runtime files mirrored byte-for-byte.
+## Immediate next action — physical validation
 
-### Known unprioritized hardening candidates
+1. Pull `feature-validation` locally:
+   ```powershell
+   git status
+   git switch feature-validation
+   git pull --ff-only origin feature-validation
+   ```
+2. Restart/reinstall the integration using the user's normal validation workflow.
+3. Find the new **Menu** Button entity (friendly name will be `<configured device name> Menu`; entity ID suffix is `.osd_menu`).
+4. Add it to an Activity and press it once with the Symphony VP OSD closed; confirm it opens. Press again; confirm it closes.
+5. Check logs for `OSD Menu button command: PUSH` and the corresponding succeeded/failed result.
+6. Record whether the Button entity is visible, available, and whether the command reaches the API.
+7. Separately recheck the Remote entity state and its Home/Up dispatch only if useful; do not infer Remote success from Button success.
 
-The decision record notes several possible future schema-cache/discovery hardening topics: consistent runtime `api_version` enforcement, deeper validation of restored schema-cache contents, cache age/revision metadata, and behavior when a refreshed schema changes already-registered entities. These are **candidates only**, not approved work or release blockers. Select and scope one explicitly before implementation.
+If the Button works, we have isolated the problem to the Remote command/physical mapping path rather than the Symphony menu API path. If the Button does not work, inspect its entity registration/availability and logs, then the API request/response. Do not change command mappings speculatively.
+
+## OSD Remote design retained
+
+- Exactly one OSD Remote entity plus the temporary Menu Button.
+- Remote commands: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
+- `MENU` is the safe integration-level toggle (fresh state read then explicit open/close); it is not the raw API menu key.
+- Navigation does not auto-open the menu.
+- Existing default Remote physical mapping: D-pad directions → directional commands; D-pad middle → OK; Back → BACK; Home → MENU.
+- Do not commandeer the Movie Activity's other physical buttons; those remain available for Kodi.
+- Preserve configured Symphony HTTP port (default 80), shared API client/session, and existing `/api/live` telemetry. No separate event worker was added.
+- Dedicated menu lock and no blind retry after ambiguous timeout/HTTP 503 remain in the device menu implementation.
+
+## Remaining validation / follow-up
+
+- [ ] Physical Remote: Menu Button appears and is available.
+- [ ] Physical Remote: first PUSH opens OSD; second PUSH closes OSD.
+- [ ] Logs show button command receipt and outcome.
+- [ ] Recheck Remote entity availability and physical Home/Up dispatch; capture Core-side command delivery if no receipt is logged.
+- [ ] Decide whether to retain the temporary Button, remove it after Remote dispatch is fixed, or promote it to a supported permanent entity.
+- [ ] Only after the physical test, diagnose/fix the Remote command dispatch issue with captured evidence.
+- [ ] Keep simulator, physical Remote, live-device, and package validation statuses separate.
+
+## Required reading for the next development session
+
+Read `docs/HANDOFF.md`, `docs/NATIVE_OSD_MENU.md`, `docs/DECISIONS.md`, and `docs/TESTING.md`. Recheck all live branch heads and latest CI before editing. Do not assume this document's branch SHAs remain current after future work.
 
 ---
 
