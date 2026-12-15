@@ -36,14 +36,14 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 
 ### Development handoff
 
-- The next planned initiative is Native OSD Menu and Navigation Support. The immediate task is API/framework investigation and design, not runtime implementation; see the section below and [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+- The next planned initiative is Native OSD Menu and Navigation Support. The Remote design is now agreed. The next task is to verify the remaining Symphony API contract, then implement and validate the Remote according to [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 - Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
 - Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
 - Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
 
 ### Next planned development initiative — Native OSD Menu and Navigation
 
-The next planned task is **investigation and design** for controlling Symphony VP's native OSD menu from the Unfolded Circle Remote. It is not yet authorization to change runtime code.
+The next planned task is to complete the API verification and implement the agreed first-class Remote design. No runtime code has been changed yet; begin from the live feature-validation head and follow the plan in NATIVE_OSD_MENU.md.
 
 - Start with [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). Treat the API details there as the user-supplied initial contract; verify the complete official API schema and live behavior before implementation.
 - Investigate `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
