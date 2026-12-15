@@ -7,7 +7,7 @@
 See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physical validation and the preparation plan.
 
 - Authoritative location: `tests-and-docs` only; **10 test modules and 106 test methods**.
-- Tests workflow [#451](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49648254171) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `87b55ec9b4c66b839e8404e708200e9e46a51454` (17.283 seconds for the test suite).
+- Tests workflow [#455](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651735874) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `6747a0e90e9782f32231e565b4d5092cea3d97ff` (17.045 seconds for the test suite).
 - The tested suite includes the two-page OSD Remote layout regression test and all nine command bindings.
 - All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` during release preparation. Recheck after any runtime changes.
 - The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
