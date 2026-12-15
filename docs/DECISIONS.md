@@ -42,18 +42,16 @@ This is the authoritative v0.2.0 preparation baseline. Historical branch heads a
 - Do not infer exhaustive API failure/edge-case coverage or physical Activity editor workflow validation from those results.
 - Preserve the distinction between automated tests, ARM64 test packaging, simulator validation, physical Remote validation, live Symphony VP observations and published release packaging.
 
-### Agreed Native OSD Remote decisions — 14 December 2026
+### Agreed Native OSD Remote decisions — current implementation
 
-- Exactly one first-class Remote entity. No menu sensor, no separate menu button entities, and no second Remote.
-- The Remote's dedicated UI page exposes OSD open/close/toggle, directional navigation, OK, and Back.
-- Stable simple command IDs: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU.
-- MENU is a best-effort integration-level toggle: fresh GET /api/menu, validate open, then explicit open/close. It is not the raw POST /api/menu/key key=menu operation. Explicit MENU_OPEN and MENU_CLOSE remain independently callable.
-- Provide default physical button mappings: DPAD_UP/DOWN/LEFT/RIGHT → UP/DOWN/LEFT/RIGHT, DPAD_MIDDLE → OK, BACK → BACK, and HOME → MENU toggle. MENU_OPEN and MENU_CLOSE remain screen/Activity commands. Activity-specific physical assignments remain configurable, so Kodi can retain the Movies Activity physical buttons while Symphony commands are used in Activity widgets/sequences.
-- No continuous /api/events worker is required for initial correctness because MENU performs a fresh state read. Investigate the event contract; add a worker only if a verified user-visible requirement needs it.
-- Preserve the configured HTTP port, shared aiohttp session, and independent /api/live telemetry path. Add structured HTTP status access for menu-specific 409/503 handling without breaking current API-client callers.
-- Toggle operations must be serialized. Unknown state must fail without acting. Never blindly replay a command after ambiguous timeout/503; this read-then-act toggle is not atomic against other controllers.
-
-Research references: [Remote entity API](https://unfoldedcircle.github.io/core-api/entities/entity_remote.html), [Activity command configuration](https://support.unfoldedcircle.com/hc/en-us/articles/13269248303516-How-to-create-an-activity), [physical button mapping](https://support.unfoldedcircle.com/hc/en-us/articles/13214914883356-Button-mapping), [HTP-1 Remote implementation](https://github.com/joemacjr92/uc-intg-monoprice-htp1/blob/main/intg_monoprice_htp1/remote.py), and [Plex Remote implementation](https://github.com/JackJPowell/uc-intg-plex/blob/main/intg-plex/remote.py). Full research, constraints, and plan are in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+- Exactly one first-class OSD Remote entity. No OSD state sensor, no separate menu Button entities and no second Remote.
+- Nine stable simple command IDs: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
+- MENU is an integration-level guarded toggle: read fresh `GET /api/menu` state, validate it, then send explicit open/close. It is not the raw menu-key POST. Unknown state fails without acting; rapid toggles are serialized; ambiguous outcomes are not blindly retried.
+- Default physical mapping: Remote 3 dedicated `MENU` → MENU toggle; `BACK` → BACK; D-pad directions → navigation; `DPAD_MIDDLE` → OK. `HOME` is deliberately not mapped.
+- Activity-specific physical assignments remain configurable. Direct Remote UI and Activity command requests use the same command handler; do not claim physical Activity editor workflow validation unless separately tested.
+- Accepted Remote UI: two 4×6 pages. Page 1 is OSD navigation with BACK/MENU at the top and the D-pad/OK below. Page 2 is Menu Controls with large OPEN/CLOSE controls. All nine commands remain represented.
+- User confirmed physical Remote command operation and visually accepted the two-page UI. Simulator command-path validation passed. These are distinct from exhaustive API failure/edge-case tests.
+- Preserve the configured HTTP port, shared aiohttp session and independent `/api/live` telemetry path.
 
 ### Known unprioritized hardening candidates
 
