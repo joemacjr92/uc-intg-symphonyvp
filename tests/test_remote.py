@@ -1,0 +1,195 @@
+"""Tests for Symphony VP native OSD Remote commands and menu safety."""
+import asyncio
+import unittest
+from unittest.mock import AsyncMock, Mock
+
+from ucapi import StatusCodes
+from ucapi.remote import Commands
+
+from intg_symphonyvp.api_client import SymphonyApiError
+from intg_symphonyvp.config import SymphonyVPConfig
+from intg_symphonyvp.device import SymphonyVPDevice
+from intg_symphonyvp.remote import (
+    BUTTON_MAPPING,
+    KEY_COMMANDS,
+    SIMPLE_COMMANDS,
+    UI_PAGES,
+    SymphonyVPRemote,
+)
+
+
+class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
+    def make_device(self):
+        device = Mock()
+        device.is_connected = True
+        device.name = "Test VP"
+        device._menu_lock = asyncio.Lock()
+        device._client = Mock()
+        device._client.get = AsyncMock(return_value={"open": False})
+        device._client.request = AsyncMock(return_value={})
+        return device
+
+    async def test_toggle_opens_when_menu_is_closed(self):
+        device = self.make_device()
+        self.assertTrue(await SymphonyVPDevice.toggle_menu(device))
+        device._client.get.assert_awaited_once_with("/api/menu")
+        device._client.request.assert_awaited_once_with("POST", "/api/menu/open", {})
+
+    async def test_toggle_closes_when_menu_is_open(self):
+        device = self.make_device()
+        device._client.get.return_value = {"open": True}
+        self.assertTrue(await SymphonyVPDevice.toggle_menu(device))
+        device._client.request.assert_awaited_once_with("POST", "/api/menu/close", {})
+
+    async def test_toggle_rejects_missing_or_non_boolean_open_state(self):
+        for state in ({}, {"open": 1}, {"open": None}, None):
+            with self.subTest(state=state):
+                device = self.make_device()
+                device._client.get.return_value = state
+                self.assertFalse(await SymphonyVPDevice.toggle_menu(device))
+                device._client.request.assert_not_awaited()
+
+    async def test_toggle_does_not_act_when_state_read_fails(self):
+        device = self.make_device()
+        device._client.get.side_effect = SymphonyApiError("offline")
+        self.assertFalse(await SymphonyVPDevice.toggle_menu(device))
+        device._client.request.assert_not_awaited()
+
+    async def test_key_requires_used_true(self):
+        device = self.make_device()
+        device._client.request.return_value = {"used": False}
+        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "down"))
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/key", {"key": "down"}
+        )
+
+    async def test_key_rejects_unknown_key_without_request(self):
+        device = self.make_device()
+        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "menu"))
+        device._client.request.assert_not_awaited()
+
+    async def test_ambiguous_503_is_not_retried(self):
+        device = self.make_device()
+        device._client.request.side_effect = SymphonyApiError(
+            "service unavailable", status_code=503
+        )
+        self.assertFalse(await SymphonyVPDevice.send_menu_key(device, "up"))
+        device._client.request.assert_awaited_once()
+
+    async def test_menu_lock_serializes_two_toggles(self):
+        device = self.make_device()
+        state = {"open": False}
+        calls = []
+
+        async def get_state(path):
+            await asyncio.sleep(0.01)
+            return dict(state)
+
+        async def request(method, path, data):
+            calls.append(path)
+            state["open"] = path.endswith("/open")
+            return {}
+
+        device._client.get.side_effect = get_state
+        device._client.request.side_effect = request
+        results = await asyncio.gather(
+            SymphonyVPDevice.toggle_menu(device),
+            SymphonyVPDevice.toggle_menu(device),
+        )
+        self.assertEqual(results, [True, True])
+        self.assertEqual(calls, ["/api/menu/open", "/api/menu/close"])
+
+
+class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.device = Mock()
+        self.device.open_menu = AsyncMock(return_value=True)
+        self.device.close_menu = AsyncMock(return_value=True)
+        self.device.toggle_menu = AsyncMock(return_value=True)
+        self.device.send_menu_key = AsyncMock(return_value=True)
+        config = SymphonyVPConfig("test_vp", "Test VP", "vp.local")
+        self.remote = SymphonyVPRemote(config, self.device)
+
+    def test_command_inventory_and_default_mapping(self):
+        self.assertEqual(
+            SIMPLE_COMMANDS,
+            ["MENU_OPEN", "MENU_CLOSE", "UP", "DOWN", "LEFT", "RIGHT", "OK", "BACK", "MENU"],
+        )
+        mapped = {entry["button"]: entry["short_press"]["cmd_id"] for entry in BUTTON_MAPPING}
+        self.assertEqual(
+            mapped,
+            {
+                "DPAD_UP": "UP",
+                "DPAD_DOWN": "DOWN",
+                "DPAD_LEFT": "LEFT",
+                "DPAD_RIGHT": "RIGHT",
+                "DPAD_MIDDLE": "OK",
+                "BACK": "BACK",
+                "HOME": "MENU",
+            },
+        )
+        self.assertEqual(len(UI_PAGES), 1)
+        self.assertEqual(UI_PAGES[0]["page_id"], "osd")
+
+    async def test_direct_simple_commands_dispatch(self):
+        cases = [
+            ("MENU_OPEN", "open_menu", ()),
+            ("MENU_CLOSE", "close_menu", ()),
+            ("MENU", "toggle_menu", ()),
+            ("UP", "send_menu_key", ("up",)),
+            ("DOWN", "send_menu_key", ("down",)),
+            ("LEFT", "send_menu_key", ("left",)),
+            ("RIGHT", "send_menu_key", ("right",)),
+            ("OK", "send_menu_key", ("ok",)),
+            ("BACK", "send_menu_key", ("back",)),
+        ]
+        for command, method, args in cases:
+            with self.subTest(command=command):
+                result = await self.remote._handle_command(None, command, None)
+                self.assertEqual(result, StatusCodes.OK)
+                getattr(self.device, method).assert_awaited_with(*args)
+
+    async def test_send_cmd_wrapper_dispatches_simple_command(self):
+        result = await self.remote._handle_command(
+            None, Commands.SEND_CMD, {"command": "RIGHT"}
+        )
+        self.assertEqual(result, StatusCodes.OK)
+        self.device.send_menu_key.assert_awaited_once_with("right")
+
+    async def test_activity_sequence_dispatches_in_order(self):
+        order = []
+
+        async def key(value):
+            order.append(value)
+            return True
+
+        self.device.send_menu_key.side_effect = key
+        result = await self.remote._handle_command(
+            None,
+            Commands.SEND_CMD_SEQUENCE,
+            {"sequence": ["MENU_OPEN", "DOWN", "OK"], "delay": 0},
+        )
+        self.assertEqual(result, StatusCodes.OK)
+        self.device.open_menu.assert_awaited_once()
+        self.assertEqual(order, ["down", "ok"])
+
+    async def test_invalid_activity_command_is_rejected(self):
+        result = await self.remote._handle_command(
+            None, Commands.SEND_CMD, {"command": "UNSUPPORTED"}
+        )
+        self.assertEqual(result, StatusCodes.BAD_REQUEST)
+        self.device.send_menu_key.assert_not_awaited()
+
+    async def test_sequence_stops_after_failed_command(self):
+        self.device.send_menu_key.side_effect = [False, True]
+        result = await self.remote._handle_command(
+            None,
+            Commands.SEND_CMD_SEQUENCE,
+            {"sequence": ["DOWN", "OK"], "delay": 0},
+        )
+        self.assertEqual(result, StatusCodes.SERVER_ERROR)
+        self.device.send_menu_key.assert_awaited_once_with("down")
+
+
+if __name__ == "__main__":
+    unittest.main()
