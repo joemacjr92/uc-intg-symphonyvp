@@ -64,7 +64,7 @@ Start with authoritative evidence:
 6. Recommend one of: add as a Remote simple command; expose only as an Activity command; keep internal; defer pending live verification; or do not add.
 7. Do not add a state sensor or event consumer by default. Any proposal to add one needs a concrete user-visible requirement and evidence that the current command model cannot satisfy it.
 
-Expected deliverable: an updated `docs/NATIVE_OSD_MENU.md` with an API capability inventory, current-versus-candidate command matrix, source references, unknowns and a prioritized recommendation. Update HANDOFF/DECISIONS only after findings are established. No runtime changes until the user reviews and approves the proposed additions.
+Expected deliverable: an updated `docs/NATIVE_OSD_MENU.md` with an API capability inventory, current-versus-candidate command matrix, source references, unknowns and a prioritized recommendation. The investigation scope is now recorded in `docs/NATIVE_OSD_MENU.md` (commit `fa7849aa529918eefa6dad8caecb735a1d9271fe`). Update HANDOFF/DECISIONS again only after findings are established. No runtime changes until the user reviews and approves the proposed additions.
 
 ## Release and Git safety boundaries
 
