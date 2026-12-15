@@ -7,11 +7,11 @@
 
 ## Live repository state
 
-| Branch | Current HEAD | Role |
+| Branch | Current HEAD / ref | Role |
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | v0.2.0 release runtime |
 | `feature-validation` | `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` | Active runtime development/validation |
-| `tests-and-docs` | `314f46dad16e7d34ce6cdfb5ae8cf150227c46d9` | Authoritative tests, CI and engineering docs; runtime mirror |
+| `tests-and-docs` | Current HEAD; see the live [branch ref](https://github.com/joemacjr92/uc-intg-symphonyvp/tree/tests-and-docs) | Authoritative tests, CI and engineering docs; runtime mirror |
 
 The user's local Windows worktree was not inspected. All repository operations in this release-preparation session were performed against GitHub.
 
