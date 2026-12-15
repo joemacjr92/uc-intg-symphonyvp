@@ -2,7 +2,7 @@
 
 ## Next investigation — additional menu/OSD capabilities
 
-**Status:** Planned, read-only investigation. No additional command has been approved or implemented.
+**Status:** Investigation complete; findings recorded below. No additional command has been approved or implemented.
 
 The current Remote exposes nine simple commands:
 
