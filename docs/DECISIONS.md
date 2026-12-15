@@ -6,46 +6,41 @@ This file records the current product, repository, and engineering decisions for
 
 > The current repository state and operating policy are recorded in the authoritative section immediately below. All older dated branch heads and implementation checkpoints in this file are historical unless explicitly reconfirmed.
 
-## Current repository baseline — 14 December 2026
+## Current repository baseline — 15 December 2026
 
-This is the authoritative current state. Older dated checkpoints and branch tables below are retained as history only; do not use them as live instructions.
+This is the authoritative v0.2.0 preparation baseline. Historical branch heads and checkpoints below are retained as chronology only.
 
-### Live branch state
+### Live branch state at preparation start
 
-| Branch | Current HEAD | Purpose |
+| Branch | HEAD | Purpose |
 |---|---|---|
-| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
-| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | Active tests/docs and runtime-mirror branch; recheck live HEAD at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release runtime and production ARM64 release workflow |
+| `feature-validation` | `7c167094eb4f839a3a217a54ee73f9bb07a0a2f8` | Active runtime implementation and validation |
+| `tests-and-docs` | `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049` | Sole authoritative tests/CI/docs and runtime mirror |
 
-- GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
-- At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
-- There are no open pull requests.
-- A recursive tree comparison confirms all **17 runtime files under `intg_symphonyvp/` are byte-identical between `feature-validation` and `tests-and-docs`**. `main` remains untouched and does not contain the OSD Remote.
-- Keep runtime implementation changes on `feature-validation`; mirror the exact runtime files to `tests-and-docs`. Tests, test CI, and engineering documentation belong only on `tests-and-docs`. Keep `main` release-only.
-- Never merge `tests-and-docs` wholesale into either runtime branch. Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval.
+- The 17 files under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` at the preparation baseline.
+- Runtime changes belong on `feature-validation` and are mirrored byte-for-byte to `tests-and-docs`. Tests, test CI and engineering documentation belong only on `tests-and-docs`.
+- Never merge `tests-and-docs` wholesale into a runtime branch. Preserve `main` as release-only, including its production `release-arm64.yml` workflow; the feature branch's test-build workflow must not replace it.
+- Do not merge, rebase, reset, force-push, delete branches, tag, publish or manually dispatch workflows without separate explicit approval.
 
 ### Automated test baseline
 
-- The authoritative suite contains **10 test modules and 97 test methods**.
-- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. Subsequent documentation-only commits do not change the runtime or test files covered by that successful run.
-- Dependency installation, source compilation, and the full unit-test job all passed.
-- The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
+- The authoritative suite contains **10 test modules and 106 test methods**.
+- Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all 106 tests on exact code/test commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
+- This test run is distinct from simulator, physical Remote and ARM64 package validation. Recheck CI after release-preparation edits.
 
 ### Release baseline
 
 - Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1), sourced from `main`.
-- Published assets: `intg-symphonyvp-0.1.1-arm64.tar.gz` and its `.sha256` checksum.
+- Version 0.2.0 metadata and documentation are being prepared on `feature-validation` and `tests-and-docs`. No promotion, tag or publication has occurred.
 - Do not create a new tag or publish another release without separate explicit approval.
 
 ### Development handoff
 
-- The current initiative is Native OSD Menu and Navigation Support; the initial Remote implementation and automated coverage are in place, with live API and physical Remote validation remaining. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
-- Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
-- Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
-- Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
-
-
+- Native OSD Remote implementation and physical two-page UI validation are complete. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+- User confirmed the physical Remote commands work and visually accepted the two-page OSD/Menu Controls layout. Simulator command-path validation also passed.
+- Do not infer exhaustive API failure/edge-case coverage or physical Activity editor workflow validation from those results.
+- Preserve the distinction between automated tests, ARM64 test packaging, simulator validation, physical Remote validation, live Symphony VP observations and published release packaging.
 
 ### Agreed Native OSD Remote decisions — 14 December 2026
 
