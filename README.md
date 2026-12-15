@@ -72,25 +72,20 @@ Changes made through the Remote are sent to Symphony VP and the returned setting
 
 The native **Compare (30 s)** button toggles Symphony VP's temporary processing bypass. Press once to start the 30-second bypass; press again while it is active to stop it immediately. The bypass also expires automatically after 30 seconds and does not change the saved profile. The button keeps a fixed label; its action follows the processor's live Compare timer.
 
-### Temporary native Menu button
-
-A separate native **Menu** Button entity is available as a temporary alternative to the OSD Remote physical-button mapping. Add this button directly to an Activity to toggle the Symphony VP OSD. It is available while the processor is connected and uses the guarded menu-state read before opening or closing the menu.
-
 ### Native OSD Remote
 
-The integration provides one native **OSD Remote** entity for controlling Symphony VP's on-screen menu. It can be used directly from the Remote or assigned to Activity controls.
+The integration provides one first-class **OSD Remote** entity for controlling Symphony VP's on-screen menu. It can be used directly from the Remote and its commands can be assigned to Activities.
 
-Supported commands:
+The Remote has two 4×6 pages:
 
-- **MENU_OPEN** and **MENU_CLOSE** — explicitly open or close the OSD.
-- **MENU** — toggle the OSD after reading its current open state from Symphony VP.
-- **UP**, **DOWN**, **LEFT**, **RIGHT**, **OK** and **BACK** — navigate the OSD.
+- **OSD:** BACK and MENU controls at the top, with a directional pad and dedicated OK control below.
+- **Menu Controls:** large OPEN and CLOSE controls for explicit menu actions.
 
-The default physical button mapping uses the D-pad for navigation, D-pad center for OK, Back for BACK, and Home for the MENU toggle. The Home mapping is part of this Remote entity; it does not take over the Movie Activity's separately configured physical buttons.
+The nine commands are **MENU_OPEN**, **MENU_CLOSE**, **UP**, **DOWN**, **LEFT**, **RIGHT**, **OK**, **BACK** and **MENU**. MENU performs a guarded toggle by reading the current menu state before issuing an explicit open or close. Navigation commands are sent directly and do not automatically open the menu.
 
-Navigation commands do not automatically open the menu. They are sent to Symphony VP as navigation keys and report failure when the menu is closed or the processor does not handle the key. The MENU toggle requires a valid menu-state response before it sends an open or close action.
+The default Remote 3 physical mapping uses the dedicated **MENU** button for the menu toggle, **BACK** for BACK, the D-pad for navigation and D-pad center for OK. HOME is not remapped. Activity-specific physical assignments remain configurable, so existing Movie Activity/Kodi button assignments are not taken over.
 
-The Remote entity tracks the processor connection state and returns to an unknown-but-available state when the connection is restored. Its command handler supports direct simple commands as well as Activity send-command and command-sequence requests.
+The integration registers exactly one OSD Remote entity. It does not add an OSD state sensor or a separate temporary Menu Button.
 
 ### Live Web View dashboard
 
