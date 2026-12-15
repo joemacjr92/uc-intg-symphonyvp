@@ -24,7 +24,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#372](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/4945xxxxxxx) passed on exact pre-design-document HEAD `f789b10200f264de3e93a5e662d74829e38a3da6`, including compilation and all 83 tests. The OSD design updates are documentation-only commits after that run; check the latest workflow on the final docs HEAD before implementation.
+- Tests workflow #372 passed on exact pre-design-document HEAD `f789b10200f264de3e93a5e662d74829e38a3da6`, including compilation and all 83 tests. The OSD design updates are documentation-only commits after that run; check the latest workflow on the final docs HEAD before implementation.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
