@@ -19,7 +19,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 | `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
-- The local working clone was synchronized to these exact remote heads. The working tree is clean, `main` is checked out, and there is one worktree.
+- At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
 - There are no open pull requests.
 - A recursive tree comparison confirms all **16 files under `intg_symphonyvp/` are byte-identical across all three branches**.
 - Keep runtime implementation changes on `feature-validation`; mirror the exact runtime files to `tests-and-docs`. Tests, test CI, and engineering documentation belong only on `tests-and-docs`. Keep `main` release-only.
@@ -28,7 +28,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#354](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449091422) completed successfully on exact pre-final-documentation HEAD `7f25f67088177583a3f9c50e4f7f63635355bf3d`. The final documentation-only updates trigger the same workflow; verify its latest run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
