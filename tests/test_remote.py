@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import AsyncMock, Mock
 
 from ucapi import StatusCodes
-from ucapi.remote import Commands
+from ucapi.remote import Attributes, Commands, States
 
 from intg_symphonyvp.api_client import SymphonyApiError
 from intg_symphonyvp.config import SymphonyVPConfig
@@ -141,6 +141,44 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(len(UI_PAGES), 1)
         self.assertEqual(UI_PAGES[0]["page_id"], "osd")
+
+    def test_remote_starts_with_unknown_state(self):
+        self.assertEqual(
+            self.remote.attributes[Attributes.STATE],
+            States.UNKNOWN,
+        )
+
+    async def test_remote_subscribes_to_device_updates(self):
+        self.device.events.on.assert_called_once()
+
+    async def test_sync_state_tracks_device_connection(self):
+        self.remote.update = Mock()
+        self.device.is_connected = True
+
+        await self.remote.sync_state()
+
+        self.remote.update.assert_called_once_with(
+            {Attributes.STATE: States.UNKNOWN}
+        )
+
+        self.remote.update.reset_mock()
+        self.device.is_connected = False
+
+        await self.remote.sync_state()
+
+        self.remote.update.assert_called_once_with(
+            {Attributes.STATE: States.UNAVAILABLE}
+        )
+
+    async def test_command_handler_accepts_ucapi_websocket_argument(self):
+        websocket = object()
+
+        result = await self.remote._handle_command(
+            self.remote, "UP", None, websocket
+        )
+
+        self.assertEqual(result, StatusCodes.OK)
+        self.device.send_menu_key.assert_awaited_once_with("up")
 
     async def test_menu_command_emits_receipt_and_result_logs(self):
         with self.assertLogs("intg_symphonyvp.remote", level="INFO") as captured:
