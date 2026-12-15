@@ -1,7 +1,7 @@
 # Symphony VP Integration v0.2.0
 
 **Release candidate:** 15 December 2026  
-**Status:** Prepared for promotion review; not yet published.
+**Status:** Promoted to `main`; GitHub tag and Release publication pending.
 
 ## Highlights
 
@@ -36,12 +36,12 @@ All nine command bindings remain represented. The two-page layout and command bi
 
 ## Validation
 
-- Authoritative Tests workflow [#455](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651735874) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `6747a0e90e9782f32231e565b4d5092cea3d97ff`.
+- Authoritative Tests workflow [#457](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651995630) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `a875cecfac421a40e6209fc5f962094256955d75`.
 - Simulator command-path validation passed.
 - Physical Remote command operation and the two-page UI were validated.
 - The user confirmed that a v0.2.0 ARM64 package built from the current code was installed on the Remote and tested successfully on the physical Remote. No workflow run ID, artifact ID or checksum has been recorded here.
 
-Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. This candidate has not yet been promoted to `main`, tagged, or published.
+Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. The v0.2.0 runtime is promoted to `main`; the `v0.2.0` tag and GitHub Release have not yet been created.
 
 ## Installation
 
