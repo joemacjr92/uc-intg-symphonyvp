@@ -248,5 +248,63 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.device.send_menu_key.assert_awaited_once_with("down")
 
 
+class MenuButtonEntityTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        from ucapi.button import Attributes as ButtonAttributes, States as ButtonStates
+        from intg_symphonyvp.remote import SymphonyMenuButton
+
+        self.button_attributes = ButtonAttributes
+        self.button_states = ButtonStates
+        self.device = Mock()
+        self.device.is_connected = True
+        self.device.toggle_menu = AsyncMock(return_value=True)
+        config = SymphonyVPConfig("test_vp", "Test VP", "vp.local")
+        self.button = SymphonyMenuButton(config, self.device)
+
+    async def test_button_subscribes_and_tracks_device_state(self):
+        self.device.events.on.assert_called_once()
+        self.button.update = Mock()
+
+        await self.button.sync_state()
+        self.button.update.assert_called_once_with(
+            {self.button_attributes.STATE: self.button_states.AVAILABLE}
+        )
+
+        self.button.update.reset_mock()
+        self.device.is_connected = False
+        await self.button.sync_state()
+        self.button.update.assert_called_once_with(
+            {self.button_attributes.STATE: self.button_states.UNAVAILABLE}
+        )
+
+    async def test_push_toggles_menu(self):
+        from ucapi.button import Commands as ButtonCommands
+
+        result = await self.button._handle_command(
+            self.button, ButtonCommands.PUSH, None, object()
+        )
+
+        self.assertEqual(result, StatusCodes.OK)
+        self.device.toggle_menu.assert_awaited_once_with()
+
+    async def test_push_rejects_disconnected_device(self):
+        from ucapi.button import Commands as ButtonCommands
+
+        self.device.is_connected = False
+        result = await self.button._handle_command(
+            self.button, ButtonCommands.PUSH, None
+        )
+
+        self.assertEqual(result, StatusCodes.SERVER_ERROR)
+        self.device.toggle_menu.assert_not_awaited()
+
+    async def test_unsupported_button_command_is_rejected(self):
+        result = await self.button._handle_command(
+            self.button, "unsupported", None
+        )
+        self.assertEqual(result, StatusCodes.NOT_IMPLEMENTED)
+        self.device.toggle_menu.assert_not_awaited()
+
+
 if __name__ == "__main__":
     unittest.main()
