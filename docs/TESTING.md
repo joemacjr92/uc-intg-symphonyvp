@@ -933,3 +933,17 @@ Next work is UI design/review only:
 - Validate the actual rendered layout in the simulator and, if available, on Remote 3 separately from command-path tests.
 
 No UI code changes until the user approves the proposed coordinates, item types, and icon choices. Do not change command dispatch, API behavior, button mapping, Activities, or add a menu state sensor during this UI-only task.
+
+
+---
+
+## OSD Remote two-page layout regression coverage — 15 December 2026
+
+Added `test_two_page_ui_layout_and_command_bindings` to `tests/test_remote.py`. It verifies:
+
+- Exactly two pages, each with a 4×6 grid and the agreed page IDs/names.
+- Page 1 icon types, exact icon identifiers, command bindings, positions, and cell sizes for BACK, MENU, and the five D-pad controls.
+- Page 2 text types, labels, command bindings, positions, and 2×2 sizes for MENU_OPEN and MENU_CLOSE.
+- The union of UI command bindings equals the complete nine-command `SIMPLE_COMMANDS` inventory.
+
+This is a structural serialization/layout test. It does not prove the Core/Remote 3's visual rendering or swipe behavior. Simulator command-path testing and physical Remote 3 visual acceptance must be recorded separately.
