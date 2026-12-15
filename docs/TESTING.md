@@ -915,3 +915,21 @@ Inspected repository `joemacjr92/uc-simulator`, branch `feature/number-entity-su
 - Verify `intg_symphonyvp/remote.py` is byte-identical between `feature-validation` and `tests-and-docs`.
 
 Keep CI, simulator, physical Remote, live Symphony VP, and ARM64 package evidence separate. Do not dispatch the manual ARM64 Test Bundle or change `main` without separate approval.
+
+
+---
+
+## Current Remote UI baseline — 15 December 2026
+
+The user confirms the UC Simulator test of the current native OSD Remote looks good. Tests workflow #414 passed compilation and 105 tests on the tested commit. The user previously confirmed physical Remote button operation, and the live Remote 3 layout response established the `MENU` identifier.
+
+Current native UI is a 4×6 grid of text controls: MENU spans the top row; OPEN/CLOSE are in row two; D-pad occupies the middle; BACK spans the bottom. This is a functional baseline, not the final design.
+
+Next work is UI design/review only:
+- Inspect pinned UCAPI 0.8.0 and ucapi-framework 1.10.0 UI item/page definitions and rendering behavior.
+- Inspect integration examples for icon/text controls and coordinate/size conventions.
+- Propose a 4×6 layout with BACK and MENU at the top and the five D-pad controls arranged as a directional cross in the bottom section.
+- Decide and document the visual placement of OPEN/CLOSE; do not silently remove their commands.
+- Validate the actual rendered layout in the simulator and, if available, on Remote 3 separately from command-path tests.
+
+No UI code changes until the user approves the proposed coordinates, item types, and icon choices. Do not change command dispatch, API behavior, button mapping, Activities, or add a menu state sensor during this UI-only task.
