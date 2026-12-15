@@ -4,6 +4,53 @@
 
 This file records the current product, repository, and engineering decisions for the Symphony VP Unfolded Circle integration. Update it when a decision changes; do not silently reinterpret an existing decision.
 
+> The current repository state and operating policy are recorded in the authoritative section immediately below. All older dated branch heads and implementation checkpoints in this file are historical unless explicitly reconfirmed.
+
+## Current repository baseline — 14 December 2026
+
+This is the authoritative current state. Older dated checkpoints and branch tables below are retained as history only; do not use them as live instructions.
+
+### Live branch state
+
+| Branch | Current HEAD | Purpose |
+|---|---|---|
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
+| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
+| `tests-and-docs` | `04a84d3da21681919c69e2568b5739f23e54fbc5` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+
+- GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
+- The local working clone was synchronized to these exact remote heads. The working tree is clean, `main` is checked out, and there is one worktree.
+- There are no open pull requests.
+- A recursive tree comparison confirms all **16 files under `intg_symphonyvp/` are byte-identical across all three branches**.
+- Keep runtime implementation changes on `feature-validation`; mirror the exact runtime files to `tests-and-docs`. Tests, test CI, and engineering documentation belong only on `tests-and-docs`. Keep `main` release-only.
+- Never merge `tests-and-docs` wholesale into either runtime branch. Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval.
+
+### Automated test baseline
+
+- The authoritative suite contains **nine test modules and 83 test methods**.
+- Tests workflow [#350](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49446567337) completed successfully on the exact current `tests-and-docs` HEAD `04a84d3da21681919c69e2568b5739f23e54fbc5`.
+- Dependency installation, source compilation, and the full unit-test job all passed.
+- The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
+
+### Release baseline
+
+- Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1), sourced from `main`.
+- Published assets: `intg-symphonyvp-0.1.1-arm64.tar.gz` and its `.sha256` checksum.
+- Do not create a new tag or publish another release without separate explicit approval.
+
+### Development handoff
+
+- The repository is clean and ready for the next development task, but **no new feature scope or acceptance criteria have yet been selected**. Do not infer that an old historical checklist is the next task.
+- Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
+- Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
+- Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
+
+### Known unprioritized hardening candidates
+
+The decision record notes several possible future schema-cache/discovery hardening topics: consistent runtime `api_version` enforcement, deeper validation of restored schema-cache contents, cache age/revision metadata, and behavior when a refreshed schema changes already-registered entities. These are **candidates only**, not approved work or release blockers. Select and scope one explicitly before implementation.
+
+---
+
 ## Authoritative first-release plan
 
 - [TESTING.md](TESTING.md) is the historical first-release hardening and validation record. Its final current-baseline section governs the present test ownership and validation process; historical 0.1.0 checklist items are not current release gates.
