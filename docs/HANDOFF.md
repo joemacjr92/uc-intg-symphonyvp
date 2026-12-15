@@ -1057,3 +1057,42 @@ The repository also contains `archive/feature-validation-pre-main-sync`, `backup
 - `dev/framework-bootstrap`, `docs`, and `release/0.1.0` are historical-purpose branches; review their unique commits before considering archival or deletion.
 
 No branch was deleted, renamed, moved, merged, or rewritten during this audit. Branch cleanup requires separate approval.
+
+
+---
+
+# Authoritative current handoff — v0.1.1 baseline established (15 December 2026)
+
+## Current branch heads
+
+| Branch | Current head | Purpose |
+|---|---|---|
+| `main` | `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2` | Published v0.1.1 release; release-only |
+| `feature-validation` | `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d` | Runtime implementation; now ancestry-aligned to v0.1.1 |
+| `tests-and-docs` | `3b367c0e056295e4b636185ad75e1334c69bac75` | Tests, workflows, development docs, runtime mirror |
+
+## Approved baseline merge completed
+
+PR [#2](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/2) merged `main` into `feature-validation` using a normal merge commit. Merge commit: `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`.
+
+- `main` was not changed.
+- No force-push, reset, rebase, squash, or history rewrite was used.
+- `driver.json` and `pyproject.toml` now both declare version 0.1.1 on `feature-validation`.
+- `feature-validation` is now two commits ahead of `main`, zero behind, with no file-content differences from the release tree.
+- All 16 runtime files remain byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
+- The merge did not change the authoritative test suite on `tests-and-docs`.
+
+The PR comparison displayed `tests/test_tune.py` as a changed path because both branches independently carried the same correction after their common ancestor. Its current blob was identical on `main` and `feature-validation`; the merge result contains no file-content difference from `main`.
+
+## CI status after merge
+
+The feature-validation merge commit has no associated push workflow run. Do not claim a new CI run for `ca1c3f3`. The authoritative full suite remains Tests #343, run `49442702081`, which passed compilation and all 83 tests on exact `tests-and-docs` commit `3b367c0e056295e4b636185ad75e1334c69bac75`. The merge changed only release metadata relative to the release tree; no runtime file changed.
+
+## Next steps
+
+1. The v0.1.1 development baseline is established. Start future runtime work from `feature-validation` at `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`, after rechecking the live head.
+2. Put regression tests, workflows, and development documentation on `tests-and-docs`; mirror runtime changes there byte-for-byte.
+3. Review remaining historical branches before deciding whether any should be archived or deleted. No branch cleanup has been authorized.
+4. Select the next implementation task and acceptance criteria before coding.
+
+Preserve `main` as release-only. No branch deletion, rewrite, tag, or publication without explicit approval.
