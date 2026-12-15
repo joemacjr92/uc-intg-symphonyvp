@@ -1,6 +1,6 @@
 # Native OSD Menu and Navigation Support
 
-**Status:** Proposed investigation and design — not implemented or approved for runtime changes  
+**Status:** Remote design agreed; API verification and runtime implementation not yet started  
 **Recorded:** 14 December 2026  
 **Target repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
