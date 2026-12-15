@@ -648,3 +648,14 @@ The Remote state/callback corrections are already implemented: initial state `UN
 A temporary native Menu Button is present alongside the Remote as a diagnostic, not as a replacement or permanent design decision. It uses entity suffix `.osd_menu`, command `PUSH`, and guarded `device.toggle_menu()`; the handler reads fresh menu state and calls explicit open/close. Keep it until physical validation and a separate user decision. If it works, investigate Remote dispatch/mapping with Core-side delivery evidence. If it fails, inspect the Button registration/state or the actual menu API response according to where the failure occurs.
 
 Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed all 108 tests on exact commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`. CI is not physical or live-device validation. The next work resumes when the user has Symphony VP running locally; capture evidence before implementation changes.
+
+
+---
+
+## Decision record — simulator coverage versus physical Remote diagnosis — 15 December 2026
+
+1. The native OSD Remote remains the intended final interface; the temporary `.osd_menu` Button remains diagnostic and is not a replacement or approved permanent redesign.
+2. Do not infer native Remote support from the simulator's `get_supported_entity_types` list. The inspected `uc-simulator` branch `feature/number-entity-support` at `736ee5c74682a65745eb0db4e387d9d4265f841f` advertises `remote`, but lacks Remote entity discovery, a Remote model/UI, and Remote command dispatch. Button support is implemented separately.
+3. Treat this as a simulator coverage gap, not as the cause of the physical Remote failure. It explains why simulator testing cannot currently exercise the same path; it does not explain the physical Remote's `UNAVAILABLE` state or missing Home/Up handler receipts.
+4. Before modifying Symphony's Remote implementation, compare it against the pinned UCAPI/Core Remote contract and obtain evidence identifying whether registration/state, Core physical mapping, or command dispatch is failing.
+5. Physical validation is blocked because the user cannot currently start Symphony VP on the local Cube. No new live API or physical Remote evidence is available. Preserve the current implementation until the failure boundary is established.
