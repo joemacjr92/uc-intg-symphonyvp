@@ -1,4 +1,65 @@
-# Current OSD Remote investigation handoff — 15 December 2026
+# Current investigation status — 15 December 2026 (updated)
+
+> This is the authoritative current checkpoint. Earlier dated sections below are retained as history and are superseded where they conflict with this update.
+
+## Repository and branch baseline
+
+| Branch | Verified HEAD before this docs update | Responsibility |
+|---|---|---|
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-only |
+| `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Runtime implementation |
+| `tests-and-docs` | `6ebc362afc7876cabfffdef3e077317dbbe3a6d7` | Tests, CI, engineering docs, runtime mirror |
+
+The branch heads above were independently read from GitHub immediately before this documentation update. The new commit will advance only `tests-and-docs`. No local Windows worktree inspection has been performed. Preserve the branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No merge, rebase, reset, force-push, branch deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
+
+## Current Remote investigation state
+
+The agreed single native Remote design and command IDs remain unchanged:
+`MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
+Navigation IDs have no `MENU_` prefix. Home maps to the guarded MENU toggle; D-pad maps to navigation; Back maps to BACK. The temporary native `.osd_menu` Button remains diagnostic alongside the Remote.
+
+Previously observed physical failure remains unresolved: the Remote displayed `UNAVAILABLE`; Home/Up did not produce Remote handler-receipt logs; a Display Peak number-entity command did reach the integration. Remote state initialization and callback-signature corrections were already attempted and did not fix it. Do not change Remote state, callback, command inventory, or physical mapping speculatively.
+
+## New simulator audit finding
+
+Repository: [joemacjr92/uc-simulator](https://github.com/joemacjr92/uc-simulator), branch `feature/number-entity-support`, inspected at commit `736ee5c74682a65745eb0db4e387d9d4265f841f`.
+
+The simulator advertises `remote` in its `get_supported_entity_types` response, but the inspected implementation does not implement Remote entities:
+- no Remote entity model or Remote command builder;
+- no Remote-specific simulator UI or command-dispatch method;
+- dynamic `entity_available` handling implements Button, Switch, and Number, but not Remote;
+- initial available-entity loading creates controls/models for Button, Switch, Number, Sensor, and Select, but not Remote.
+
+Button support is materially different: `ButtonEntity`, the Push UI, `build_button_command()`, and Button command dispatch are implemented. Therefore a successful Button test in this simulator cannot validate native Remote command dispatch. The simulator's advertised `remote` capability is not evidence of end-to-end Remote support.
+
+This is a simulator coverage gap, not evidence that the simulator caused the physical Remote failure. It does not explain why the physical Remote is unavailable or why Core does not deliver Home/Up. It means the simulator currently cannot reproduce that path. The likely investigation boundary remains Remote-specific UCAPI/Core registration, availability, physical mapping, and command dispatch; this is a hypothesis to verify against the UCAPI contract, not a confirmed root cause.
+
+The simulator audit did **not** change either repository. A separate simulator-work session should add proper Remote entity discovery/model/UI/command dispatch and tests, after first auditing the UCAPI Remote protocol contract. Keep simulator validation separate from real Core/physical Remote validation.
+
+## Symphony local validation blocker
+
+The user cannot currently get Symphony VP running on the local Cube. Consequently:
+- no new live Symphony API observations were made;
+- the temporary Menu Button has not been physically validated;
+- Remote availability and Home/Up dispatch have not been retested;
+- no new Core-side dispatch evidence exists.
+
+Resume physical validation when Symphony is available. First test the temporary Menu Button (visible/available, PUSH opens, second PUSH closes), capture receipt/result/API evidence, then test native Remote separately. If no Remote receipt appears, obtain Core-side mapping/dispatch evidence before changing integration code.
+
+## CI evidence
+
+Tests workflow [#406](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49582488293) completed successfully on documentation commit `02d899a2438fa067d32f6bad913a534b023331d9`: dependency installation, compilation, and all **108 tests** passed. This is automated test evidence only. It does not validate simulator Remote support, physical Remote operation, live Symphony API behavior, or ARM64 packaging. Run the authoritative test workflow again after this documentation update and record its result separately.
+
+## Immediate next steps
+
+1. Keep Symphony runtime code unchanged while the local Cube cannot run.
+2. Start the separate `uc-simulator` Remote-support work from its own handoff; audit UCAPI Remote expectations before implementing.
+3. When Symphony is available, resume the physical Menu Button → native Remote sequence above.
+4. Recheck branch heads and local worktree before any local Git operation.
+
+---
+
+# Previous OSD Remote investigation handoff — 15 December 2026 (superseded)
 
 > **This section is the current working checkpoint for the native OSD Remote investigation.** Older dated snapshots below are retained as history. Recheck live refs and CI before further repository changes.
 
@@ -12,7 +73,7 @@ Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-int
 | `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Runtime implementation |
 | `tests-and-docs` | `02d899a2438fa067d32f6bad913a534b023331d9` | Tests, CI, engineering docs, runtime mirror |
 
-The current documentation checkpoint is commit `02d899a2438fa067d32f6bad913a534b023331d9`. Tests workflow #406 (run ID `49582488293`) was triggered for this documentation commit and was still in progress at the time this handoff was written. The latest completed CI evidence remains Tests #400 on the preceding commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`, with all 108 tests passing. Runtime file `intg_symphonyvp/remote.py` was verified byte-identical on `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`). Keep the established branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No branch rewrite, merge, deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
+Tests workflow #406 (run ID `49582488293`) subsequently completed successfully on commit `02d899a2438fa067d32f6bad913a534b023331d9`; dependency installation, compilation, and all 108 tests passed. Runtime file `intg_symphonyvp/remote.py` was verified byte-identical on `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`). Keep the established branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No branch rewrite, merge, deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
 
 ## Agreed Remote design
 
@@ -76,7 +137,7 @@ Do not remove, promote, or redesign the temporary Button without physical eviden
 
 ## Immediate next step
 
-The user is bringing Symphony VP up locally. Resume from that live environment and its actual logs/API responses. Do not assume the local repository is synchronized, do not pull/switch branches without inspecting the worktree first, and do not make speculative code changes.
+The user currently cannot get Symphony VP running on the local Cube. Physical validation is blocked; no live API or new Core-side dispatch evidence is available. Do not make speculative code changes. Resume with the temporary Menu Button and Remote physical test sequence when Symphony is available.
 
 Once Symphony is running:
 1. Confirm the integration is connected to the intended local Symphony instance.
