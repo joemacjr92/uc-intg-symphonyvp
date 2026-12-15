@@ -1,40 +1,45 @@
 # Hardening, Validation, and Release Plan — historical engineering record
 
-> **Current status:** v0.1.1 is published. The original first-release plan and chronological implementation log below are retained for history. Earlier branch heads, open release gates, and next-step instructions are superseded by the **Current authoritative baseline** section near the top of this document. Use that section for current work.
+> **Current status:** v0.2.0 release preparation is in progress. Historical v0.1.0/v0.1.1 plans and dated checkpoints are retained below; this current baseline is authoritative for the present release cycle.
 
-## Current authoritative baseline — 14 December 2026
+## Current authoritative baseline — 15 December 2026
 
-See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
+See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physical validation and the preparation plan.
 
-- Authoritative location: `tests-and-docs` only; 10 modules and 97 test methods (including 14 new native OSD Remote tests).
-- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`, including 14 new native OSD Remote tests. Subsequent commits after that run are documentation-only.
-- Dependency installation, compilation, and the complete unit-test job passed.
-- All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`. `main` remains untouched and intentionally does not contain the new Remote implementation.
-- Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.
-- Keep automated tests, ARM64 packaging, simulator, physical Remote, and live-device evidence as separate categories. A CI pass does not establish physical or live-device validation.
-- The manual ARM64 Test Bundle is not to be dispatched without explicit approval.
+- Authoritative location: `tests-and-docs` only; **10 test modules and 106 test methods**.
+- Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all 106 tests on exact code/test commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049` (17.079 seconds for the test suite).
+- The exact tested commit includes the two-page OSD Remote layout regression test and all nine command bindings.
+- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` at the start of release preparation. Recheck after any runtime changes.
+- The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
+- The ARM64 test-build artifact was installed for physical Remote testing. It is not a published GitHub Release asset.
+- Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 test packaging and published release packaging as separate evidence categories.
+- The manual ARM64 Test Bundle and release workflows must not be dispatched without separate explicit approval.
 
-The Native OSD Remote implementation has started. The initial Remote entity, default button mappings, Activity command/sequence handling, and focused automated tests are in place. Remaining work is CI closure, live API verification, and physical Remote/Activity validation. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+## Native OSD Remote validation status
 
-## Planned Native OSD Remote and Activity test strategy
+Implemented and accepted:
+- One first-class Remote entity; no OSD state sensor and no temporary Menu Button.
+- Nine commands: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK and MENU.
+- Guarded MENU toggle using a fresh menu-state read and explicit open/close action.
+- Two 4×6 pages: OSD navigation page and Menu Controls page.
+- Physical Remote command operation and two-page visual rendering were confirmed by the user.
+- Simulator command-path validation passed.
 
-The initial automated coverage is in tests/test_remote.py. Extend it as the live API contract is verified:
+Do not infer exhaustive live API error handling or physical Activity command-picker/widget/sequence validation from these results. Refer to [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md) for the detailed implementation record.
 
-- Menu-state parsing for closed/open states and optional/unknown fields based on the verified schema.
-- Exactly one Remote entity is registered; no menu sensor or separate button entities are created.
-- The Remote advertises the nine agreed simple commands (MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU), with the concise navigation IDs unchanged.
-- The Remote defines a dedicated OSD UI page and the agreed default physical-button mappings.
-- Direct Remote UI commands and Activity simple-command invocations route through the same handler.
-- MENU toggle reads current state on every invocation, selects explicit open/close, rejects unknown state, serializes rapid invocations, and does not blindly replay an ambiguous action.
-- Physical Activity validation confirms the entity's commands are selectable for Activity UI widgets/sequences and that Kodi can retain the Movies Activity physical-button assignments.
-- Open, close, and all supported key request payloads and successful responses.
-- HTTP 409 closed-menu behavior.
-- HTTP 503 ambiguous-outcome handling: assert there is no blind retry, duplicate key submission, or fallback delivery to another device.
-- `used: true` and the verified behavior for `used: false`.
-- Event parsing, sequence/reconnect handling, and boot-ID changes only after the `/api/events` transport and payload contract are established.
-- Rapid sequential key presses and supported repeat behavior, without assuming retries are safe.
+## Release preparation gates
 
-Keep unit tests, ARM64 packaging, simulator validation, physical Remote validation, and live Symphony VP observations as separate evidence. Specifically verify direct Remote navigation and Activity command-picker/widget/sequence behavior on the actual Remote; automated tests cannot prove the rendered Remote UI or Activity editor behavior. Do not claim event/reboot behavior as covered until the API contract is confirmed. The full investigation plan is in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+- [ ] Complete version metadata and README/release-note/documentation review on preparation branches.
+- [ ] Recheck runtime parity after all preparation edits.
+- [ ] Confirm latest Tests CI passes after docs changes and record exact SHA/test count.
+- [ ] Review runtime-only promotion diff against `main`; preserve the production release workflow and tests-removed policy.
+- [ ] Obtain separate approval before promoting to `main`.
+- [ ] Obtain separate approval before creating the v0.2.0 tag.
+- [ ] Obtain separate approval before publishing the GitHub Release.
+
+---
+
+**Historical checkpoint:** 14 December 2026 — P5 release preparation for v0.1.0. The dated baseline and checklist entries below are retained as engineering history.
 
 ---
 
