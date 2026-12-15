@@ -1,3 +1,53 @@
+# Symphony VP Integration v0.2.0
+
+**Release candidate:** 15 December 2026  
+**Status:** Prepared for promotion review; not yet published.
+
+## Highlights
+
+### Native OSD Remote
+
+Adds a first-class Symphony VP OSD Remote entity for controlling the processor's on-screen menu directly from the Unfolded Circle Remote.
+
+- Nine commands: MENU_OPEN, MENU_CLOSE, MENU, UP, DOWN, LEFT, RIGHT, OK and BACK.
+- MENU performs a guarded state read followed by an explicit open or close action.
+- Remote 3 physical mapping uses the dedicated MENU button, BACK and the D-pad (including center/OK).
+- Commands are available to direct Remote interaction and Activity command bindings.
+- No OSD state sensor or separate temporary Menu Button entity is added.
+
+### Two-page Remote interface
+
+The OSD Remote uses two 4×6 pages:
+
+**Page 1 — OSD**
+- BACK and MENU icon controls at the top.
+- Directional navigation pad and dedicated OK control.
+
+**Page 2 — Menu Controls**
+- Large OPEN and CLOSE controls for explicit menu actions.
+
+All nine command bindings remain represented. The two-page layout and command bindings were validated on the physical Remote.
+
+### Reliability and existing functionality
+
+- Improved OSD Remote initialization and state synchronization.
+- Retains 31 native sensors, schema-driven profile and processor controls, Compare (30 s), and the read-only Live Dashboard.
+- Retains connection recovery and persisted schema cache.
+
+## Validation
+
+- Authoritative Tests workflow #429 (run ID 49615428908) passed compilation and all 106 tests on exact `tests-and-docs` commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
+- Simulator command-path validation passed.
+- Physical Remote command operation and the two-page UI were validated.
+- ARM64 test artifact was installed and the physical Remote UI was tested successfully.
+
+Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. This candidate has not yet been promoted to `main`, tagged, or published.
+
+## Installation
+
+After publication, download `intg-symphonyvp-0.2.0-arm64.tar.gz` from the GitHub Release assets and install it through the Unfolded Circle Remote Web Configurator.
+
+---
 # Symphony VP Integration v0.1.1
 
 **Published:** 14 December 2026  
