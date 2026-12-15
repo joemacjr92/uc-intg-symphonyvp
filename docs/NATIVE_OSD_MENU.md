@@ -1,6 +1,6 @@
 # Native OSD Menu and Navigation Support
 
-## Next investigation — additional menu/OSD capabilities
+## Investigation scope — additional menu/OSD capabilities
 
 **Status:** Investigation complete; findings recorded below. No additional command has been approved or implemented.
 
