@@ -11,7 +11,7 @@ See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physi
 - The exact tested commit includes the two-page OSD Remote layout regression test and all nine command bindings.
 - All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` at the start of release preparation. Recheck after any runtime changes.
 - The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
-- The ARM64 test-build artifact was installed for physical Remote testing. It is not a published GitHub Release asset.
+- The ARM64 test-build artifact installed for physical Remote testing was built before the 0.2.0 version bump (with 0.1.1 metadata). It validates the runtime implementation, not the v0.2.0 package. A v0.2.0 ARM64 build remains a separate gate requiring approval for manual workflow dispatch.
 - Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 test packaging and published release packaging as separate evidence categories.
 - The manual ARM64 Test Bundle and release workflows must not be dispatched without separate explicit approval.
 
