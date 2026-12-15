@@ -1,6 +1,6 @@
 # Native OSD Menu and Navigation Support
 
-**Status:** Remote design agreed; API verification and runtime implementation not yet started  
+**Status:** Initial Remote implementation committed; automated validation in progress; live API/physical Remote validation pending  
 **Recorded:** 14 December 2026  
 **Target repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
@@ -9,6 +9,22 @@
 Investigate and plan support for operating Symphony VP's native on-screen display (OSD) menu from the Unfolded Circle Remote through this integration. The intended capability is to open and close the native menu, navigate menu entries, select options, and observe menu state/events.
 
 This document records the API contract supplied for the proposed work. It is a starting point for investigation, not a substitute for checking the current Symphony VP API documentation and behavior against the target device before implementation.
+
+## Initial implementation checkpoint — 15 December 2026
+
+The first implementation slice is now present on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`:
+
+- Exactly one first-class Remote entity is registered through the existing driver factory.
+- The Remote advertises the nine agreed simple commands and one compact OSD screen page.
+- Default physical short-press mappings are DPAD_UP/DOWN/LEFT/RIGHT → UP/DOWN/LEFT/RIGHT, DPAD_MIDDLE → OK, BACK → BACK, and HOME → MENU toggle.
+- `MENU_OPEN` and `MENU_CLOSE` remain screen/Activity commands.
+- Activity `send_cmd` and `send_cmd_sequence` requests are validated and routed through the same command handler.
+- The shared API exception now retains an optional HTTP status code. Menu commands use a dedicated per-device lock, independent of profile/tuning writes.
+- MENU reads `GET /api/menu` on each invocation and acts only when `open` is a boolean. Navigation requires a boolean `used` response and treats false/malformed results as failure.
+- HTTP 503 and transport timeouts are never retried automatically. No fallback command or alternate-device routing is performed.
+- No menu sensor or `/api/events` worker has been added. The existing `/api/live` telemetry path is unchanged.
+
+This slice implements only the minimum user-supplied API contract needed for control. The full menu response, endpoint-specific status/body behavior, `used: false` semantics, and `/api/events` transport remain subject to live verification. CI and physical validation are tracked separately below.
 
 ## Supplied HTTP API contract
 
@@ -205,11 +221,11 @@ The current shared API client converts non-success HTTP statuses into a generic 
 8. Assess key-repeat/long-press behavior, command serialization, rapid sequential presses, and duplicate suppression. Do not add retries for non-idempotent key commands without a documented safe contract.
 9. Confirm that all requests use the existing configurable host/port and shared API-client/session/error-handling patterns.
 
-## Proposed implementation plan (not yet authorized)
+## Implementation and validation plan
 
 ### Phase 1 — API contract verification and design
 
-- Read the current Symphony VP API documentation and inspect the relevant implementation if available.
+- Continue verifying the current Symphony VP API documentation and inspect the relevant implementation if available.
 - Capture representative `/api/menu` responses for closed and open states.
 - Exercise open, close, and each navigation key against a test device where practical.
 - Capture normal, 409, 503, and unhandled-key outcomes without sending fallback commands to another device.
@@ -307,7 +323,7 @@ Subject to framework capability review:
 
 ## Acceptance criteria to finalize before implementation
 
-- The complete API contract is verified and documented.
+- The minimum control contract is implemented defensively; remaining response/event details are verified against the live device before declaring API validation complete.
 - The chosen Remote interaction model is supported by the installed Unfolded Circle framework; both default button mapping and user-interface pages are explicitly defined.
 - Open, close, navigation, and state feedback work reliably against the live device.
 - Menu state/event monitoring recovers correctly from disconnects and device reboot, if supported by the verified API contract.

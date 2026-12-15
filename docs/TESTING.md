@@ -6,27 +6,27 @@
 
 See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
 
-- Authoritative location: `tests-and-docs` only; nine modules and 83 test methods.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
+- Authoritative location: `tests-and-docs` only; 10 modules and 97 test methods (including 14 new native OSD Remote tests).
+- Baseline Tests workflow [#382](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49461349103) passed on the prior 83-test baseline. The new OSD test module adds 14 methods; the latest run against the corrective test commit is being checked before this checkpoint is marked green.
 - Dependency installation, compilation, and the complete unit-test job passed.
-- Runtime source is currently byte-identical across `main`, `feature-validation`, and `tests-and-docs` (16 files under `intg_symphonyvp/`).
+- All 16 runtime files are byte-identical between `feature-validation` and `tests-and-docs`. `main` remains untouched and intentionally does not contain the new Remote implementation.
 - Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.
 - Keep automated tests, ARM64 packaging, simulator, physical Remote, and live-device evidence as separate categories. A CI pass does not establish physical or live-device validation.
 - The manual ARM64 Test Bundle is not to be dispatched without explicit approval.
 
-The next planned task is the Native OSD Menu and Navigation investigation. Before runtime implementation, verify the remaining API/event contract; the Remote interaction model and acceptance criteria are now recorded in NATIVE_OSD_MENU.md. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+The Native OSD Remote implementation has started. The initial Remote entity, default button mappings, Activity command/sequence handling, and focused automated tests are in place. Remaining work is CI closure, live API verification, and physical Remote/Activity validation. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
 ## Planned Native OSD Remote and Activity test strategy
 
-After the API contract and interaction design are verified and implementation is approved, add focused automated coverage for:
+The initial automated coverage is in tests/test_remote.py. Extend it as the live API contract is verified:
 
 - Menu-state parsing for closed/open states and optional/unknown fields based on the verified schema.
 - Exactly one Remote entity is registered; no menu sensor or separate button entities are created.
 - The Remote advertises the nine agreed simple commands (MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU), with the concise navigation IDs unchanged.
-- The Remote defines a dedicated OSD UI page and does not install default physical button mappings.
+- The Remote defines a dedicated OSD UI page and the agreed default physical-button mappings.
 - Direct Remote UI commands and Activity simple-command invocations route through the same handler.
 - MENU toggle reads current state on every invocation, selects explicit open/close, rejects unknown state, serializes rapid invocations, and does not blindly replay an ambiguous action.
-- Activity validation confirms the entity's commands are selectable for Activity UI widgets/sequences and that the user can retain Kodi physical-button assignments in a Movies Activity.
+- Physical Activity validation confirms the entity's commands are selectable for Activity UI widgets/sequences and that Kodi can retain the Movies Activity physical-button assignments.
 - Open, close, and all supported key request payloads and successful responses.
 - HTTP 409 closed-menu behavior.
 - HTTP 503 ambiguous-outcome handling: assert there is no blind retry, duplicate key submission, or fallback delivery to another device.
