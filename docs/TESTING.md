@@ -885,3 +885,33 @@ Inspected repository `joemacjr92/uc-simulator`, branch `feature/number-entity-su
 3. When Symphony is available, test the temporary Menu Button first and record visibility, availability, PUSH receipt/result, and open/close behavior.
 4. Test the native Remote separately. If the integration receives no command receipt, obtain Core-side mapping/dispatch evidence before changing the integration.
 5. Keep all evidence categories separate in test reports and handoffs.
+
+
+---
+
+## Remote 3 MENU mapping and single-entity cleanup — 15 December 2026
+
+### Implementation under test
+
+- Default physical Menu mapping now uses the actual Remote 3 identifier `MENU` (hamburger icon), not `HOME`.
+- `HOME` is intentionally left untouched.
+- D-pad directions, D-pad middle, and Back retain their existing mappings.
+- The temporary `.osd_menu` ButtonEntity and its four dedicated unit tests have been removed.
+- The Remote factory returns exactly one `SymphonyVPRemote`.
+- The existing guarded `MENU` command remains the sole OSD toggle path; no OSD state sensor is added.
+
+### Evidence already supplied by the user
+
+- The Remote 3 live button-layout response explicitly contains `button: MENU`, `icon: uc:menu`, and `name: Menu`.
+- The user reports that the Symphony Remote physical buttons now work.
+- The UC Simulator Remote support has been implemented and the user has successfully tested it in a local Symphony instance.
+
+### Required automated checks
+
+- Compile the runtime and run the authoritative full suite on `tests-and-docs`.
+- Verify `BUTTON_MAPPING` contains `MENU` → `MENU` and no `HOME` mapping.
+- Verify the Remote factory registers exactly one Remote entity.
+- Verify no temporary `.osd_menu` Button class, imports, registration, or Button-specific tests remain.
+- Verify `intg_symphonyvp/remote.py` is byte-identical between `feature-validation` and `tests-and-docs`.
+
+Keep CI, simulator, physical Remote, live Symphony VP, and ARM64 package evidence separate. Do not dispatch the manual ARM64 Test Bundle or change `main` without separate approval.
