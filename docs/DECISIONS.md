@@ -1,6 +1,6 @@
 # Project Decisions — historical engineering record
 
-> **Current status:** v0.1.1 is published. Decisions and checkpoint snapshots below are retained for chronology. Earlier release targets and branch heads are historical; the final **Current post-v0.1.1 decisions** section is authoritative for the next development cycle.
+> **Current status:** v0.1.1 is published. Decisions and checkpoint snapshots below are retained for chronology. Earlier release targets and branch heads are historical; the **Current repository baseline** section near the top is authoritative for the next development cycle.
 
 This file records the current product, repository, and engineering decisions for the Symphony VP Unfolded Circle integration. Update it when a decision changes; do not silently reinterpret an existing decision.
 
@@ -16,7 +16,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
 | `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | `04a84d3da21681919c69e2568b5739f23e54fbc5` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
 - The local working clone was synchronized to these exact remote heads. The working tree is clean, `main` is checked out, and there is one worktree.
@@ -28,7 +28,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#350](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49446567337) completed successfully on the exact current `tests-and-docs` HEAD `04a84d3da21681919c69e2568b5739f23e54fbc5`.
+- Tests workflow [#354](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449091422) completed successfully on exact pre-final-documentation HEAD `7f25f67088177583a3f9c50e4f7f63635355bf3d`. The final documentation-only updates trigger the same workflow; verify its latest run before starting runtime work.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
