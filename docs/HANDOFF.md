@@ -44,7 +44,7 @@ This section supersedes older branch tables and next-step instructions retained 
 
 ## Next steps
 
-1. Finish this documentation-only cleanup on a branch based on `tests-and-docs`, then merge it into `tests-and-docs) only after review/approval.
+1. Finish this documentation-only cleanup on a branch based on `tests-and-docs`, then merge it into `tests-and-docs` only after review/approval.
 2. Verify the final test workflow against the resulting documentation commit and record the exact SHA.
 3. Before the next feature, select its scope and acceptance criteria. Runtime work starts from the live `feature-validation` head; tests and engineering docs remain on `tests-and-docs`.
 4. Preserve the branch boundaries. No branch deletion, reset, force-push, tag, or publication without explicit approval.
