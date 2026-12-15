@@ -610,3 +610,26 @@ The OSD Remote must log its registration-time HOME → MENU mapping and each acc
 ## Superseding decision: narrowly filter telemetry log records — 15 December 2026
 
 The earlier decision to set all of `ucapi.entities` and `ucapi.api` to INFO is superseded. It hid useful framework DEBUG diagnostics for Remote commands and control interactions. Keep logger levels inherited from the configured root level and filter only the two known high-volume DEBUG message patterns: sensor `attributes updated` records from `ucapi.entities`, and Core `entity_change` / `ENTITY` records from `ucapi.api`. Do not filter other framework DEBUG messages, INFO messages, warnings, or errors.
+
+
+---
+
+## OSD physical dispatch investigation and temporary Button — 15 December 2026
+
+The native OSD Remote implementation remains the intended navigation interface, but physical Remote testing did not produce Home/Up command-receipt logs and showed the Remote entity as `UNAVAILABLE`. A Remote state/callback correction was made, but the user reports the Remote is still not working.
+
+A temporary native **Menu** Button entity has therefore been added alongside the Remote:
+
+- Entity type: native `ButtonEntity`.
+- Entity ID suffix: `.osd_menu`; display name: `<configured device name> Menu`.
+- Command: `PUSH`.
+- Action: existing `device.toggle_menu()`, which validates fresh `GET /api/menu` state and then issues explicit open/close.
+- Availability: follows device connection state.
+- Scope: temporary diagnostic/workaround only. It does not replace the Remote, does not expose navigation, and must not be removed/promoted without user validation and an explicit decision.
+
+Interpretation of physical test:
+- If the Button appears, is available, and toggles the OSD, the Symphony menu API path is functional and the remaining failure is likely in Remote command dispatch/mapping/state handling. Capture Core-side entity command events/logs before changing mappings.
+- If it appears but fails to toggle, inspect the menu state GET and explicit open/close response.
+- If it is absent or unavailable, inspect entity factory registration and Button state synchronization before touching API behavior.
+
+Tests #397 passed all 108 tests on exact tests commit `ebf546674ed91e706305476066c51aabd94b548`. Physical Remote validation remains outstanding.
