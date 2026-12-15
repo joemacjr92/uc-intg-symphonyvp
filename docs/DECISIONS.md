@@ -45,6 +45,21 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 - Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
 - Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
 
+
+
+### Agreed Native OSD Remote decisions — 14 December 2026
+
+- Exactly one first-class Remote entity. No menu sensor, no separate menu button entities, and no second Remote.
+- The Remote's dedicated UI page exposes OSD open/close/toggle, directional navigation, OK, and Back.
+- Stable simple command IDs: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU.
+- MENU is a best-effort integration-level toggle: fresh GET /api/menu, validate open, then explicit open/close. It is not the raw POST /api/menu/key key=menu operation. Explicit MENU_OPEN and MENU_CLOSE remain independently callable.
+- Do not define default physical button mappings. Activities can use Remote simple commands once the Remote entity is included, but each physical button has only one short-press and one long-press action in an Activity. Users can keep Kodi on Movie Activity physical buttons and use Symphony commands in Activity widgets/sequences.
+- No continuous /api/events worker is required for initial correctness because MENU performs a fresh state read. Investigate the event contract; add a worker only if a verified user-visible requirement needs it.
+- Preserve the configured HTTP port, shared aiohttp session, and independent /api/live telemetry path. Add structured HTTP status access for menu-specific 409/503 handling without breaking current API-client callers.
+- Toggle operations must be serialized. Unknown state must fail without acting. Never blindly replay a command after ambiguous timeout/503; this read-then-act toggle is not atomic against other controllers.
+
+Research references: [Remote entity API](https://unfoldedcircle.github.io/core-api/entities/entity_remote.html), [Activity command configuration](https://support.unfoldedcircle.com/hc/en-us/articles/13269248303516-How-to-create-an-activity), [physical button mapping](https://support.unfoldedcircle.com/hc/en-us/articles/13214914883356-Button-mapping), [HTP-1 Remote implementation](https://github.com/joemacjr92/uc-intg-monoprice-htp1/blob/main/intg_monoprice_htp1/remote.py), and [Plex Remote implementation](https://github.com/JackJPowell/uc-intg-plex/blob/main/intg-plex/remote.py). Full research, constraints, and plan are in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+
 ### Known unprioritized hardening candidates
 
 The decision record notes several possible future schema-cache/discovery hardening topics: consistent runtime `api_version` enforcement, deeper validation of restored schema-cache contents, cache age/revision metadata, and behavior when a refreshed schema changes already-registered entities. These are **candidates only**, not approved work or release blockers. Select and scope one explicitly before implementation.
@@ -64,7 +79,7 @@ Current design constraints recorded from the supplied API description:
 - `used: true` indicates the menu handled the key; HTTP 409 indicates the menu is closed.
 - HTTP 503 is an ambiguous outcome. Never blindly retry or send the same key to another device; first verify the outcome/state.
 - The menu-state field description was truncated after `delay` and `output`. Complete field definitions and event transport/schema must be verified, not inferred.
-- Evaluate the Remote framework's supported interaction model before choosing entities/actions or implementing controls.
+- Use exactly one first-class Remote entity; no menu sensor or separate menu button entities. Provide a dedicated OSD UI page and Activity-addressable simple commands.
 - Reuse the existing configurable HTTP port (default 80) and shared API-client patterns. Do not disrupt the existing `/api/live` telemetry path.
 
 This is a planning priority, not a commitment to a particular UI, entity model, or implementation. No runtime code changes are authorized merely by adding this handoff.
