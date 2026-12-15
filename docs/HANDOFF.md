@@ -36,10 +36,22 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 
 ### Development handoff
 
-- The repository is clean and ready for the next development task, but **no new feature scope or acceptance criteria have yet been selected**. Do not infer that an old historical checklist is the next task.
+- The next planned initiative is Native OSD Menu and Navigation Support. The immediate task is API/framework investigation and design, not runtime implementation; see the section below and [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 - Before implementation, agree the task scope and acceptance criteria. Start runtime work from the live `feature-validation` head. Keep tests and development documentation on `tests-and-docs`, and mirror runtime files byte-for-byte for CI.
 - Read this handoff, [DECISIONS.md](DECISIONS.md), and [TESTING.md](TESTING.md) before implementation. Recheck live branch heads and latest CI evidence at task start.
 - Preserve the distinction between automated tests, ARM64 package validation, simulator validation, physical Remote validation, and live Symphony VP observations. Do not promote deferred/skipped checks to PASS.
+
+### Next planned development initiative — Native OSD Menu and Navigation
+
+The next planned task is **investigation and design** for controlling Symphony VP's native OSD menu from the Unfolded Circle Remote. It is not yet authorization to change runtime code.
+
+- Start with [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). Treat the API details there as the user-supplied initial contract; verify the complete official API schema and live behavior before implementation.
+- Investigate `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
+- Key values supplied: `up`, `down`, `left`, `right`, `ok`, `back`, `menu`. A `used: true` response means the menu handled the key. HTTP 409 means the menu is closed. HTTP 503 is ambiguous: **never blindly retry, duplicate, or forward that key to another device; verify outcome/state first.**
+- Verify the full menu-state schema and event transport. The original description was truncated after mentioning `delay` and `output`; their meanings and any remaining fields are deliberately left unspecified.
+- Determine the best framework-supported Remote interaction model before coding (native actions, command entities, buttons, or another supported pattern). No UI/entity design has been approved yet.
+- Preserve the existing configurable Symphony HTTP port (default 80), shared API-client conventions, and separate `/api/live` telemetry path.
+- Agree acceptance criteria after the investigation. Runtime implementation, if approved, belongs on `feature-validation`; tests and docs belong on `tests-and-docs`, with runtime files mirrored byte-for-byte.
 
 ### Known unprioritized hardening candidates
 
