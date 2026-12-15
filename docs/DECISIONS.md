@@ -1,4 +1,6 @@
-# Project Decisions
+# Project Decisions — historical engineering record
+
+> **Current status:** v0.1.1 is published. Decisions and checkpoint snapshots below are retained for chronology. Earlier release targets and branch heads are historical; the final **Current post-v0.1.1 decisions** section is authoritative for the next development cycle.
 
 This file records the current product, repository, and engineering decisions for the Symphony VP Unfolded Circle integration. Update it when a decision changes; do not silently reinterpret an existing decision.
 
@@ -429,3 +431,45 @@ The earlier Display Peak implementation checkpoint below records the historical 
 - The lock order is safe: `_connect_lock` is not acquired by the settings worker, poll worker, write path, or API-client close path. No additional lifecycle lock or framework modification is needed.
 - A deterministic event/barrier test holds initial discovery open, requests disconnect, releases discovery, and asserts disconnect completes last with no live state, settings worker, or poll task left behind. Existing concurrent connect, failure retry, cancellation retry, and reconnect coverage remains in place.
 - This closes the reproduced delayed-initial-connect race in automated coverage. It does not replace live-server or physical Remote validation where applicable.
+
+
+---
+
+## Current post-v0.1.1 decisions — 14 December 2026
+
+### Release baseline
+
+- v0.1.1 is published from `main` at `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- Release assets are `intg-symphonyvp-0.1.1-arm64.tar.gz` and its `.sha256` checksum.
+- Release ARM64 Package #6 (run ID `49425687673`) passed on that exact SHA, including compile/tests, ARM64 build, Remote bundle/archive validation, checksum generation, and artifact upload.
+
+### Test ownership and authority
+
+- Tests belong exclusively on `tests-and-docs`.
+- The 14-method `tests/test_tune.py` and 17-method `tests/test_device.py` on `tests-and-docs` are authoritative; they retain useful coverage absent from the 13- and 10-method versions on `feature-validation`.
+- The other seven test files are identical between those branches.
+- The current suite has 83 test methods. Tests #330 (run ID `49416233814`) passed compilation and tests on exact `tests-and-docs` SHA `b9589097382d06e3ecfe13bad3291f6f4beda349`.
+- Do not copy test files into `feature-validation` merely to make test trees identical. The separation is intentional.
+
+### Runtime mirroring
+
+All 16 files under `intg_symphonyvp/` were independently compared by Git blob SHA and are identical on `main`, `feature-validation`, and `tests-and-docs`. Continue to make runtime changes only on `feature-validation`, then mirror those exact runtime files to `tests-and-docs` for CI. Do not change runtime code on `tests-and-docs` or change `main` for development.
+
+### Product behavior represented by v0.1.1
+
+- Display Peak follows the live schema: 20–4000 nits, step 1. The earlier 0–10,000-nit override is obsolete.
+- Compare retains the existing fixed-label Button entity and ID. Fresh `compare_s` telemetry selects a 30-second start or immediate stop (zero seconds); stale or unknown telemetry fails safely. Saved Processing=BYPASS is not the temporary Compare timer.
+- Disconnect serializes teardown against initial connection discovery using the existing connection lock.
+- The public README documents 31 sensors, the corrected Display Peak range, and Compare toggle behavior.
+
+### Branch strategy
+
+- `main`: release-only; do not use as the next development branch.
+- `feature-validation`: current runtime implementation branch.
+- `tests-and-docs`: tests, workflows, development docs, and byte-identical runtime mirror.
+- The histories are substantially divergent. Matching runtime trees do not imply that merging branches is desirable. Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval.
+- Next implementation work should start from the verified current `feature-validation` head only after the ancestry review and next task are agreed.
+
+### Evidence discipline
+
+Keep automated tests/compilation, ARM64 build/package validation, simulator checks, physical Remote validation, and live Symphony VP observations as separate evidence categories. The passing release workflow does not establish physical Remote lifecycle or live-device validation of every corrective behavior.
