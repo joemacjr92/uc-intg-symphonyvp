@@ -7,7 +7,7 @@
 See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
 
 - Authoritative location: `tests-and-docs` only; nine modules and 83 test methods.
-- Tests workflow [#354](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449091422) passed on exact pre-final-documentation HEAD `7f25f67088177583a3f9c50e4f7f63635355bf3d`. The subsequent changes are documentation-only; verify the latest workflow run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
 - Dependency installation, compilation, and the complete unit-test job passed.
 - Runtime source is currently byte-identical across `main`, `feature-validation`, and `tests-and-docs` (16 files under `intg_symphonyvp/`).
 - Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.
