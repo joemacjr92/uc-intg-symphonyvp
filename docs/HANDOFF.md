@@ -1,3 +1,94 @@
+# Current OSD Remote investigation handoff — 15 December 2026
+
+> **This section is the current working checkpoint for the native OSD Remote investigation.** Older dated snapshots below are retained as history. Recheck live refs and CI before further repository changes.
+
+Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
+
+## Current verified branch baseline
+
+| Branch | Verified HEAD | Responsibility |
+|---|---|---|
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-only |
+| `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Runtime implementation |
+| `tests-and-docs` | `8b6a155815a64b1848082fed0ffc7b8a89d1b84b` | Tests, CI, engineering docs, runtime mirror |
+
+The live `tests-and-docs` head includes the latest documentation checkpoint. Runtime file `intg_symphonyvp/remote.py` was verified byte-identical on `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`). Keep the established branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No branch rewrite, merge, deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
+
+## Agreed Remote design
+
+The intended final interface is one native Unfolded Circle **Remote entity** for Symphony VP's native OSD—not a permanent set of separate navigation buttons.
+
+Stable simple command IDs:
+
+- `MENU_OPEN`, `MENU_CLOSE`
+- `UP`, `DOWN`, `LEFT`, `RIGHT`
+- `OK`, `BACK`, `MENU`
+
+The Remote's dedicated UI page exposes open, close, toggle, directional navigation, OK, and Back. `MENU_OPEN` and `MENU_CLOSE` are explicit screen/Activity commands. `MENU` is an integration-level toggle: fresh `GET /api/menu`, validate the Boolean `open` field, then issue explicit open or close. It is **not** the raw `POST /api/menu/key` operation with key `menu`.
+
+Default physical short-press mapping:
+
+- D-pad directions → `UP`, `DOWN`, `LEFT`, `RIGHT`.
+- D-pad middle → `OK`.
+- Back → `BACK`.
+- Home → `MENU` toggle.
+
+Navigation actions deliberately have no `MENU_` prefix. Activity-specific physical assignments remain configurable; do not commandeer the Movie Activity's other physical buttons that are assigned to Kodi.
+
+## Implementation and investigation history
+
+- The native Remote is registered through the existing driver entity factory. Its nine simple commands, compact OSD UI page, default physical mappings, and Activity `send_cmd` / `send_cmd_sequence` handling are implemented.
+- Remote state was explicitly initialized as `UNKNOWN` and synchronized with device connection updates.
+- The callback was corrected to accept the pinned UCAPI callback signature `(entity, cmd_id, params, websocket)`, while tests retain compatibility with three-argument calls.
+- These state/callback corrections did **not** resolve the physical Remote problem.
+- Physical testing: pressing Home, changing Display Peak, then pressing Up. Display Peak's number-entity command reached the integration successfully, but the Remote was shown as `UNAVAILABLE`; Home/Up did not produce the expected Remote command-receipt logs.
+- We reviewed Jack Powell integration patterns and the UCAPI Remote callback/state behavior. Do not repeat speculative mapping or callback changes without new evidence.
+- The logging path now distinguishes command receipt, execution start, and execution result. The telemetry filter is narrowly scoped: it suppresses only the repeated sensor `attributes updated` DEBUG records and Core `entity_change` / `ENTITY` DEBUG records. Other framework DEBUG interaction diagnostics remain available when `UC_LOG_LEVEL=DEBUG`.
+
+## Temporary Menu Button diagnostic
+
+A separate native Button was added **temporarily**, alongside the Remote, to isolate menu API behavior from Remote command dispatch:
+
+- Entity type: `ButtonEntity`.
+- Friendly name: configured device name + `Menu`.
+- Entity ID suffix: `.osd_menu`.
+- Command: `PUSH`.
+- Handler: `device.toggle_menu()`.
+- Availability follows device connection state.
+- Handler reads fresh `GET /api/menu`, requires a Boolean `open` value, then calls explicit `POST /api/menu/open` or `POST /api/menu/close`.
+- No blind toggle, ambiguous retry, or duplicate request.
+- The Remote remains registered and its command inventory/mappings were not replaced.
+
+Interpretation:
+- Button visible, available, and opens/closes OSD: menu API path is working; isolate the remaining issue to Remote state/dispatch/mapping and capture Core-side command-delivery evidence.
+- Button visible but action fails: inspect the menu-state GET and explicit open/close response.
+- Button absent/unavailable: inspect entity registration and Button state synchronization before changing API behavior.
+
+Do not remove, promote, or redesign the temporary Button without physical evidence and an explicit decision.
+
+## Automated validation
+
+- Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed on exact `tests-and-docs` commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`.
+- Dependency installation and source compilation passed.
+- Unit suite: **108 tests passed**.
+- Four tests cover temporary Button subscription/state synchronization, successful PUSH routing, disconnected-device rejection, and unsupported command rejection.
+- This is CI evidence only—not physical Remote, simulator, ARM64 package, or live-device validation.
+
+## Immediate next step
+
+The user is bringing Symphony VP up locally. Resume from that live environment and its actual logs/API responses. Do not assume the local repository is synchronized, do not pull/switch branches without inspecting the worktree first, and do not make speculative code changes.
+
+Once Symphony is running:
+1. Confirm the integration is connected to the intended local Symphony instance.
+2. Physically test the temporary Menu Button: verify it appears and is available; PUSH once to open the OSD and again to close it.
+3. Capture integration logs showing Button command receipt and execution result, plus the relevant API response if it fails.
+4. Recheck Remote state and physical Home/Up separately. If no Remote receipt appears, capture Core-side command delivery/mapping evidence; absence of an API action log alone does not prove Symphony rejected the request.
+5. Decide the next change only after locating the failure boundary.
+
+Keep automated tests, simulator, physical Remote, live Symphony API, and ARM64 package validation as separate evidence categories.
+
+---
+
 # Current repository handoff — authoritative baseline (15 December 2026)
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
