@@ -10,9 +10,9 @@ Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-int
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-only |
 | `feature-validation` | `6230a4094810a0944a978edc7ffbf14be701fbcf` | Runtime implementation |
-| `tests-and-docs` | `8b6a155815a64b1848082fed0ffc7b8a89d1b84b` | Tests, CI, engineering docs, runtime mirror |
+| `tests-and-docs` | `02d899a2438fa067d32f6bad913a534b023331d9` | Tests, CI, engineering docs, runtime mirror |
 
-The live `tests-and-docs` head includes the latest documentation checkpoint. Runtime file `intg_symphonyvp/remote.py` was verified byte-identical on `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`). Keep the established branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No branch rewrite, merge, deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
+The current documentation checkpoint is commit `02d899a2438fa067d32f6bad913a534b023331d9`. Tests workflow #406 (run ID `49582488293`) was triggered for this documentation commit and was still in progress at the time this handoff was written. The latest completed CI evidence remains Tests #400 on the preceding commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`, with all 108 tests passing. Runtime file `intg_symphonyvp/remote.py` was verified byte-identical on `feature-validation` and `tests-and-docs` (blob `5f61d2a82bfa79d77e4eb1f86888cb5bdfc6dd84`). Keep the established branch policy: runtime changes only on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`; tests/docs only on `tests-and-docs`; never merge `tests-and-docs` wholesale into a runtime branch. No branch rewrite, merge, deletion, tag, release, or manual ARM64 workflow dispatch without explicit approval.
 
 ## Agreed Remote design
 
