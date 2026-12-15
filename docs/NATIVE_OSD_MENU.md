@@ -49,6 +49,178 @@ Separate documented capabilities from code-path observations and live-device obs
 - Review the recommendation with the user before implementation.
 
 
+## Verified Symphony VP API capability inventory — 15 December 2026
+
+**Status:** Source and API documentation inspected. Investigation findings are documented; no additional integration command or runtime behavior is approved.
+
+### Authoritative source inspected
+
+The Symphony VP source repository is `alexscotti/symphonyvp`, branch `main`, source snapshot `611eb8ab48955f11423283851b28914b88e4e5f1` (the commit exposed by the source search results during this investigation).
+
+- [API reference — docs/api.md](https://github.com/alexscotti/symphonyvp/blob/611eb8ab48955f11423283851b28914b88e4e5f1/docs/api.md)
+- [HTTP API and menu implementation — src/vpapi/vpapi.py](https://github.com/alexscotti/symphonyvp/blob/611eb8ab48955f11423283851b28914b88e4e5f1/src/vpapi/vpapi.py)
+- [OSD/menu renderer and key handling — src/vpapi/vposd.py](https://github.com/alexscotti/symphonyvp/blob/611eb8ab48955f11423283851b28914b88e4e5f1/src/vpapi/vposd.py)
+- [Menu API tests — tests/test_menu.py](https://github.com/alexscotti/symphonyvp/blob/611eb8ab48955f11423283851b28914b88e4e5f1/tests/test_menu.py)
+
+The source defines `API_VERSION = 1`. `GET /api/info` reports `api_version`, firmware `version`, and model. The inspected API reference does not specify a minimum firmware version for individual menu endpoints or a feature-version matrix. Therefore, API v1 is the documented contract, but the first firmware release containing each feature remains **unknown**. Check the actual device's `GET /api/info` before relying on these capabilities. This source inspection is not live-device verification.
+
+### A. Native menu API
+
+| Method and endpoint | Request | Response / behavior | Errors and retry characteristics |
+|---|---|---|---|
+| `GET /api/menu` | No body | `boot_id`, `seq`, `open`, `owner`, `page`, `owners`, `langs`, `delay`, `output`, `aspect`. The last three event-derived fields may be null before first report. | Read-only; safe to repeat. |
+| `POST /api/menu/open` | `{}` opens the box's first page. `{"owner":"name","page":"page"}` opens a registered controller page. | The resulting menu state, equivalent to `GET /api/menu`. | 404 for an unregistered owner/page; 400 for malformed body; 503 if the OSD service does not answer. Stateful; do not blindly retry after an ambiguous transport failure. |
+| `POST /api/menu/close` | Empty JSON object (or empty body, parsed as an empty object). | Resulting menu state, equivalent to `GET /api/menu`. | 503 if OSD does not answer. Explicit close is convergent, but a timeout still warrants reading state before another action. |
+| `POST /api/menu/key` | `{"key":"up"}`; accepted values are exactly `up`, `down`, `left`, `right`, `ok`, `back`, `menu`. | `{"used":true}` when the open menu handled the key. | 400 for an unsupported key; 409 when closed (key not taken); 503 when the OSD does not answer. Navigation is stateful and non-idempotent: never blindly replay a key. |
+| `PUT /api/menu/pages/<owner>/<page>` | Controller-owned page definition (schema below). | Current menu state, equivalent to `GET /api/menu`. Renews owner lease. | 400 when invalid; no change is made. This replaces a page and participates in acknowledgement/pending-value semantics; not a Remote button action. |
+| `DELETE /api/menu/pages/<owner>/<page>` | No body. | Current menu state. Removes one page and renews the owner's lease. | 404 if page does not exist. Removing the currently displayed page closes the menu. |
+| `DELETE /api/menu/pages/<owner>` | No body. | Current menu state. Removes all pages and the owner. | 404 if owner does not exist. |
+| `POST /api/menu/lease/<owner>` | `{"lease_s":n}`, 5–600 seconds; default 60. | `{"owner","lease_s","pages"}`. | 400 for invalid lease. Renews/creates owner lease; repeated calls extend ownership, so this is lifecycle maintenance rather than a user command. |
+| `GET /api/events` | Query parameters described in section C. | Long-poll event envelope. | 400 for invalid cursor/timeout. Not an SSE stream. |
+| `POST /api/menu/report` | Internal OSD-process event report; several event-specific body shapes. | `{"seq":n}`. | 403 from non-localhost clients. Internal to the box; never expose as an integration command. |
+
+General API errors use JSON `{"error":"<why>"}`: 400 invalid request/value, 404 missing page/endpoint, 409 closed-menu key or other documented conflict, 503 OSD service unavailable/timeout, and 500 unexpected server failure. The API source sets a 2.5-second Unix-socket timeout when the HTTP handler asks the OSD process to act.
+
+**Key-set conclusion:** `MENU_KEYS` in `src/vpapi/vpapi.py` is exactly the seven values already represented by the integration. There is no supported page-up/page-down, home/end, direct-select, numeric-key, or separate select-item key in this API. `playpause` is accepted only by the internal event-report path for a physical Cube-remote key observed while the menu is closed; it is not accepted by `POST /api/menu/key`.
+
+### B. Controller-owned pages and direct selection
+
+This is a real, additional API capability—not an undocumented guess. Symphony VP lets an external controller publish its own pages inside the native on-screen menu.
+
+**Ownership and limits observed in source:**
+- Owner and page identifiers: 1–64 characters from `A-Z a-z 0-9 _ . -`.
+- Up to 8 owners, 64 pages per owner, 100 rows per page and 1,000 options per choice row.
+- Pages are held in memory and do not survive a box restart.
+- Default owner lease is 60 seconds; accepted lease is 5–600 seconds. Expiry removes the owner's pages and closes the menu if one of those pages is displayed.
+- `PUT` page and `DELETE` one page renew the lease; a controller can explicitly renew it with `POST /api/menu/lease/<owner>`.
+
+**Page fields:** `title`, `lang`, `root`, `rows`, `pending_s` (1–60 seconds, default 5), `ack` (last handled change-event sequence), and `message` (one line, up to 200 characters).
+
+**Row types and behavior:**
+
+| Type | Fields / behavior |
+|---|---|
+| `choice` | `value`, `value_label`, and `options` containing `{value,label}`. Left/Right step through options and wrap; OK also steps. A user change emits a `change` event. |
+| `number` | `value`, `min`, `max`, optional `step` (default 1), and `unit`. Left/Right change the value within bounds and emit `change`. |
+| `info` | Read-only `value` and optional `value_label`. |
+| `door` | `page` names another page owned by the same controller. Selecting it opens that page; an unpublished target produces a `door` event and is shown unavailable if it does not arrive in time. |
+| `action` | Selecting it emits `action`; optional `confirm` text makes the first OK ask for confirmation and the second OK activate it. |
+| All rows | `id` (unique within page), `label`, `enabled`, and optional `note`. Disabled rows are skipped by the cursor. |
+
+**Value-selection workflow:** the box changes the displayed choice/number immediately, marks it pending, and emits a `change` event with a sequence number. The owner applies the requested setting, then PUTs the updated page with `ack` equal to that event's sequence and the actual current value. If the owner does not answer before `pending_s`, the old owner value is restored and the row displays “Not applied”. Newer user changes supersede older pending values. This is a controller-to-box UI protocol, not a direct endpoint for selecting arbitrary rows in the box's own built-in menu.
+
+**Direct page selection:** `POST /api/menu/open` accepts `owner` and `page`, but only for a page already registered by that owner. It does not expose a command to jump to an arbitrary built-in menu page or focus a particular row. The built-in menu still uses the seven generic navigation keys.
+
+**Assessment:** Potentially valuable if the integration should own a custom Symphony page (for example, a dedicated page of integration-backed settings). It would be a distinct feature requiring page publication, leases, event processing, applying changes, acknowledgements, and reconnect/reboot recovery. It is not a small addition to the current nine-command Remote. Defer pending a separate user-approved design.
+
+### C. Event API — transport and schema
+
+`GET /api/events` is a **JSON long-poll endpoint, not Server-Sent Events**. It is separate from `GET /api/live`, which is the existing status SSE stream.
+
+Query:
+- `since=<seq>`: return events newer than this integer sequence (default 0).
+- `boot_id=<id>`: identify the boot whose sequence is being followed.
+- `timeout=<seconds>`: wait for an event, from 0 to 60 seconds (default 0, immediate response).
+
+Response: `{"boot_id":"...","seq":N,"events":[...]}`. Each event has `type`, `seq`, and `time` (box clock, seconds), plus type-specific fields. The server retains the newest 256 events. A client that falls further behind can detect a gap in `seq`; it must reconcile state. If `boot_id` is stale, the server immediately returns the current boot ID/sequence and an empty event list; controller pages and the old event history were lost on reboot, so the controller must republish its pages and restart its cursor.
+
+Documented event types:
+- `menu_opened`: `owner`, `page` (null for box-owned pages).
+- `menu_closed`: `reason` = `key`, `timeout`, `api`, `lease`, or `restart`.
+- `change`: `owner`, `page`, `row`, `value`.
+- `action`: `owner`, `page`, `row`.
+- `door`: `owner`, `page`, `row`, `target`.
+- `key`: `key` = `up`, `down`, `left`, `right`, `ok`, `back`, `menu`, or `playpause`; `source` = `ir` or `bluetooth`. These report physical Cube-remote keys while the menu is closed.
+- `delay`: picture/lookahead delay, frame rate, audio setting and audio offset after values settle for 2 seconds.
+- `output`: HDMI output mode/format/depth/signal/colorimetry/frame-packing, output mode setting and relevant input metadata after 2 seconds stable.
+- `aspect`: detected aspect state and ratio after 2 seconds stable.
+
+The source's `events_since` method uses a condition variable and waits up to the requested timeout. It is not a persistent streaming response. `POST /api/menu/report` is used by the local OSD process to populate these events and explicitly rejects non-local callers with 403.
+
+**Assessment:** Events are necessary for a controller-owned page implementation to react to user changes/actions and to maintain its own page state. They are not necessary for the current Remote: MENU already reads fresh state, and the existing navigation commands are request/response. Do not add an event poller or consumer now.
+
+### D. Separate OSD text overlays
+
+The API also exposes a separate on-screen message/overlay subsystem. These messages are drawn **under** the native menu; they are not menu pages or menu navigation.
+
+| Method and endpoint | Request / behavior |
+|---|---|
+| `GET /api/osd` | Returns `areas` (definitions), `showing` (currently displayed messages and remaining seconds), and `anchors`. |
+| `PUT /api/osd/areas/<name>` | Define or update a persistent area. Names are 1–32 lowercase letters, digits, underscore or hyphen. Up to 16 areas. |
+| `POST /api/osd/show` | `{"area":"name","text":"...","seconds":n}`. Area must already exist. Text up to 400 characters; empty text clears that area. Duration 0–3600 seconds; 0 means until cleared; omitted duration uses the area's default. Replaces the current message in that area. |
+| `DELETE /api/osd/show` | Clear every area. |
+| `DELETE /api/osd/areas/<name>` | Remove an area and its displayed message; 404 if absent. |
+
+Area fields include `anchor` (nine screen positions), `within` (`picture` or `screen`), `x`, `y`, `width`, `lines`, `align`, `font_size`, `text_color`, `background`, `opacity`, `padding`, `radius`, and default `seconds`. Areas are saved across restarts and updates; a new box/factory reset has none, so a controller must define its areas. A message appears beneath the native menu.
+
+**Assessment:** This could support a separate Activity/notification action (for example, show a temporary status message), but requires area provisioning and lifecycle handling. It is not a Remote navigation command. `DELETE /api/osd/show` clears all areas, so it is broader than clearing a single message. Defer until there is a concrete notification use case.
+
+### E. Menu timeout setting
+
+The processor schema includes `osd_timeout` in the `PROCESSING` group, with accepted choices 5, 10, 20 or 30 seconds (default 10). It controls how long the native menu stays open without a key. It is writable through the existing `PATCH /api/processor` endpoint, for example `{"osd_timeout":20}`.
+
+This is a processor setting, not a menu command. If desired, it belongs with the integration's curated processor controls or an Activity setting—not as a Remote simple command. It is not currently part of the curated processor controls recorded in DECISIONS.md.
+
+### F. Other menu/OSD visibility, mode and layout controls
+
+The inspected source exposes:
+- Explicit menu open/close.
+- The box's own first menu page or a registered controller-owned page.
+- The seven-key navigation interface.
+- Controller page registration/removal/lease management.
+- The independent text-overlay subsystem.
+- The configurable menu inactivity timeout.
+
+No separate endpoint was found for arbitrary built-in menu-page selection, setting a built-in menu layout/theme, changing menu visibility mode, selecting/focusing a row by ID, or directly setting a built-in menu option/value. Do not infer these from the controller-owned page protocol.
+
+### G. Current-versus-candidate command matrix
+
+| Capability | Current integration | API evidence | Recommended classification |
+|---|---|---|---|
+| Open native menu | `MENU_OPEN` | `POST /api/menu/open` | Keep as Remote simple command |
+| Close native menu | `MENU_CLOSE` | `POST /api/menu/close` | Keep as Remote simple command |
+| Up/Down/Left/Right/OK/Back | Existing six commands | Seven-key API set also includes raw `menu` | Keep existing six; raw menu key remains intentionally separate from guarded MENU |
+| Guarded menu toggle | `MENU` | `GET /api/menu` then explicit open/close | Keep; do not replace with raw key |
+| Additional navigation key | None found | `MENU_KEYS` exactly matches existing seven key values | Do not add |
+| Direct built-in page/row selection | Not exposed | No such endpoint in inspected API | Do not add |
+| Open a registered controller page | Not implemented | `POST /api/menu/open` with owner/page | Defer; requires controller-page feature |
+| Publish custom menu pages/choice/number/action rows | Not implemented | `PUT /api/menu/pages/<owner>/<page>` | Separate feature proposal; not a simple command |
+| React to custom page selections/actions | No event consumer | `GET /api/events` long poll | Internal requirement only if custom pages are approved |
+| OSD text notification | Not implemented | `POST /api/osd/show` after area definition | Activity-only candidate, defer pending use case |
+| Clear all OSD messages | Not implemented | `DELETE /api/osd/show` | Activity-only candidate; broad clear semantics |
+| Adjust menu inactivity timeout | Not in curated processor controls | `PATCH /api/processor` `osd_timeout` | Processor select/Activity setting, not Remote command |
+| Internal menu event report | Not implemented | `POST /api/menu/report`, localhost-only | Internal to Symphony VP; do not expose |
+
+### H. Prioritized recommendation
+
+1. **No new Remote simple commands now.** The existing nine commands cover the complete supported key set and explicit open/close operations.
+2. **Highest-value future investigation: controller-owned OSD page.** This is the only capability that substantially expands what the Remote can present inside Symphony VP's native menu. Treat it as a separate feature with its own interaction design and explicit approval.
+3. **Optional Activity notification capability:** consider OSD text overlays only if there is a concrete use case. Define area provisioning, expiry and cleanup behavior before proposing an action.
+4. **Optional processor control:** consider exposing `osd_timeout` through the existing curated processor-control approach if changing the timeout from the Remote is useful.
+5. **No event consumer for the current implementation.** Add long polling only if the controller-page feature is approved and requires it. Do not confuse this JSON long-poll endpoint with the existing `/api/live` SSE worker.
+
+### I. Unknowns and live-device verification still required
+
+- The exact firmware/API version currently running on the user's Symphony VP device has not been queried in this investigation. Read `GET /api/info` on the live device.
+- The first firmware release that introduced controller pages, leases, events and overlays is not stated in the inspected API reference. No per-endpoint minimum version is documented.
+- The source repository's current `main` implementation and tests were inspected; they are not proof that every deployed firmware build contains identical behavior.
+- No live requests were made against the user's processor in this investigation. Response/error behavior and controller-page rendering have source and test evidence, not live-device evidence.
+- Physical behavior of controller-owned pages, choice/number interactions, event reconnect/gap recovery, lease expiry and overlay positioning remains unverified on the user's device.
+- The API documentation describes key 503 as “not taken”; the implementation maps OSD socket failures/timeouts to 503. Retain conservative no-blind-retry behavior and verify actual failure behavior before relaxing it.
+- The current integration's existing command path has been physically validated, but exhaustive failure/timeout behavior for every new API capability has not.
+
+### Evidence classification
+
+- **Documented:** API contract in `docs/api.md` at the inspected source snapshot.
+- **Source-observed:** route handlers, schema validation, key constants, owner/lease management, event ring and socket behavior in `src/vpapi/vpapi.py` and menu rendering/key handling in `src/vpapi/vposd.py`.
+- **Source-test-covered:** menu API behavior in `tests/test_menu.py`, including key acceptance/rejection, open/close, owner pages, leases, event long polling, stale boot IDs and page changes.
+- **Live-device verified:** not performed for the newly discovered capabilities.
+- **Integration implemented/physically validated:** the existing nine-command OSD Remote only.
+
+No runtime files, command definitions, Remote layouts, physical mappings, sensors or event workers were changed by this investigation.
+
+---
+
 ## Current implementation checkpoint — 15 December 2026
 
 This checkpoint supersedes the earlier physical-dispatch failure and temporary-Button status recorded below.
