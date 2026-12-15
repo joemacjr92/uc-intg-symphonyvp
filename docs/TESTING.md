@@ -1,15 +1,15 @@
 # Hardening, Validation, and Release Plan — historical engineering record
 
-> **Current status:** v0.2.0 release preparation is in progress. Historical v0.1.0/v0.1.1 plans and dated checkpoints are retained below; this current baseline is authoritative for the present release cycle.
+> **Current status:** v0.2.0 runtime promoted to `main`; GitHub tag and Release publication remain pending. Historical v0.1.0/v0.1.1 plans and dated checkpoints are retained below; this current baseline is authoritative for the present release cycle.
 
 ## Current authoritative baseline — 15 December 2026
 
 See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physical validation and the preparation plan.
 
 - Authoritative location: `tests-and-docs` only; **10 test modules and 106 test methods**.
-- Tests workflow [#455](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651735874) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `6747a0e90e9782f32231e565b4d5092cea3d97ff` (17.045 seconds for the test suite).
+- Tests workflow [#457](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651995630) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `a875cecfac421a40e6209fc5f962094256955d75` (17.118 seconds for the test suite).
 - The tested suite includes the two-page OSD Remote layout regression test and all nine command bindings.
-- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` during release preparation. Recheck after any runtime changes.
+- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical across `main`, `feature-validation` and `tests-and-docs` after promotion to `main`.
 - The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
 - The user has now confirmed that a v0.2.0 ARM64 package was built from the current code, installed on the Remote, and tested successfully on the physical Remote. The build is user-confirmed; no workflow run ID, artifact ID or checksum has been recorded in this document.
 - Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 package validation and published release packaging as separate evidence categories.
@@ -30,11 +30,11 @@ Do not infer exhaustive live API error handling or physical Activity command-pic
 ## Release preparation gates
 
 - [x] Complete version metadata and README/release-note/documentation review on preparation branches.
-- [ ] Recheck runtime parity after all preparation edits.
+- [x] Recheck runtime parity after all preparation edits; all 17 runtime files match across all three branches.
 - [ ] Confirm latest Tests CI passes after docs changes and record exact SHA/test count.
-- [ ] Review runtime-only promotion diff against `main`; preserve the production release workflow and tests-removed policy.
+- [x] Review and merge runtime-only promotion PR [#6](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/6); the production release workflow is preserved and tests remain off `main`.
 - [x] User-confirmed v0.2.0 ARM64 build, installation and physical Remote validation.
-- [ ] Obtain separate approval before promoting to `main`.
+- [x] Promote the runtime to `main` via PR #6 after user approval.
 - [ ] Obtain separate approval before creating the v0.2.0 tag.
 - [ ] Obtain separate approval before publishing the GitHub Release.
 
