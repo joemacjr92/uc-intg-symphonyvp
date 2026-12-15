@@ -24,7 +24,7 @@ The first implementation slice is now present on `feature-validation` and mirror
 - HTTP 503 and transport timeouts are never retried automatically. No fallback command or alternate-device routing is performed.
 - No menu sensor or `/api/events` worker has been added. The existing `/api/live` telemetry path is unchanged.
 
-This slice implements only the minimum user-supplied API contract needed for control. The full menu response, endpoint-specific status/body behavior, `used: false` semantics, and `/api/events` transport remain subject to live verification. Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed all 97 tests, including the 14 new OSD tests, on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. The current documentation-only head is `066aaaf8d4c137b5136cb92328e16bec678d7f09`.
+This slice implements only the minimum user-supplied API contract needed for control. The full menu response, endpoint-specific status/body behavior, `used: false` semantics, and `/api/events` transport remain subject to live verification. Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed all 97 tests, including the 14 new OSD tests, on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. Subsequent commits after that run are documentation-only and do not change the runtime or test files.
 
 ## Supplied HTTP API contract
 

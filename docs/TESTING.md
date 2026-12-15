@@ -7,7 +7,7 @@
 See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
 
 - Authoritative location: `tests-and-docs` only; 10 modules and 97 test methods (including 14 new native OSD Remote tests).
-- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`, including 14 new native OSD Remote tests. The latest `tests-and-docs` commit after that run is documentation-only.
+- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`, including 14 new native OSD Remote tests. Subsequent commits after that run are documentation-only.
 - Dependency installation, compilation, and the complete unit-test job passed.
 - All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`. `main` remains untouched and intentionally does not contain the new Remote implementation.
 - Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.

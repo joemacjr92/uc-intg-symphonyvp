@@ -16,7 +16,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
 | `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | `066aaaf8d4c137b5136cb92328e16bec678d7f09` | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `tests-and-docs` | Active tests/docs and runtime-mirror branch; recheck live HEAD at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
 - At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
@@ -28,7 +28,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **10 test modules and 97 test methods**.
-- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. The current `tests-and-docs` head `066aaaf8d4c137b5136cb92328e16bec678d7f09` adds documentation-only updates after that successful run.
+- Tests workflow [#387](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49566327404) passed compilation and all 97 tests on exact code/test commit `4722cbe4e9085079bc25dee6003268f26af12a01`. Subsequent documentation-only commits do not change the runtime or test files covered by that successful run.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
