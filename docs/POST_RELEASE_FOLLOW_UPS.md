@@ -11,9 +11,9 @@ The four corrective items tracked below are **closed for v0.1.1**. Historical un
 | `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - `main` is release-only; `feature-validation` is the runtime development branch; `tests-and-docs` owns tests, test CI, engineering docs, and the byte-identical runtime mirror.
-- The local clone is synchronized, clean, and on `main`; GitHub has no open pull requests.
+- At the last local audit, the clone was clean and on `main`; local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`, so fast-forward the local docs branch before working on it. GitHub has no open pull requests.
 - All 16 runtime files are byte-identical across the three branches.
-- Tests workflow [#354](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449091422) passed on exact pre-final-documentation HEAD `7f25f67088177583a3f9c50e4f7f63635355bf3d` (83-test suite). The subsequent changes are documentation-only; verify the latest workflow run before starting runtime work.
+- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781` (83-test suite). This final documentation update triggers the same workflow; verify the latest run before starting runtime work.
 - No new development scope has been selected. The corrective tracker is not an authorization to reopen completed items or start unrelated work.
 - Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval. Never merge `tests-and-docs` wholesale into a runtime branch.
 
