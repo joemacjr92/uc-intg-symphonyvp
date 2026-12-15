@@ -26,6 +26,8 @@ class SymphonyVPDevice(PollingDevice):
         self._client = SymphonyApiClient(device_config.host, device_config.port)
         # Serialize all profile writes, including read/modify/write adjustments.
         self._write_lock = asyncio.Lock()
+        # Keep OSD commands independent from profile/tuning write serialization.
+        self._menu_lock = asyncio.Lock()
         # PollingDevice checks _poll_task before awaiting establish_connection();
         # serialize that whole operation to prevent duplicate discovery/SSE workers.
         self._connect_lock = asyncio.Lock()
@@ -268,6 +270,85 @@ class SymphonyVPDevice(PollingDevice):
                 "[%s] Symphony VP unavailable during connection setup; will retry",
                 self.name, exc_info=True,
             )
+
+
+    async def _menu_action_unlocked(self, path: str) -> bool:
+        """Perform one explicit menu action without retrying ambiguous outcomes."""
+        if not self.is_connected:
+            return False
+        try:
+            await self._client.request("POST", path, {})
+            return True
+        except Exception as err:
+            status_code = getattr(err, "status_code", None)
+            if status_code == 503:
+                _LOG.warning(
+                    "[%s] OSD action %s returned HTTP 503; outcome may be ambiguous, not retrying",
+                    self.name, path,
+                )
+            elif status_code == 409:
+                _LOG.info("[%s] OSD action %s rejected because the menu is closed", self.name, path)
+            else:
+                _LOG.warning("[%s] OSD action %s failed: %s", self.name, path, err)
+            return False
+
+    async def open_menu(self) -> bool:
+        """Open the native OSD menu."""
+        async with self._menu_lock:
+            return await self._menu_action_unlocked("/api/menu/open")
+
+    async def close_menu(self) -> bool:
+        """Close the native OSD menu."""
+        async with self._menu_lock:
+            return await self._menu_action_unlocked("/api/menu/close")
+
+    async def toggle_menu(self) -> bool:
+        """Toggle OSD from a fresh, validated menu-state read."""
+        async with self._menu_lock:
+            if not self.is_connected:
+                return False
+            try:
+                state = await self._client.get("/api/menu")
+            except Exception as err:
+                _LOG.warning("[%s] Unable to read OSD state; toggle not sent: %s", self.name, err)
+                return False
+            if not isinstance(state, dict) or type(state.get("open")) is not bool:
+                _LOG.warning(
+                    "[%s] OSD state response has no boolean 'open' field; toggle not sent",
+                    self.name,
+                )
+                return False
+            path = "/api/menu/close" if state["open"] else "/api/menu/open"
+            return await self._menu_action_unlocked(path)
+
+    async def send_menu_key(self, key: str) -> bool:
+        """Send one documented OSD navigation key; never replay an ambiguous request."""
+        if key not in {"up", "down", "left", "right", "ok", "back"}:
+            return False
+        async with self._menu_lock:
+            if not self.is_connected:
+                return False
+            try:
+                result = await self._client.request("POST", "/api/menu/key", {"key": key})
+            except Exception as err:
+                status_code = getattr(err, "status_code", None)
+                if status_code == 503:
+                    _LOG.warning(
+                        "[%s] OSD key %s returned HTTP 503; outcome may be ambiguous, not retrying",
+                        self.name, key,
+                    )
+                elif status_code == 409:
+                    _LOG.info("[%s] OSD key %s ignored because the menu is closed", self.name, key)
+                else:
+                    _LOG.warning("[%s] OSD key %s failed: %s", self.name, key, err)
+                return False
+            if not isinstance(result, dict) or type(result.get("used")) is not bool:
+                _LOG.warning("[%s] OSD key %s returned an invalid response", self.name, key)
+                return False
+            if not result["used"]:
+                _LOG.info("[%s] OSD menu did not handle key %s", self.name, key)
+                return False
+            return True
 
     async def set_active_profile(self, profile_id: str) -> bool:
         """Serialize profile selection against numeric read/modify/write commands."""
