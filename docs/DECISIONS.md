@@ -633,3 +633,18 @@ Interpretation of physical test:
 - If it is absent or unavailable, inspect entity factory registration and Button state synchronization before touching API behavior.
 
 Tests #397 passed all 108 tests on exact tests commit `ebf546674ed91e706305476066c51aabd94b548`. Physical Remote validation remains outstanding.
+
+
+---
+
+## Current OSD Remote decisions and investigation checkpoint — 15 December 2026
+
+The intended final control remains exactly one native OSD Remote entity. Its stable simple command IDs are `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, and `MENU`. Navigation IDs have no `MENU_` prefix. Explicit open/close remain available for screen/Activity commands. The `MENU` command is an integration-level state-aware toggle (fresh `GET /api/menu`, validate Boolean `open`, then explicit open/close), not the raw API menu-key command.
+
+Default physical assignments remain D-pad directions → directional commands, D-pad middle → OK, Back → BACK, and Home → MENU toggle. Activity-specific physical assignments remain configurable so existing Kodi controls in the Movie Activity are preserved.
+
+The Remote state/callback corrections are already implemented: initial state `UNKNOWN`, connection-state synchronization, and the pinned UCAPI callback signature `(entity, cmd_id, params, websocket)`. They did not resolve the observed physical dispatch failure. The user observed the Remote as `UNAVAILABLE`; Home/Up produced no handler receipt logs, while a Display Peak number-entity command did reach the integration. Do not repeat speculative callback/state/mapping changes without new evidence.
+
+A temporary native Menu Button is present alongside the Remote as a diagnostic, not as a replacement or permanent design decision. It uses entity suffix `.osd_menu`, command `PUSH`, and guarded `device.toggle_menu()`; the handler reads fresh menu state and calls explicit open/close. Keep it until physical validation and a separate user decision. If it works, investigate Remote dispatch/mapping with Core-side delivery evidence. If it fails, inspect the Button registration/state or the actual menu API response according to where the failure occurs.
+
+Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed all 108 tests on exact commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`. CI is not physical or live-device validation. The next work resumes when the user has Symphony VP running locally; capture evidence before implementation changes.
