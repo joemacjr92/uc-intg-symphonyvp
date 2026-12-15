@@ -5,7 +5,7 @@
 The v0.1.1 corrective tracker below is closed and retained as history. The current release-preparation checkpoint is [HANDOFF.md](HANDOFF.md).
 
 - Native OSD Remote is implemented, simulator command-path validated, and physically validated on the Unfolded Circle Remote.
-- The two-page 4×6 OSD/Menu Controls layout has been visually accepted on the physical Remote.
+- The two-page 4×6 OSD/Menu Controls layout has been visually accepted on the physical Remote. The test artifact used for that validation predates the 0.2.0 version bump; no v0.2.0 ARM64 package has been built.
 - The temporary Menu Button was removed; no OSD state sensor or duplicate entity was added.
 - The authoritative suite contains 106 tests. Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed on exact commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
 - Version metadata and release documentation are being prepared for v0.2.0 on `feature-validation` and `tests-and-docs`.
