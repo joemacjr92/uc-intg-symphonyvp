@@ -24,8 +24,8 @@ The four corrective items tracked below are **closed for v0.1.1**. Historical un
 **Published release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
 **Release source:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
 
-**Tracking status:** Open — identified after publication of v0.1.0  
-**Target:** Proposed v0.1.1 corrective release  
+**Historical tracking status at discovery:** Open — identified after publication of v0.1.0  
+**Corrective target:** v0.1.1 (published; corrective tracker closed)  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
 This document tracks four findings identified after the v0.1.0 release. These are follow-up work items, not changes already implemented or validated. Keep the published v0.1.0 tag and Release immutable; address the items in a subsequent development cycle.
