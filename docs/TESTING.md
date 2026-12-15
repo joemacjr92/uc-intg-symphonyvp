@@ -851,3 +851,37 @@ The user is bringing Symphony VP up locally. Once running:
 5. Record the exact failure boundary and only then propose an implementation change.
 
 Do not infer live API success/failure from a missing handler log. Keep CI, simulator, physical Remote, live-device, and ARM64 package evidence separate.
+
+
+---
+
+## Remote simulator coverage and current validation blocker — 15 December 2026
+
+### Simulator audit
+
+Inspected repository `joemacjr92/uc-simulator`, branch `feature/number-entity-support`, commit `736ee5c74682a65745eb0db4e387d9d4265f841f`.
+
+- The simulator reports `remote` in its supported entity types, but has no Remote entity model, Remote UI, Remote-specific initial/dynamic registration, or Remote command-dispatch implementation.
+- Button, Switch, and Number have explicit entity support. Button has a model, Push UI, command builder, and dispatch path.
+- As a result, the current simulator can exercise Button commands but cannot exercise the native Remote command path. Do not report simulator Remote validation as passed.
+- This finding is a test-coverage limitation, not proof of the physical Remote root cause.
+
+### Evidence categories
+
+| Category | Current status |
+|---|---|
+| Symphony integration unit tests / CI | Tests #406 passed: 108 tests; docs update requires a fresh run |
+| Simulator Button support | Implemented in inspected simulator branch |
+| Simulator Remote support | Not implemented; advertised capability only |
+| Physical temporary Menu Button | Not tested; local Symphony Cube cannot currently be started |
+| Physical native Remote / Home / D-pad | Unresolved; prior no-receipt / UNAVAILABLE observation remains |
+| Live Symphony API | No new evidence |
+| ARM64 package | Not validated by this work |
+
+### Next validation work
+
+1. In a separate simulator workstream, audit the pinned UCAPI Remote protocol and implement Remote discovery/model/UI/command dispatch with focused tests.
+2. Do not treat simulator success as physical Core validation.
+3. When Symphony is available, test the temporary Menu Button first and record visibility, availability, PUSH receipt/result, and open/close behavior.
+4. Test the native Remote separately. If the integration receives no command receipt, obtain Core-side mapping/dispatch evidence before changing the integration.
+5. Keep all evidence categories separate in test reports and handoffs.
