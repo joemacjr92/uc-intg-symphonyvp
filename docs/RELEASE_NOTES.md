@@ -36,10 +36,10 @@ All nine command bindings remain represented. The two-page layout and command bi
 
 ## Validation
 
-- Authoritative Tests workflow #429 (run ID 49615428908) passed compilation and all 106 tests on exact `tests-and-docs` commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
+- Authoritative Tests workflow [#451](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49648254171) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `87b55ec9b4c66b839e8404e708200e9e46a51454`.
 - Simulator command-path validation passed.
 - Physical Remote command operation and the two-page UI were validated.
-- The ARM64 test artifact used for physical Remote validation was built before the 0.2.0 version bump (with 0.1.1 metadata). No v0.2.0 ARM64 package has been built yet; that remains a separate gate requiring approval for manual workflow dispatch.
+- The user confirmed that a v0.2.0 ARM64 package built from the current code was installed on the Remote and tested successfully on the physical Remote. No workflow run ID, artifact ID or checksum has been recorded here.
 
 Automated tests, simulator validation, physical Remote validation and package validation are distinct evidence categories. This candidate has not yet been promoted to `main`, tagged, or published.
 
