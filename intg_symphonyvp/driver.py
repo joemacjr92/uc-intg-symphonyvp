@@ -4,6 +4,7 @@ from ucapi_framework import BaseIntegrationDriver
 from intg_symphonyvp.config import SymphonyVPConfig
 from intg_symphonyvp.device import SymphonyVPDevice
 from intg_symphonyvp.sensor import create_sensors
+from intg_symphonyvp.remote import create_remote
 from intg_symphonyvp.tune import create_tune_entities
 from intg_symphonyvp.web_control import web_control_server
 from intg_symphonyvp.webview import create_webview
@@ -17,6 +18,7 @@ class SymphonyVPDriver(BaseIntegrationDriver[SymphonyVPDevice, SymphonyVPConfig]
             device_class=SymphonyVPDevice,
             entity_classes=[
                 lambda config, device: create_sensors(config, device),
+                lambda config, device: create_remote(config, device),
                 lambda config, device: create_tune_entities(config, device),
                 lambda config, device: create_webview(config, device),
             ],

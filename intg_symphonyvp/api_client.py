@@ -12,6 +12,10 @@ from intg_symphonyvp.config import build_base_url
 class SymphonyApiError(RuntimeError):
     """Raised when Symphony VP returns an invalid or unsuccessful response."""
 
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
 
 class SymphonyApiClient:
     """Own the device's HTTP session and expose its documented API."""
@@ -46,10 +50,15 @@ class SymphonyApiClient:
                 try:
                     payload = json.loads(body) if body else {}
                 except json.JSONDecodeError as err:
-                    raise SymphonyApiError("Symphony VP returned invalid JSON") from err
+                    raise SymphonyApiError(
+                        "Symphony VP returned invalid JSON", status_code=response.status
+                    ) from err
                 if response.status not in (200, 201, 202):
                     message = payload.get("error", body[:300]) if isinstance(payload, dict) else body[:300]
-                    raise SymphonyApiError(f"Symphony VP returned HTTP {response.status}: {message}")
+                    raise SymphonyApiError(
+                        f"Symphony VP returned HTTP {response.status}: {message}",
+                        status_code=response.status,
+                    )
                 return payload
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             raise SymphonyApiError(f"Unable to communicate with Symphony VP: {err}") from err
@@ -70,7 +79,10 @@ class SymphonyApiClient:
             ) as response:
                 if response.status != 200:
                     body = await response.text()
-                    raise SymphonyApiError(f"Symphony VP live feed returned HTTP {response.status}: {body[:300]}")
+                    raise SymphonyApiError(
+                        f"Symphony VP live feed returned HTTP {response.status}: {body[:300]}",
+                        status_code=response.status,
+                    )
                 data_lines: list[str] = []
                 async for raw_line in response.content:
                     line = raw_line.decode("utf-8", errors="replace").rstrip("\r\n")

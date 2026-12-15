@@ -23,13 +23,41 @@ except (OSError, json.JSONDecodeError):
 _LOG = logging.getLogger(__name__)
 
 
-async def main() -> None:
-    """Initialize UC API, restore configured devices, and run indefinitely."""
-    level = os.getenv("UC_LOG_LEVEL", "INFO").upper()
+class _TelemetryNoiseFilter(logging.Filter):
+    """Drop only repetitive sensor-publication DEBUG records."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.levelno != logging.DEBUG:
+            return True
+        message = record.getMessage()
+        if record.name == "ucapi.entities" and "attributes updated" in message:
+            return False
+        if (
+            record.name == "ucapi.api"
+            and '"msg": "entity_change"' in message
+            and '"cat": "ENTITY"' in message
+        ):
+            return False
+        return True
+
+
+def _configure_logging(level: str) -> None:
+    """Configure logging while filtering only repetitive telemetry records."""
     logging.basicConfig(
-        level=getattr(logging, level, logging.INFO),
+        level=getattr(logging, level.upper(), logging.INFO),
         format="%(asctime)s | %(levelname)-8s | %(name)-25s | %(message)s",
     )
+    # Keep framework DEBUG diagnostics (commands, entities, interactions).
+    # Filter only the high-volume sensor updates and their matching Core events.
+    telemetry_filter = _TelemetryNoiseFilter()
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(telemetry_filter)
+
+
+async def main() -> None:
+    """Initialize UC API, restore configured devices, and run indefinitely."""
+    level = os.getenv("UC_LOG_LEVEL", "INFO")
+    _configure_logging(level)
     driver = SymphonyVPDriver()
     config_path = get_config_path(driver.api.config_dir_path or "")
     web_control_settings = WebControlSettings(config_path)
