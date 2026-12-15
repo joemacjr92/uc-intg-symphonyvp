@@ -473,3 +473,21 @@ All 16 files under `intg_symphonyvp/` were independently compared by Git blob SH
 ### Evidence discipline
 
 Keep automated tests/compilation, ARM64 build/package validation, simulator checks, physical Remote validation, and live Symphony VP observations as separate evidence categories. The passing release workflow does not establish physical Remote lifecycle or live-device validation of every corrective behavior.
+
+
+---
+
+## Baseline alignment decision — completed 15 December 2026
+
+The previously recommended merge of `main` into `feature-validation` was approved and completed through PR [#2](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/2), using GitHub's normal merge method.
+
+- Merge commit: `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`.
+- `main` remains unchanged at the v0.1.1 release commit.
+- `feature-validation` is now two commits ahead of `main`, zero behind, with no tree/file differences from `main`.
+- `driver.json` and `pyproject.toml` now both declare 0.1.1 on `feature-validation`.
+- All 16 runtime files remain byte-identical across all three branches.
+- The authoritative tests remain on `tests-and-docs`; the merge did not change that branch or its tests.
+
+This establishes `feature-validation` at `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d` as the next runtime development baseline. No historical branches were deleted or modified. No tags or releases were created.
+
+No CI run is associated with the merge commit itself. The latest successful complete test suite is Tests #343, run `49442702081`, on exact `tests-and-docs` SHA `3b367c0e056295e4b636185ad75e1334c69bac75`.
