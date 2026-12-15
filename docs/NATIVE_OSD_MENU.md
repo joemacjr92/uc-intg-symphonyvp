@@ -103,14 +103,92 @@ The supplied API lists `GET /api/events` for monitoring events. The transport de
 
 Do not assume this endpoint uses Server-Sent Events merely because the integration uses an SSE stream for its separate `/api/live` telemetry path.
 
+## Agreed Remote entity design — 14 December 2026
+
+**Decision:** expose the native OSD through exactly one first-class Unfolded Circle **Remote entity**. Do not create a menu sensor, a separate menu button entity, or a second Remote. The Remote must be useful on its own and its commands must also be available to Activities.
+
+### Why a Remote entity
+
+The official Remote entity contract supports simple_commands, a default user_interface with pages, and optional button_mapping. Remote simple commands are also available to Activity configuration after the Remote entity is included in that Activity. Activity configuration can assign an included entity's commands to the Activity's physical-button short/long presses, sequences, and on-screen UI widgets.
+
+The Activity owns each physical button assignment. There is one short-press and one long-press action per physical button in an Activity; adding the Symphony Remote does not create a second independent set of physical buttons. Therefore:
+
+- Do not preassign or reserve physical buttons in the Symphony Remote's button_mapping.
+- A user may keep Kodi assigned to the physical buttons in a Movies Activity while using Symphony OSD commands on on-screen Activity widgets or in sequences, or assign Symphony commands to physical buttons in a different Activity.
+- Do not imply Kodi and Symphony can both own the same physical-button press in the same Activity. The Activity has one selected action for each press type.
+- The Remote's own dedicated UI page remains available for direct control, independent of Activity button ownership.
+
+### Remote commands
+
+Expose these stable simple_commands IDs. The concise navigation IDs are intentional and match the agreed user-facing naming; do not add a MENU_ prefix to them.
+
+| Simple command ID | Behavior |
+|---|---|
+| MENU_OPEN | Explicitly call POST /api/menu/open. |
+| MENU_CLOSE | Explicitly call POST /api/menu/close. |
+| UP | Send key up through POST /api/menu/key. |
+| DOWN | Send key down. |
+| LEFT | Send key left. |
+| RIGHT | Send key right. |
+| OK | Send key ok. |
+| BACK | Send key back. |
+| MENU | Integration-level menu toggle: read current state, then explicitly open or close. |
+
+MENU is **not** a raw key: menu passthrough. It is the agreed toggle command. Keep the raw API menu key unexposed unless a separate need is established. MENU_OPEN and MENU_CLOSE remain available for deterministic Activity sequences.
+
+The official API limits simple command names to 20 characters, disallows whitespace, and reserves the entity command names on, off, toggle, send_cmd, and send_cmd_sequence. All IDs above comply. The API recommends CURSOR_UP-style names for automatic default mapping; this design deliberately uses explicit UI definitions and the shorter agreed IDs instead. Do not rely on automatic name-based mapping.
+
+### Direct Remote user interface
+
+Provide one focused OSD page in the Remote entity's user_interface.pages:
+
+- A prominent Menu toggle control, with explicit Open and Close controls available.
+- A directional pad: Up, Down, Left, Right, and OK/Select.
+- Back.
+- A Menu toggle control.
+
+Use explicit icon/text items linked to the simple command IDs. The exact grid coordinates, icon identifiers, and visual polish are implementation details to validate in the physical Remote; keep the first version compact and touch-friendly. Do not add physical button_mapping defaults.
+
+### Toggle semantics and concurrency
+
+The MENU command must not rely solely on cached state or assume the raw menu key toggles. On each invocation:
+
+1. Fetch GET /api/menu and validate the verified open field.
+2. If open is true, call the explicit close endpoint; if false, call the explicit open endpoint.
+3. If the state request fails, is malformed, or leaves open/closed unknown, fail without sending an action.
+4. Serialize menu operations within this integration so two rapid toggle requests cannot both act on the same stale snapshot.
+5. Do not automatically replay an open/close operation after an ambiguous timeout/503. Refresh state for reconciliation, but do not assume that a refresh proves the original request was not applied.
+
+This is a best-effort read-then-act toggle, not an atomic server-side toggle. Another controller can still change menu state between the GET and POST; document that race if the API offers no atomic toggle endpoint.
+
+### State and events
+
+No menu sensor is required or approved. Keep menu state internal to the Remote command implementation only as needed. Because MENU performs a fresh GET /api/menu before choosing its action, a continuously running /api/events consumer is not a prerequisite for correct toggle decisions.
+
+Investigate and document GET /api/events transport/schema, but defer adding an event worker unless the verified API shows it is necessary for a user-visible requirement. Do not assume it is SSE. Preserve the existing /api/live telemetry consumer unchanged and independently managed.
+
+### Framework and implementation references
+
+- Official Remote entity API: https://unfoldedcircle.github.io/core-api/entities/entity_remote.html
+- Official Activity command configuration guide: https://support.unfoldedcircle.com/hc/en-us/articles/13269248303516-How-to-create-an-activity
+- Official physical button mapping behavior: https://support.unfoldedcircle.com/hc/en-us/articles/13214914883356-Button-mapping
+- Existing integration reference (RemoteEntity, simple commands, UI pages, mapping and command handler): https://github.com/joemacjr92/uc-intg-monoprice-htp1/blob/main/intg_monoprice_htp1/remote.py
+- Secondary reference (separate Remote command/UI definitions and focused command handling): https://github.com/JackJPowell/uc-intg-plex/blob/main/intg-plex/remote.py
+- Pinned framework implementation reference: https://github.com/JackJPowell/ucapi-framework/blob/v1.10.0/ucapi_framework/entities/remote.py
+
+### Known API-client design implication
+
+The current shared API client converts non-success HTTP statuses into a generic SymphonyApiError message and does not retain the numeric status as structured data. Before menu handling is implemented, add a backwards-compatible way to inspect HTTP status (for example, a status attribute on the existing exception) so 409 and 503 can be handled deliberately without brittle message parsing. Preserve existing callers and the shared per-device aiohttp session. Menu commands should have their own serialization lock rather than silently coupling menu navigation to profile/tuning write serialization.
+
+
 ## Investigation questions
 
 1. Confirm the complete `GET /api/menu` schema, including the truncated `delay`/`output` description, field types, optional fields, and representative closed/open responses.
 2. Confirm `POST /api/menu/open`, `close`, and `key` request/response schemas, success status codes, and behavior for `used: false`.
 3. Confirm whether `/api/events` is SSE, another streaming format, or a conventional response; document event names/payloads, sequence handling, reconnect behavior, and boot changes.
 4. Determine whether menu state can be reliably reconstructed from `GET /api/menu` after startup, reconnect, event gaps, or a changed `boot_id`.
-5. Determine how the Unfolded Circle integration framework exposes suitable controls: dedicated Remote actions, command entities, buttons, or another supported interaction. Prefer a native Remote-friendly directional/OK/back/menu control surface if the framework supports it cleanly.
-6. Determine how to present menu-open state and any useful page/owner information without creating noisy or redundant entities.
+5. Confirm the agreed RemoteEntity design against the pinned framework and actual Remote firmware, especially Activity command availability and default UI page rendering.
+6. No menu sensor is planned. Confirm that internal state reads are sufficient for the toggle command and that no event worker is needed for the initial feature.
 7. Define behavior when the device is offline, menu is closed (409), menu service is unavailable/ambiguous (503), the key is unhandled, or the device reboots during event monitoring.
 8. Assess key-repeat/long-press behavior, command serialization, rapid sequential presses, and duplicate suppression. Do not add retries for non-idempotent key commands without a documented safe contract.
 9. Confirm that all requests use the existing configurable host/port and shared API-client/session/error-handling patterns.
@@ -155,6 +233,65 @@ Subject to framework capability review:
 - Test rapid key presses and any supported repeat behavior.
 - Run the authoritative test suite on `tests-and-docs`.
 - Separately validate packaging, installation, and actual Remote interaction with a physical Unfolded Circle Remote and live Symphony VP device. Do not equate unit-test success with physical validation.
+
+
+
+## Morning implementation plan — approved design direction, implementation not yet started
+
+### Phase 0 — start-of-session verification
+
+- Fetch and inspect live GitHub heads for main, feature-validation, and tests-and-docs; verify the current local worktree/branch before editing.
+- Read docs/HANDOFF.md, docs/DECISIONS.md, docs/TESTING.md, and this document.
+- Check the latest Tests workflow conclusion on the current tests-and-docs head. Do not dispatch the manual ARM64 Test Bundle without explicit approval.
+- Confirm the Symphony VP device/API version and obtain the complete API documentation or live schema for /api/menu and /api/events. The web research did not locate a public authoritative Symphony VP API specification; the endpoint details remain the user-supplied initial contract.
+
+### Phase 1 — close API uncertainties
+
+- Capture closed and open GET /api/menu payloads, including types and nullability for open, owner, page, owners, seq, boot_id, delay, and output.
+- Verify open/close/key status codes, bodies, used: false, and whether 409/503 apply to each operation or only key delivery.
+- Inspect /api/events transport, event payloads, sequence/replay and reconnect semantics. Since no sensor is planned and toggle reads state directly, do not implement a background event worker unless a concrete requirement justifies it.
+- Confirm the actual Remote Two/3 display rendering for a RemoteEntity default UI page and Activity command picker using the pinned ucapi-framework==1.10.0.
+
+### Phase 2 — implement the Remote entity
+
+- Runtime work only on feature-validation; mirror exact runtime files to tests-and-docs. Never implement runtime code on tests-and-docs or modify main.
+- Add a RemoteEntity using the established HTP-1 pattern and framework v1.10.0.
+- Register exactly one Remote entity through the existing driver entity-factory architecture.
+- Provide the nine agreed simple commands and a dedicated compact OSD page. Do not define physical button mappings.
+- Route direct Remote UI commands and Activity commands through one validated command handler and the same device/API methods.
+- Implement explicit open/close and key operations. Implement MENU as a serialized GET-state-then-open/close operation; unknown state must fail without acting.
+- Add structured HTTP status handling without breaking existing API-client error behavior. Preserve the existing configurable device HTTP port and shared session.
+- Keep the menu implementation independent of the existing /api/live telemetry stream and existing profile/tuning write lock.
+
+### Phase 3 — automated tests
+
+- Remote entity creation, one-entity registration, command inventory, UI page definitions, and absence of physical button mappings.
+- Each command routes to the correct endpoint and payload.
+- Toggle open/closed branches, state-read failure/malformed state, serialization of rapid toggles, and ambiguous action failure without automatic replay.
+- 409 closed-menu handling; 503/timeout ambiguity; no duplicate key or fallback routing.
+- Verify used: true and documented used: false behavior.
+- Existing API-client tests remain green; status-code additions preserve existing callers.
+- Keep tests and CI only on tests-and-docs.
+
+### Phase 4 — Remote/Activity validation
+
+- Direct Remote: verify the page renders and all directional/select/back/open/close/toggle controls operate the OSD.
+- Activity: include the Symphony Remote entity and confirm its commands appear in the Activity command picker and can be assigned to an Activity UI widget and sequence.
+- Verify a Movies Activity can retain Kodi on its physical buttons while Symphony commands remain available as UI widgets/sequences; also verify the user can assign Symphony commands to physical buttons in another Activity if desired.
+- Verify no default Symphony button mapping steals or overrides the user's existing physical button choices.
+- Test rapid presses, menu closed, device offline, service unavailable, and reboot/reconnect behavior.
+- Record unit/CI, package, simulator, physical Remote, and live-device evidence separately.
+
+### Acceptance criteria
+
+- Exactly one first-class Remote entity; no menu sensor or separate button entities.
+- The nine stable command IDs above are available to Activities.
+- Direct Remote UI and Activity execution use the same command path.
+- No default physical button mapping is installed.
+- MENU toggles using a fresh validated menu-state read and explicit open/close; it does not send the raw menu key.
+- Unknown state and ambiguous outcomes never trigger blind retries or duplicate actions.
+- Existing integration behavior, shared session, configurable HTTP port, and /api/live telemetry remain intact.
+- Automated tests pass, followed by separately recorded Remote and live-device validation.
 
 ## Acceptance criteria to finalize before implementation
 
