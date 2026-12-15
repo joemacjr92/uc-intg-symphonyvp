@@ -41,7 +41,7 @@ The user approved preparation changes on `feature-validation` and `tests-and-doc
 - The public README is updated on both branches for the current Native OSD Remote, two-page layout, correct physical mapping and absence of a temporary Menu Button/state sensor.
 - `docs/RELEASE_NOTES.md`, `HANDOFF.md`, `DECISIONS.md`, `TESTING.md`, `NATIVE_OSD_MENU.md` and `POST_RELEASE_FOLLOW_UPS.md` now record the v0.2.0 candidate and current validation evidence.
 - Runtime package files remain unchanged by this release-preparation pass; the 17 runtime files were byte-identical at the start of the pass.
-- At the latest branch-head check before this handoff refresh, `feature-validation` was `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` and `tests-and-docs` was `6a5dd5f862d1ee595eb2b4336f312320f7622c14`.
+- Final branch heads before this last handoff-only update: `main` `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` (unchanged), `feature-validation` `4eb107139923ba64efcb9e9dc8d657f7ee221dcf`, and `tests-and-docs` `b8da5f4bc244acb5239d822f0cec45714ef9eeac`.
 - `main`'s production `release-arm64.yml` remains untouched. `feature-validation` has a separate test-build workflow; never copy it over the production release workflow.
 - Never merge `tests-and-docs` wholesale into a runtime branch.
 
@@ -51,10 +51,11 @@ The user approved preparation changes on `feature-validation` and `tests-and-doc
 
 ## Next steps
 
-1. Confirm the latest Tests CI run after all preparation edits; record its exact tested commit and test count.
-2. Verify `driver.json`/`pyproject.toml` version consistency and runtime parity after all edits.
-3. Review the exact runtime-only promotion diff against `main`, explicitly preserving its production release workflow and tests-removed policy.
-4. Present the exact promotion plan and target diff for separate approval before touching `main`.
+1. Preparation edits are complete. Latest Tests workflow #444 (run ID `49627694361`) passed all 106 tests and compilation on exact `tests-and-docs` commit `b8da5f4bc244acb5239d822f0cec45714ef9eeac`.
+2. `driver.json` and `pyproject.toml` both report 0.2.0 on both preparation branches. All 17 runtime files remain byte-identical between `feature-validation` and `tests-and-docs`.
+3. The selective runtime promotion payload against `main` is limited to `intg_symphonyvp/__init__.py`, `api_client.py`, `device.py`, `driver.py`, and the new `remote.py`, plus `README.md`, `driver.json`, and `pyproject.toml`. Do not promote the feature branch's test-build workflow rename, test-workflow removal, or test-file deletions.
+4. Build the promotion candidate from `main` as a separate branch/PR only after explicit approval. Preserve `main`'s production `.github/workflows/release-arm64.yml` and tests-removed policy. Do not merge `feature-validation` wholesale or merge `tests-and-docs` wholesale.
+5. A v0.2.0 ARM64 package has not yet been built; the earlier physical-validation artifact predates the version bump. Manual ARM64 workflow dispatch, promotion, tagging and publication each require separate approval.
 
 
 ---
