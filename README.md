@@ -1,198 +1,253 @@
-# Symphony VP — Unfolded Circle Integration
+# Symphony VP Integration for Unfolded Circle Remote 2/3
 
-A native integration for monitoring and controlling [Symphony VP](https://github.com/alexscotti/symphonyvp) from an Unfolded Circle Remote 2 or Remote 3.
+[![GitHub Release](https://img.shields.io/github/v/release/joemacjr92/uc-intg-symphonyvp?style=flat-square)](https://github.com/joemacjr92/uc-intg-symphonyvp/releases)
+[![GitHub Issues](https://img.shields.io/github/issues/joemacjr92/uc-intg-symphonyvp?style=flat-square)](https://github.com/joemacjr92/uc-intg-symphonyvp/issues)
 
-> **Development checkpoint (14 December 2026):** `main` remains unchanged at `bca18c93835ae10347004800aa4bdb09a85c8777`. P3 dashboard resilience and P4 setup/API validation are implemented on `feature-validation` and mirrored on `tests-and-docs`. P4 normalizes and validates hostname/IP input, supports IPv6 URL formatting, and requires API version 1 during setup. Tests #251 passed compilation and all 75 unit tests on exact source/test commit `031ae6b30ba97ad483e5daf6f3c83efb51e6f6d4`. ARM64 bundle, simulator, physical Remote, and live Symphony VP validation were not performed for P4. No release is approved.
+Monitor and control your [Symphony VP](https://github.com/alexscotti/symphonyvp) video processor directly from an Unfolded Circle Remote 2 or Remote 3.
 
-## Current capabilities
+The integration brings live input, output, processing, engine and audio information into the Remote. It also exposes profile and processor settings as native controls and includes a live Web View dashboard for monitoring Symphony's tone-mapping behavior.
 
-### Native telemetry — 31 sensors
+## Features
 
-All sensor values come from the latest Symphony VP status snapshot and are refreshed through the shared `/api/live` Server-Sent Events stream. Routine native entity refreshes are coalesced to approximately one per second; input/output signal and processing/engine state transitions publish immediately. The dashboard and in-memory status remain full-rate.
+### Live sensors
 
-| Area | Sensors |
+The integration exposes thirty-one sensors from Symphony VP's live status data.
+
+| Sensor | Description |
 |---|---|
-| Input signal | Input Present, Input Resolution, Input Frame Rate, Input EOTF, Dolby Vision Input, Low Latency Dolby Vision, Input Colour Format, Input Bit Depth, Input MaxCLL, Input MaxFALL, Mastering Display Peak, Mastering Display Black |
-| Output signal | Output Mode, Output Signal, Output Colorimetry |
-| Processing and engine | Processing, Engine Running, Frame Peak, Smoothed Peak, Average Brightness, Output Gamut, Source Peak, Look-ahead Delay, Missed Measurements, Scene Cuts |
-| Picture geometry | Detected Aspect Ratio |
-| Timing and audio | Picture Delay, Audio Delay, Audio State, Audio Format, Audio Channels |
+| Input Present | Whether an input signal is present |
+| Input Resolution | Incoming video resolution |
+| Input Frame Rate | Incoming frame rate |
+| Input EOTF | Input transfer function / HDR format information |
+| Dolby Vision Input | Dolby Vision input state |
+| Low Latency Dolby Vision | Low Latency Dolby Vision input state |
+| Input Colour Format | Incoming video colour format |
+| Input Bit Depth | Incoming signal bit depth |
+| Input MaxCLL | Content maximum light level metadata, in nits |
+| Input MaxFALL | Content maximum frame-average light level metadata, in nits |
+| Mastering Display Peak | Mastering display maximum luminance metadata, in nits |
+| Mastering Display Black | Mastering display minimum luminance metadata, in nits |
+| Output Mode | Current output mode |
+| Output Signal | Output signal format |
+| Output Colorimetry | Output colourimetry information |
+| Processing | Whether video processing is enabled |
+| Engine Running | Tone-mapping engine state |
+| Frame Peak | Peak brightness measured for the current frame, in nits |
+| Smoothed Peak | Smoothed peak brightness, in nits |
+| Average Brightness | Average frame brightness, in nits |
+| Output Gamut | Active output gamut |
+| Source Peak | Source peak brightness used by the engine, in nits |
+| Look-ahead Delay | Engine look-ahead delay, in milliseconds |
+| Missed Measurements | Number of missed engine measurements |
+| Scene Cuts | Scene cuts detected by the engine |
+| Detected Aspect Ratio | Detected picture aspect ratio |
+| Picture Delay | Reported picture delay, in milliseconds |
+| Audio Delay | Reported audio delay, in milliseconds |
+| Audio State | Audio processing state |
+| Audio Format | Audio kind or format |
+| Audio Channels | Audio channel information |
 
-The integration does not substitute assumed values when the processor omits optional metadata. Missing fields are reported as unknown; a lost connection makes sensors unavailable until the live stream recovers.
+Sensor values follow the current Symphony status. Values that are not present in the device response remain unknown rather than being replaced with assumed defaults. If the live connection is lost, the entities become unavailable and recover when the stream reconnects.
 
-### Native controls
+### Profile and processor controls
 
-- **Active Profile** — selects the active Symphony profile.
-- **Profile tuning** — curated schema-driven controls for Display Peak (Number entity, 0–10,000 nits, one-nit step), Curve, Brightness, Dark Scene Boost, Mode, Fixed Source Peak, and Output Mode/Target Colour Space, when supported by the connected schema.
-- **Processor controls** — Processing, Look-ahead Unit, Look-ahead milliseconds, and Look-ahead frames, when supported by the processor schema.
-- **Compare (30 s)** — starts Symphony's temporary processing bypass for 30 seconds. The current UC action does not stop it early; Symphony VP restores processing automatically when the timer expires.
+The integration creates native Remote controls from Symphony VP's settings schema.
 
-The complete schema is retained internally, but the Remote exposes only the curated everyday controls. Choice values and `when` dependencies are taken from the device schema. Display Peak is intentionally independent of schema-suggested `stops`: its Number entity accepts the full 0–10,000-nit range in one-nit increments. It prefers the stepper display for precise entry; the same value can also be presented as a slider through the Number entity's display-mode override or an activity slider widget. Controls that are not applicable to the active configuration are unavailable rather than being presented as actionable.
+**Profile controls**
 
-### Embedded Live Dashboard
+- **Active Profile** — select the active Symphony profile.
+- **Display Peak** — numeric control from 20 to 4,000 nits in one-nit increments, with slider and stepper interaction.
+- **Curve, Mode and Output Mode** — select supported choices supplied by the schema.
+- **Brightness, Dark Scene Boost and Fixed Source Peak** — expose the supported numeric or choice control defined by the device schema.
 
-The integration includes an embedded, read-only Web View dashboard with:
+**Processor controls**
 
-- Compression Curve view.
-- Source vs. Screen view.
-- Live signal and processing metrics.
-- Curve markers and status information.
+- Processing and supported look-ahead settings are exposed when present in the Symphony processor schema.
 
-The dashboard is served by the integration on HTTP port `9990` by default. It consumes the integration's in-memory device state and shared SSE feed; it does not open a second connection to Symphony VP. If the optional dashboard server cannot start, native sensors and controls continue to initialize.
+The integration intentionally exposes a curated set of everyday controls rather than every setting in the complete Symphony schema. Available controls, options, ranges and steps are derived from the connected processor. Settings with schema-defined dependencies are only available when their conditions are met.
 
-## API and connection model
+Changes made through the Remote are sent to Symphony VP and the returned settings are used to update the entities.
 
-- Symphony VP base URL: `http://<host>:<port>/`; default API port is `80`, with a configurable custom port.
-- Initial setup reads `/api/info`, `/api/status`, `/api/schema`, and `/api/settings`.
-- Ongoing high-rate telemetry uses `GET /api/live` (SSE). A separate five-second `GET /api/settings` refresh synchronizes profile/settings changes made directly on Symphony VP, using the same shared API client/session.
-- The embedded dashboard sends a two-second SSE heartbeat while idle and detects stale streams independently of telemetry changes. Native entity updates use event-aware coalescing; the SSE stream and dashboard are not rate-limited.
-- Profile selection and profile writes use the documented active/profile endpoints.
-- Processor writes use `PATCH /api/processor`.
-- Compare currently sends `POST /api/compare` with `seconds: 30` to start the temporary bypass. Early stop via `seconds: 0` is supported by the upstream API but is not yet exposed by this integration.
-- One shared API client/session is used per configured device.
+### Compare
 
-The upstream API currently documents no authentication. Keep the processor API on a trusted LAN and do not expose it directly to the public internet.
+The native **Compare (30 s)** button toggles Symphony VP's temporary processing bypass. Press once to start the 30-second bypass; press again while it is active to stop it immediately. The bypass also expires automatically after 30 seconds and does not change the saved profile. The button keeps a fixed label; its action follows the processor's live Compare timer.
 
-## Requirements
+### Live Web View dashboard
 
-- Unfolded Circle Remote 2 or Remote 3 with Core API **0.22.0 or newer**.
-- Symphony VP with its HTTP API enabled.
-- Network reachability from the integration runtime to the processor.
-- Python 3.11+ for source/development execution.
-- Runtime dependencies are pinned in `requirements.txt`: `ucapi==0.8.0`, `ucapi-framework==1.10.0`, and `aiohttp>=3.9.0,<4`.
+The integration includes an embedded, read-only dashboard that opens as a Web View entity on the Remote.
 
-## Configuration
+The dashboard provides:
 
-Add **Symphony VP** in the Remote's integration settings and provide:
+- A live **Compression Curve** view.
+- A **Source vs. Screen** view.
+- Current processing and signal metrics.
+- Curve markers and live status information.
 
-- Device Name.
-- IP Address or Hostname. Enter a hostname, IPv4 address, or bare IPv6 literal. Surrounding whitespace, an optional `http://` prefix, and trailing slashes are normalized automatically. Do not include a path, credentials, query/fragment, or port in this field.
-- HTTP Port (defaults to `80`). Setup verifies that the processor responds with Symphony VP API version `1`.
-- Dashboard HTTP Port (defaults to `9990`); this setting is shared by all configured devices and requires an integration restart to take effect.
+The dashboard receives updates from the integration's shared device state. It does not create a second connection to Symphony VP. The embedded Web View server is optional: if it cannot start, the native sensors and controls can still initialize.
 
-The dashboard port is saved once at integration scope in `web_control.json`, not in each device's connection record. The setup field is available when adding or updating a device, and the selected port applies to every configured device. Changes take effect after restarting the integration.
+The dashboard is read-only; picture adjustments are made using the native Remote controls.
 
-The embedded dashboard also supports these network environment variables:
+## Symphony VP communication
 
-| Environment variable | Default | Purpose |
-|---|---:|---|
-| `UC_SYMPHONY_WEBVIEW_PORT` | Saved setting, otherwise `9990` | Overrides the dashboard port configured in setup |
-| `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Dashboard bind address |
-| `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Explicit base URL override reachable by the Remote |
+The integration communicates with Symphony VP through its HTTP API. It retrieves device status, available profiles and supported settings, and sends control changes back to the processor.
 
-Port precedence is `UC_SYMPHONY_WEBVIEW_PORT` (when set), then the saved setup value, then `9990`. `UC_SYMPHONY_WEBVIEW_BIND` independently controls the listener address. `UC_SYMPHONY_WEBVIEW_URL` overrides only the URL advertised to the Remote; it does not change the listener port.
+Live telemetry is received through Symphony VP's Server-Sent Events (SSE) stream. The integration shares this live data between its native Remote sensors and the Web View dashboard, avoiding separate connections or repeated polling for each entity.
 
-For an external integration host, ensure the Remote can reach the host and port. Set the URL override when Docker port mapping, reverse proxying, or network routing makes automatic address selection unsuitable.
+## Requirements and network access
 
-## Validation status
+- An Unfolded Circle Remote 2 or Remote 3 running Core API **0.22.0 or newer**.
+- A Symphony VP processor with its HTTP API enabled.
+- The Remote or integration host must be able to reach Symphony VP over the network.
+- The processor's IP address or hostname.
+- The Symphony VP HTTP API port (default **80**).
 
-| Area | Current status |
-|---|---|
-| Native sensor implementation | Implemented; 31-sensor inventory and priority telemetry tests are present |
-| Profile/tune/processor entities | Implemented; Display Peak Number entity (0–10,000 nits, step 1) covered by 40-test CI suite |
-| Compare action | Implemented as start-only 30-second bypass; early stop/toggle is not implemented |
-| SSE connection lifecycle | Implemented; offline recovery test waits for the server-observed replacement SSE request; CI passing |
-| External settings synchronization | Implemented; regression coverage and ARM64 bundle workflow passing |
-| Embedded dashboard | Implemented; HTTP routing, initial SSE state, URL override, idle heartbeat, bind-failure cleanup, native-startup isolation, retry behavior, and multi-device SSE/route isolation have unit coverage |
-| Setup/API validation | Implemented; host normalization, invalid-host rejection, IPv6 URL formatting, API version 1 probe requirement, and strict API port validation covered by focused tests; Tests #251 passed |
-| Remote smoke test | Initial sensor/Web View smoke test passed; Display Peak Number write also passed physical Remote-to-Symphony VP verification |
-| Exhaustive control validation | Outstanding |
-| Release package | Must be built and inspected on the ARM64 workflow before release |
+The Remote and processor do not need to be on the same subnet if network routing and firewall rules allow the connection. A DHCP reservation or static address for Symphony VP is recommended.
 
-See [docs/TESTING.md](docs/TESTING.md) for the hardening checklist, [docs/DECISIONS.md](docs/DECISIONS.md) for branch and engineering decisions, and [docs/HANDOFF.md](docs/HANDOFF.md) for the current development checkpoint and next-chat instructions.
+For an installation where the integration runs outside the Remote, the integration host must also be reachable by the Remote for the Web View dashboard. The embedded dashboard uses HTTP port **9990** by default; see [Web View network configuration](#web-view-network-configuration).
 
-## Development checks
+## Installation
 
-From the repository root:
+### Install on the Remote
+
+1. Open the [Symphony VP integration Releases page](https://github.com/joemacjr92/uc-intg-symphonyvp/releases).
+2. Download the ARM64 integration package for the release you want to install.
+3. Open the Remote's web interface at `http://<remote-ip>`.
+4. Navigate to **Settings → Integrations → Add Integration**.
+5. Upload the downloaded `.tar.gz` package.
+6. After installation, add and configure **Symphony VP**.
+
+Release packages will be attached to the GitHub Releases page when published.
+
+### Run from source
+
+The integration requires Python 3.11 or newer. Install the dependencies and start the integration using the Unfolded Circle integration runtime/development workflow:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m compileall -q intg_symphonyvp tests
-python -m unittest discover -s tests -v
+python -m intg_symphonyvp
 ```
 
-The GitHub Actions test workflow runs compilation and unittest discovery on Python 3.11 for commits to `tests-and-docs`. The ARM64 Test Bundle workflow is **manual-only** (`workflow_dispatch`): it does not run on every commit. Dispatch it when an installable ARM64 bundle is actually needed; it runs compilation and unit tests before building and uploading the Unfolded Circle install archive.
+The integration's configuration and connection lifecycle are managed by the Unfolded Circle integration framework. This source-run option is intended for development and testing, not as a substitute for installing a packaged Remote release.
 
-## Repository layout and branch policy
+## Configuration
 
-- `main` is the release target and contains runtime integration code.
-- `feature-validation` is the active runtime validation branch and contains runtime hardening through P3 multi-device dashboard isolation, including configured-device cleanup and SSE removal-race protection.
-- `tests-and-docs` holds tests, CI/build workflows, and development documentation. Runtime files are mirrored byte-for-byte here for CI.
-- `archive/feature-validation-pre-main-sync` preserves the former validation/exploration work at its pre-sync commit.
-- Keep tests and development documentation off `main`; synchronize only the release-facing documentation required for a public release when explicitly planned.
-- Do not modify the external Symphony VP firmware/API repository or open upstream PRs without an explicit plan.
+### Add Symphony VP
 
-The standalone root-level Web Control prototype has been removed. The packaged dashboard used at runtime is `intg_symphonyvp/web_control/`.
+1. Make sure the processor is powered on and connected to your network.
+2. Find its IP address or hostname.
+3. Confirm its HTTP API port. The default is **80**.
+4. Install and start the integration.
+5. In the Remote web configurator, open **Settings → Integrations** and add **Symphony VP**.
+6. Enter the connection details:
 
-## Support
+   - **Device Name** — a friendly name used in the Remote's entity names.
+   - **IP Address or Hostname** — the network address of the Symphony VP processor.
+   - **HTTP Port** — the Symphony VP API port; defaults to **80**.
 
-- [GitHub Issues](https://github.com/joemacjr92/uc-intg-symphonyvp/issues)
-- [Repository and releases](https://github.com/joemacjr92/uc-intg-symphonyvp)
-- [Unfolded Circle Community](https://unfolded.community/)
+The integration tests the connection before saving the device configuration. If the connection test fails, check the address, port, network routing and firewall rules.
 
+After setup, the integration loads the processor's status, schema and profiles, then creates the available sensors, profile controls, processor controls and Web View entity.
 
-## Earlier development validation history
+### Dashboard HTTP Port setup
 
-- [Tests #111](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49316098046) — passed all 33 tests on `2d6882aaad5459be77249b8de7dfcd867d836684`.
-- [Tests #112](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032205) — passed all 33 tests on corrected commit `063c6a70872a5994ec46356ce84b7a1038e0dff9`.
-- [ARM64 Test Bundle #76](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49318032426) — passed on the same commit, including ARM64 build and install archive upload.
-- [Tests #124](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124519) — passed all 35 tests and compilation on `54fbada6b4d15485cc11ae7857da421970615936`.
-- [ARM64 Test Bundle #88](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49322124501) — passed on that same commit, including ARM64 build, Remote bundle preparation, archive creation, and artifact upload.
-- The offline-recovery test discrepancy was a synchronization race and is resolved. Priorities 1–2 are implemented and CI-tested. Physical Remote checks passed for P1.1 and P2.1; P1.2 is deferred to production, P1.3 was skipped, P2.2 is deferred to production, and simulator validation was not performed. Display Peak's focused physical write-path check passed.
-- Historical note: at the earlier P3.2 checkpoint, dashboard port configuration, bind-failure isolation, and multi-device HTTP/SSE isolation were still outstanding. All P3 dashboard items are now implemented and automated-CI tested; see the latest P3 sections below. Do not merge to `main` or tag a release without explicit approval.
+The Symphony VP setup form includes **Dashboard HTTP Port** alongside the processor connection details. This configures the HTTP listening port for the integration's embedded dashboard; it is separate from the Symphony VP processor's own **HTTP Port**.
 
+- Default: **9990**.
+- Valid values: whole-number TCP ports from **1 to 65535**.
+- The setting is shared by the integration, not configured separately for each Symphony VP device.
+- The selected value is saved in the integration configuration and takes effect after the integration is restarted.
+- The environment variable `UC_SYMPHONY_WEBVIEW_PORT`, when set, overrides the saved setup value. Otherwise, the saved value is used, falling back to 9990 when no valid saved setting is available.
 
-## Display Peak Number entity — latest validation
+The dashboard listener address and the URL advertised to the Remote are separate settings; changing Dashboard HTTP Port does not configure either of them.
 
-- Display Peak is a Number entity with minimum `0`, maximum `10000`, step `1`, and unit `nits`.
-- The schema's suggested `stops` do not constrain the writable values; any in-range one-nit value is accepted.
-- Preferred Remote display is `stepper`. Slider presentation is also supported by changing the Number entity's display mode or binding an activity slider to its `value` feature.
-- Increment/decrement operations default to one nit, share the per-device write lock, and clamp at 0 and 10,000.
-- Tests #142 and ARM64 Test Bundle #104 passed on exact code commit `a108ce9f7265e9427ec524a78725085ca2f4fd24`; all 40 unit tests passed and the ARM64 install archive was built and uploaded.
-- The documentation commits after that code commit do not change runtime code. Physical Remote validation passed on 14 December 2026: the user confirmed that Display Peak changes were sent successfully and appeared in the Symphony VP web UI. This is a focused write-path validation, not exhaustive boundary or simulator testing.
+### Web View network configuration
 
+The embedded dashboard server uses these environment variables:
 
-## Priority 3.2 — dashboard device-removal cleanup
+| Variable | Default | Description |
+|---|---:|---|
+| `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | HTTP port used by the embedded dashboard |
+| `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Address on which the dashboard server listens |
+| `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Optional externally reachable base URL override |
 
-- The integration unregisters dashboard state only when a configured Symphony VP device is actually removed, including a full configuration clear.
-- Ordinary disconnect/reconnect and standby/wake preserve dashboard registration.
-- Active dashboard SSE subscribers are closed on removal, including when their telemetry queues are full.
-- Tests #167 and ARM64 Test Bundle #131 passed on exact source commit `3514011bbdcc46c997e369959ca0afc2c610a2ca`.
+For a local Remote installation, the Web View uses loopback. When the integration runs on another host, it selects a reachable address for the Remote; set `UC_SYMPHONY_WEBVIEW_URL` when a port mapping, reverse proxy or network layout requires a specific published URL.
 
+Make sure the Remote can reach the configured dashboard address and port. If the embedded HTTP server fails to start, native integration entities remain available, but the Web View entity is not advertised.
 
-## Web Control — idle curve reset
+## Using the integration
 
-When content stops, the dashboard now clears the cached LUT and its rendered curve/fill/markers, returning to the blank graph state shown at startup. Axes and layout remain in place, and the graph repopulates when a new active LUT arrives. Regression coverage was added. Tests #177 and ARM64 Test Bundle #141 passed on exact source/test commit 061912aff6d417058eefa4a7e685307e3db6b117, including the ARM64 install archive build and upload.
+### Monitoring the processor
 
+Use the sensors to monitor the incoming signal, output format, processing state, tone-mapping engine telemetry and audio information. The live status stream updates the entities as Symphony reports changes.
 
-## Web Control idle-curve reset — manual visual validation closure
+Frame Peak, Smoothed Peak and Average Brightness provide complementary views of the engine's current luminance measurements. Picture Delay and Audio Delay expose the timing values reported by the processor.
 
-**PASS — user-confirmed on 14 December 2026.** After installing the updated ARM64 bundle, the user confirmed all expected states: the curve clears when content stops, remains blank when switching graph tabs while idle, and repopulates when processing resumes. This closes the manual visual check for the client-side rendering fix. It does not require a physical Remote control-path test.
+### Selecting profiles and adjusting settings
 
-The automated evidence remains Tests #177 and ARM64 Test Bundle #141, both passing on exact source/test commit `061912aff6d417058eefa4a7e685307e3db6b117`. The runtime source branch is `feature-validation` at `f9beb4b19cb2651186c01fb77a7f938bd4526ace`; the test/docs branch head before this documentation update was `e8c7c56ebfcd21c3c64281a8452fac7b2a927792`.
+Use **Active Profile** to change the current profile. The profile tuning controls then reflect the selected profile's values and the options supported by the connected device.
 
+Numeric controls use the range and step supplied by the Symphony schema. Display Peak uses a 20–4,000 nit range with one-nit steps and supports the Remote's slider and stepper. Select controls use the choices supplied by the processor. A control may become unavailable when its schema dependency is not satisfied or when the device is disconnected.
 
-## P3 — dashboard bind-failure isolation
+### Using Compare
 
-- The optional dashboard listener now uses the resolved integration-level port (self.port), keeping the saved setup value, environment override, and listener consistent.
-- Runner setup and TCP site startup are one cleanup-protected operation. On failure, the runner is cleaned up, runner/site references are reset, and the original startup exception is re-raised for the integration-level logger.
-- Native UC initialization continues when dashboard startup fails; the Web View factory advertises no dashboard entity while the server is unavailable.
-- Regression tests cover configured listener port, runner setup failure cleanup, bind failure cleanup and retry, native initialization after dashboard failure, and Web View suppression.
-- Tests #213 (run ID 49346498187) passed compilation and all 63 unit tests on exact commit 78e5777558205a9a95bb0291c5571b88c1122951.
-- No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this change. The ARM64 workflow remains manual-only.
-- P3 multi-device dashboard HTTP/SSE isolation and lifecycle tests are now complete; see the current P3 validation section below.
+Press **Compare (30 s)** to start Symphony's temporary processing bypass. Press it again while the bypass is active to stop it early. If the 30-second timer expires first, Symphony VP restores processing automatically. This is not a profile change; the button label remains fixed while its action follows the live Compare state.
 
+### Opening the dashboard
 
-## Priority 3 — multi-device dashboard isolation (14 December 2026)
+Open the **Live Dashboard** Web View entity on the Remote. Use the dashboard's two views to inspect the compression curve or compare source and screen behavior alongside the current metrics.
 
-- Each configured device has its own dashboard URL and initial SSE status/connection event.
-- Telemetry publishing is isolated in both directions; an update from one device is not delivered to the other device's subscriber.
-- Removing one device closes only its subscriber and removes only its route; the other device remains available and continues receiving updates.
-- Ordinary disconnect/reconnect preserves the existing dashboard registration and subscriber.
-- A race during delayed SSE response preparation was reproduced. The runtime now rechecks device registration after the await and refuses to create a subscriber if that exact device instance was removed.
-- Runtime source: `feature-validation` commit `bd820d241380c494f3d6d33ebf21c2a8c959a621`.
-- Tests #228 (run ID `49350780551`) passed compilation and all 68 unit tests on `tests-and-docs` commit `b26f1cbdb3b740fec0ba508ede6bc67e32ebaa7e`.
-- No ARM64 bundle, simulator, physical Remote, or live Symphony VP validation was performed for this task. ARM64 workflow remains manual-only.
+The dashboard is read-only. Use the native Remote controls to change profiles and settings.
+
+## Troubleshooting
+
+### The integration cannot connect during setup
+
+- Confirm Symphony VP is powered on and connected to the network.
+- Check the IP address or hostname.
+- Confirm the HTTP API port (default **80**).
+- Verify that the Remote or integration host can reach the processor.
+- Check routing and firewall rules between the Remote, integration host and processor.
+
+### Sensors show unknown or unavailable
+
+- **Unavailable** generally means the integration is disconnected from Symphony VP.
+- **Unknown** means the connection is active but the relevant field is missing or not currently reported by the processor.
+- Check the integration logs and the processor's API response.
+- If the live stream has stopped, the integration attempts to reconnect and refresh settings.
+
+### A profile or tune control is unavailable
+
+Some controls depend on the active profile or other schema settings. The integration only exposes supported controls and respects the dependencies supplied by Symphony VP. Select a profile that provides the setting and check the current processor schema if the control remains unavailable.
+
+### A setting change does not take effect
+
+- Confirm the processor is connected.
+- Check that the setting is available for the active profile.
+- Confirm the value is within the range and step supplied by the schema.
+- Check the integration logs for an API error.
+
+### The Web View does not open
+
+- Confirm the embedded Web View server started successfully in the integration log.
+- Confirm the Remote can reach the dashboard host and port (default **9990**).
+- If the integration runs on another host, check the selected/published dashboard URL and any firewall or port-mapping rules.
+- If needed, set `UC_SYMPHONY_WEBVIEW_URL` to the base URL reachable from the Remote.
+
+A Web View server startup problem does not prevent native sensors and controls from initializing.
+
+## Support and community
+
+- **GitHub Issues:** [Report a problem or request a feature](https://github.com/joemacjr92/uc-intg-symphonyvp/issues)
+- **Source code and releases:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
+- **Unfolded Circle Community:** [Community forum](https://unfolded.community/)
+
+When reporting an issue, include the integration version, Remote model/Core API version, installation method, Symphony VP API port, a description of what you were doing and relevant integration logs. Do not post passwords or private network credentials.
+
+## Credits
+
+- **Unfolded Circle** — Remote platform and integration API.
+- **Symphony VP** — video processor and HTTP API.
+- **Community testers** — validation and feedback.
 
 ## License
 
