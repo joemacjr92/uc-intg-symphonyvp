@@ -68,9 +68,9 @@ The decision record notes several possible future schema-cache/discovery hardeni
 
 ## Next planned initiative — Native OSD Menu and Navigation
 
-**Status:** Planned investigation/design; runtime implementation not yet authorized.
+**Status:** Remote design agreed; API verification and runtime implementation not yet started.
 
-The next development task is to assess exposing Symphony VP's native OSD menu through the Unfolded Circle Remote. The detailed initial contract, investigation checklist, proposed phases, and acceptance criteria are maintained in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
+The Remote entity design is agreed. The next development task is to verify the remaining Symphony VP API details, then implement and validate the Remote. The command inventory, Activity behavior, API safeguards, phases, and acceptance criteria are maintained in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
 Current design constraints recorded from the supplied API description:
 
