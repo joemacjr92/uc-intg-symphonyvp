@@ -1163,3 +1163,12 @@ The feature-validation merge commit has no associated push workflow run. Do not 
 4. Select the next implementation task and acceptance criteria before coding.
 
 Preserve `main` as release-only. No branch deletion, rewrite, tag, or publication without explicit approval.
+
+
+## OSD Remote and telemetry logging cleanup — 15 December 2026
+
+- The Remote handler already logged inbound entity commands, but the execution path did not log a distinct start/result pair. It now logs command start and success/failure, and startup explicitly records that physical HOME is mapped to the MENU toggle. These messages make it possible to distinguish a command that never reaches the integration from a command that reaches the handler but fails downstream.
+- Framework DEBUG output from `ucapi.entities` and `ucapi.api` is now raised to INFO after root logging is configured. This suppresses repetitive per-sensor attribute updates and matching Core `entity_change` events while retaining INFO/WARNING/ERROR output. Telemetry publication and sensor updates are unchanged.
+- Automated regression coverage was added for the Remote command receipt/result logs and the framework logger levels.
+- Physical HOME mapping delivery still requires validation on the Core. If no `OSD Remote command: MENU` entry appears when Home is pressed, the Core is not dispatching the configured mapping to this handler; reconfigure/reload the Remote entity's button mapping and retest.
+- CI and physical Remote validation are pending for this change. No change to `main`, no release, and no simulator work.

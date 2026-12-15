@@ -598,3 +598,10 @@ All 18 files under `intg_symphonyvp/` have identical Git blob SHAs across the th
 The authoritative suite contains 83 test methods. Tests workflow [#347](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49443462170) passed compilation and all tests on exact `tests-and-docs` HEAD `17e5c2b4041a64a98bdcc638d6017af554063cdb`. Re-run CI after this documentation-only update and record the exact final SHA.
 
 Historical checkpoint sections above remain useful engineering chronology; their old branch heads, suite locations, and workflow claims must not be treated as current state.
+
+
+## Logging policy — framework telemetry noise (15 December 2026)
+
+Keep the integration's root logging level controlled by `UC_LOG_LEVEL`, but explicitly set the high-volume framework loggers `ucapi.entities` and `ucapi.api` to INFO. Their DEBUG records duplicate every sensor attribute publication and the corresponding Core entity-change event, obscuring useful operational messages. INFO and above remain visible; warnings and errors are not filtered. This is a presentation-only logging change: telemetry polling, sensor updates, and Core event delivery remain active.
+
+The OSD Remote must log its registration-time HOME → MENU mapping and each accepted command's start and result. If a physical Home press produces no command-receipt log, investigate Core-side Remote configuration/mapping delivery rather than assuming Symphony's OSD endpoint failed.

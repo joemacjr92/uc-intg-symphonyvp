@@ -23,13 +23,22 @@ except (OSError, json.JSONDecodeError):
 _LOG = logging.getLogger(__name__)
 
 
-async def main() -> None:
-    """Initialize UC API, restore configured devices, and run indefinitely."""
-    level = os.getenv("UC_LOG_LEVEL", "INFO").upper()
+def _configure_logging(level: str) -> None:
+    """Configure integration logging without flooding the console with telemetry."""
     logging.basicConfig(
-        level=getattr(logging, level, logging.INFO),
+        level=getattr(logging, level.upper(), logging.INFO),
         format="%(asctime)s | %(levelname)-8s | %(name)-25s | %(message)s",
     )
+    # These framework DEBUG messages repeat every sensor publication and the
+    # matching Core entity_change event. Keep warnings/errors visible.
+    logging.getLogger("ucapi.entities").setLevel(logging.INFO)
+    logging.getLogger("ucapi.api").setLevel(logging.INFO)
+
+
+async def main() -> None:
+    """Initialize UC API, restore configured devices, and run indefinitely."""
+    level = os.getenv("UC_LOG_LEVEL", "INFO")
+    _configure_logging(level)
     driver = SymphonyVPDriver()
     config_path = get_config_path(driver.api.config_dir_path or "")
     web_control_settings = WebControlSettings(config_path)

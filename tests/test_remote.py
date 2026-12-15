@@ -142,6 +142,14 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(UI_PAGES), 1)
         self.assertEqual(UI_PAGES[0]["page_id"], "osd")
 
+    async def test_menu_command_emits_receipt_and_result_logs(self):
+        with self.assertLogs("intg_symphonyvp.remote", level="INFO") as captured:
+            result = await self.remote._handle_command(None, "MENU", None)
+        self.assertEqual(result, StatusCodes.OK)
+        self.assertTrue(any("OSD Remote command: MENU" in line for line in captured.output))
+        self.assertTrue(any("OSD command MENU started" in line for line in captured.output))
+        self.assertTrue(any("OSD command MENU succeeded" in line for line in captured.output))
+
     async def test_direct_simple_commands_dispatch(self):
         cases = [
             ("MENU_OPEN", "open_menu", ()),

@@ -764,3 +764,18 @@ All 18 files under `intg_symphonyvp/` have identical Git blob SHAs on `main`, `f
 The published v0.1.1 release remains unchanged. The release workflow now obtains tests from `tests-and-docs`, but that cross-branch checkout has not yet been validated by a new tag-triggered or Release-publication run. Do not claim that the modified release path has been exercised until such an authorized run succeeds.
 
 Historical test counts, branch heads, release checklists, and validation checkpoints earlier in this file are chronological records, not current instructions.
+
+
+## Logging cleanup regression checks — 15 December 2026
+
+The logging follow-up adds automated checks that:
+- framework DEBUG output from `ucapi.entities` and `ucapi.api` is suppressed at the configured runtime level, while INFO and higher remain eligible;
+- an OSD MENU command emits a handler receipt message plus explicit execution-start and execution-result messages.
+
+After CI passes, perform a physical Remote check:
+1. Restart/install the updated integration and confirm startup reports that HOME is mapped to MENU.
+2. Press physical Home once. Confirm an `OSD Remote command: MENU` receipt and a subsequent `OSD command MENU started` / result entry.
+3. Confirm routine sensor `attributes updated` and `entity_change` DEBUG records no longer flood the log, while sensor values continue changing.
+4. If no receipt appears, reconfigure/reload the Remote entity's button mapping in the Core; do not treat absence of the API action log as evidence that the Symphony VP API rejected the request.
+
+This is not yet physical validation. Record CI and physical results separately.
