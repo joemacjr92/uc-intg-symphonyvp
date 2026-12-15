@@ -722,3 +722,18 @@ The user's intended direction is:
 - The simulator's successful command-path test does not automatically prove pixel-perfect UI rendering on Remote 3. Keep simulator UI evidence and physical Remote display evidence distinct.
 
 No implementation until the user agrees on the proposed layout. Do not alter command IDs, API behavior, physical mappings, Activity mappings, or add an OSD state sensor as part of the UI-only task unless separately approved.
+
+
+---
+
+## Approved OSD Remote screen layout — 15 December 2026
+
+The user approved a two-page 4×6 layout.
+
+- Primary `OSD` page: BACK and MENU icon buttons at the top; an icon-based directional cross below, with a larger 2×2 OK center.
+- Secondary `Menu Controls` page: OPEN and CLOSE as large 2×2 text buttons.
+- OPEN/CLOSE remain visible and usable, but are intentionally secondary because MENU covers the common toggle use case.
+- All nine simple commands remain represented across the two pages. Command IDs, command dispatch, physical mappings, Activity behavior, API behavior, entity count, and the no-OSD-sensor decision are unchanged.
+- Use the confirmed common Remote icon identifiers recorded in the layout implementation; do not add unsupported item types.
+
+Implementation is limited to `UI_PAGES` in `intg_symphonyvp/remote.py`, with runtime changes on `feature-validation` and an exact runtime mirror on `tests-and-docs`. Focused test coverage belongs only on `tests-and-docs`. No change to `main`, releases, tags, or manual ARM64 workflow dispatch.
