@@ -30,7 +30,7 @@ The earlier failure reports, temporary Button workaround notes, and old one-page
 ## CI and package evidence
 
 - Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
-- The ARM64 test-build artifact was installed and used for physical Remote UI validation. This is test-build evidence, not a published release asset.
+- The ARM64 test-build artifact installed for physical Remote UI validation was built before the 0.2.0 version bump (with 0.1.1 metadata). It validates the runtime implementation but is not a v0.2.0 package or published release asset. A v0.2.0 ARM64 build remains a separate gate requiring approval for manual workflow dispatch.
 - Simulator, physical Remote, automated tests and ARM64 package validation remain separate evidence categories.
 
 ## Release-preparation scope
