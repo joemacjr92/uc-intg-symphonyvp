@@ -145,7 +145,6 @@ Provide one focused OSD page in the Remote entity's user_interface.pages:
 - A prominent Menu toggle control, with explicit Open and Close controls available.
 - A directional pad: Up, Down, Left, Right, and OK/Select.
 - Back.
-- A Menu toggle control.
 
 Use explicit icon/text items linked to the simple command IDs. The exact grid coordinates, icon identifiers, and visual polish are implementation details to validate in the physical Remote; keep the first version compact and touch-friendly. Do not add physical button_mapping defaults.
 
