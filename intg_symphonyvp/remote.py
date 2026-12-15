@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 from ucapi import StatusCodes
-from ucapi.remote import Commands, Features
+from ucapi.remote import Attributes, Commands, Features, States
 from ucapi.ui import Buttons
 from ucapi_framework import RemoteEntity
 
@@ -83,16 +83,23 @@ class SymphonyVPRemote(RemoteEntity):
             f"remote.{config.identifier}",
             f"{config.name} OSD Remote",
             [Features.SEND_CMD],
-            {},
+            {Attributes.STATE: States.UNKNOWN},
             simple_commands=SIMPLE_COMMANDS,
             button_mapping=BUTTON_MAPPING,
             ui_pages=UI_PAGES,
             cmd_handler=self._handle_command,
         )
+        # Keep Remote state synchronized with the device lifecycle and reconnects.
+        self.subscribe_to_device(device)
         _LOG.info(
             "[%s] OSD Remote registered; physical HOME button is mapped to MENU toggle",
             self.id,
         )
+
+    async def sync_state(self) -> None:
+        """Publish a valid Remote state based on Symphony VP connectivity."""
+        state = States.UNKNOWN if self._device.is_connected else States.UNAVAILABLE
+        self.update({Attributes.STATE: state})
 
     async def _execute_simple_command(self, command: str) -> StatusCodes:
         """Dispatch one validated simple command through the shared device."""
@@ -116,7 +123,8 @@ class SymphonyVPRemote(RemoteEntity):
         return StatusCodes.OK if success else StatusCodes.SERVER_ERROR
 
     async def _handle_command(
-        self, _entity: Any, cmd_id: str, params: dict[str, Any] | None
+        self, _entity: Any, cmd_id: str, params: dict[str, Any] | None,
+        _websocket: Any | None = None,
     ) -> StatusCodes:
         """Handle direct simple commands and Activity send_cmd/sequence requests."""
         _LOG.info("[%s] OSD Remote command: %s %s", self.id, cmd_id, params or "")
