@@ -415,3 +415,16 @@ The successful automated suite does not prove the button has been installed or e
 ### Next decision
 
 After physical testing, decide whether the temporary Menu Button is only a diagnostic bridge, should remain as an optional permanent shortcut, or can be removed once Remote physical dispatch is repaired. Do not remove it or change Remote mappings before user validation.
+
+
+---
+
+## Simulator audit and physical-validation status — 15 December 2026
+
+The local Symphony VP Cube cannot currently be brought up, so physical validation is paused. The temporary Menu Button has **not** been proven on the physical Remote; do not mark its visibility, availability, open/close behavior, or logs as passed. The native Remote physical dispatch issue remains unresolved.
+
+A review of [`joemacjr92/uc-simulator`](https://github.com/joemacjr92/uc-simulator), branch `feature/number-entity-support`, commit `736ee5c74682a65745eb0db4e387d9d4265f841f`, found that it advertises `remote` as a supported entity type but does not implement Remote entity handling. There is no Remote model, Remote command builder, Remote UI, dynamic Remote registration, or Remote command dispatch. Its implemented entity paths include Button, Switch, and Number (plus Sensor/Select handling in initial loading).
+
+Button support is real and separate: it has a `ButtonEntity` model, Push UI, `build_button_command()`, and dispatch. Therefore Button simulator success cannot be treated as Remote simulator coverage. This is a simulator gap, not proof of the physical Remote root cause.
+
+The next Remote investigation should audit the pinned UCAPI/Core Remote contract (entity registration, supported state values, command inventory, button mapping, callback signature, and actual command payload) before changing the integration. Simulator Remote support should be developed in a separate workstream. Even after that work, simulator success will not replace physical Core validation.
