@@ -784,3 +784,32 @@ This is not yet physical validation. Record CI and physical results separately.
 ## Targeted telemetry logging regression checks — 15 December 2026
 
 Verify the filter suppresses only the repeated DEBUG sensor-attribute and Core entity-change records. Confirm unrelated framework DEBUG records (including Remote command dispatch and entity/control diagnostics) remain eligible, and INFO/WARNING/ERROR records are unaffected. Run with `UC_LOG_LEVEL=DEBUG` to validate interaction diagnostics.
+
+
+---
+
+## OSD Remote and temporary Menu Button validation — 15 December 2026
+
+### Automated CI
+
+Tests workflow [#397](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49578761255) passed on exact `tests-and-docs` commit `ebf546674ed91e706305476066c51aabd94b548`:
+
+- Dependency installation: PASS.
+- Source compilation: PASS.
+- Unit tests: **108 passed**.
+
+Four tests cover the temporary native Menu Button: device subscription/state synchronization, successful PUSH dispatch to `toggle_menu()`, disconnected-device rejection, and unsupported command rejection.
+
+### Physical test — outstanding
+
+The user has not yet confirmed installation or physical operation of the new Menu Button. Do not mark any of the following PASS until the user reports it:
+
+- Button entity registered and visible in the Remote.
+- Button entity available while Symphony VP is connected.
+- First PUSH opens the OSD; second PUSH closes it.
+- Button receipt/result logs appear.
+- Remote physical Home/Up command dispatch works.
+
+The earlier physical Remote problem remains: Home/Up did not produce Remote command receipt logs while the Remote entity was shown as `UNAVAILABLE`. The temporary Button is intended to separate the API/menu-toggle path from the Remote command mapping path.
+
+Automated CI is not physical Remote, simulator, ARM64 package, or live-device validation.
