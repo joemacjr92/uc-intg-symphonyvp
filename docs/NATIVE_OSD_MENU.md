@@ -1,5 +1,40 @@
 # Native OSD Menu and Navigation Support
 
+## Current investigation checkpoint — 15 December 2026
+
+This checkpoint supersedes older planning/status statements below where they say implementation has not started or CI is still pending.
+
+### Agreed design and implemented behavior
+
+- One native OSD Remote entity remains the intended final interface.
+- Stable command IDs: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
+- Navigation command IDs intentionally omit the `MENU_` prefix.
+- `MENU_OPEN` and `MENU_CLOSE` remain explicit screen/Activity commands.
+- `MENU` performs a guarded integration-level toggle using fresh `GET /api/menu` state followed by explicit open/close; it does not send raw key `menu`.
+- Default physical mapping: D-pad directions → directional commands; D-pad middle → OK; Back → BACK; Home → MENU toggle.
+- Activity physical assignments remain configurable so Movie Activity buttons used for Kodi are not commandeered.
+- Activity `send_cmd` and `send_cmd_sequence` are routed through the Remote command handler.
+- The pinned UCAPI callback accepts `(entity, cmd_id, params, websocket)`. Remote state initializes as `UNKNOWN` and follows device connection updates.
+
+### Physical failure evidence so far
+
+The state initialization and callback signature corrections did not resolve physical Remote dispatch. During the user's test sequence (Home, Display Peak change, Up), the Display Peak number entity command reached the integration, but the Remote was displayed as `UNAVAILABLE` and Home/Up did not produce expected Remote command-receipt logs. This is not evidence that Symphony's menu endpoints rejected those commands; the request may not have reached the integration handler.
+
+### Temporary diagnostic Button
+
+A temporary native Button named **Menu** remains registered alongside the Remote. It has entity ID suffix `.osd_menu`, accepts `PUSH`, follows device connection availability, and calls the existing guarded `toggle_menu()` implementation. That implementation reads `GET /api/menu`, validates Boolean `open`, and sends explicit open/close. It is diagnostic only and does not replace the Remote or provide navigation.
+
+### CI and validation status
+
+Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed compilation and all **108 tests** on exact commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`. Physical Button, physical Remote, and live-device validation remain outstanding.
+
+### Resume point
+
+The user is bringing Symphony VP up locally. First test the temporary Button against the live instance and collect command/API evidence. Then test Remote dispatch separately. Do not alter mappings, callback signatures, or state behavior speculatively; establish whether the command reaches the handler first.
+
+---
+
+
 **Status:** Initial Remote implementation committed; automated validation in progress; live API/physical Remote validation pending  
 **Recorded:** 14 December 2026  
 **Target repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
