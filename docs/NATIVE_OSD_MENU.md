@@ -1,36 +1,50 @@
 # Native OSD Menu and Navigation Support
 
-## Current investigation checkpoint — 15 December 2026
+## Current implementation checkpoint — 15 December 2026
 
-This checkpoint supersedes older planning/status statements below where they say implementation has not started or CI is still pending.
+This checkpoint supersedes the earlier physical-dispatch failure and temporary-Button status recorded below.
 
-### Agreed design and implemented behavior
+### Confirmed Remote 3 physical mapping
 
-- One native OSD Remote entity remains the intended final interface.
-- Stable command IDs: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
-- Navigation command IDs intentionally omit the `MENU_` prefix.
-- `MENU_OPEN` and `MENU_CLOSE` remain explicit screen/Activity commands.
-- `MENU` performs a guarded integration-level toggle using fresh `GET /api/menu` state followed by explicit open/close; it does not send raw key `menu`.
-- Default physical mapping: D-pad directions → directional commands; D-pad middle → OK; Back → BACK; Home → MENU toggle.
-- Activity physical assignments remain configurable so Movie Activity buttons used for Kodi are not commandeered.
-- Activity `send_cmd` and `send_cmd_sequence` are routed through the Remote command handler.
-- The pinned UCAPI callback accepts `(entity, cmd_id, params, websocket)`. Remote state initializes as `UNKNOWN` and follows device connection updates.
+The user verified the actual Remote 3 button layout through `GET /api/cfg/device/button_layout`. The keypad response explicitly identifies the dedicated hamburger button as:
 
-### Physical failure evidence so far
+- Identifier: `MENU`
+- Icon: `uc:menu`
+- Display name: `Menu`
 
-The state initialization and callback signature corrections did not resolve physical Remote dispatch. During the user's test sequence (Home, Display Peak change, Up), the Display Peak number entity command reached the integration, but the Remote was displayed as `UNAVAILABLE` and Home/Up did not produce expected Remote command-receipt logs. This is not evidence that Symphony's menu endpoints rejected those commands; the request may not have reached the integration handler.
+The pinned UCAPI 0.8.0 `Buttons` enum includes `Buttons.MENU`. The integration now maps this physical button to the OSD Remote's `MENU` toggle. `HOME` is deliberately left unmapped so its normal behavior is preserved.
 
-### Temporary diagnostic Button
+| Remote 3 physical button | Symphony simple command |
+|---|---|
+| MENU | MENU toggle |
+| BACK | BACK |
+| DPAD_UP | UP |
+| DPAD_DOWN | DOWN |
+| DPAD_LEFT | LEFT |
+| DPAD_RIGHT | RIGHT |
+| DPAD_MIDDLE | OK |
 
-A temporary native Button named **Menu** remains registered alongside the Remote. It has entity ID suffix `.osd_menu`, accepts `PUSH`, follows device connection availability, and calls the existing guarded `toggle_menu()` implementation. That implementation reads `GET /api/menu`, validates Boolean `open`, and sends explicit open/close. It is diagnostic only and does not replace the Remote or provide navigation.
+Activity-specific physical assignments remain independently configurable. Existing Movie Activity/Kodi assignments are not changed by this integration default.
 
-### CI and validation status
+### Single-entity cleanup
 
-Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49579646587) passed compilation and all **108 tests** on exact commit `8b6a155815a64b1848082fed0ffc7b8a89d1b84b`. Physical Button, physical Remote, and live-device validation remain outstanding.
+The temporary `.osd_menu` native Button entity has been removed. The factory now registers exactly one first-class Symphony OSD Remote. Its existing `MENU` command uses the same guarded `GET /api/menu` then explicit open/close implementation; the temporary Button introduced no unique API behavior.
 
-### Resume point
+### Physical validation
 
-The user is bringing Symphony VP up locally. First test the temporary Button against the live instance and collect command/API evidence. Then test Remote dispatch separately. Do not alter mappings, callback signatures, or state behavior speculatively; establish whether the command reaches the handler first.
+The user has now confirmed that the Symphony Remote entity's physical Remote buttons work. This supersedes the earlier report of missing command receipts and an unavailable Remote. The Remote 3 physical Menu identifier is additionally confirmed by the live button-layout response supplied in this session.
+
+The simulator's Remote entity support has also since been implemented and physically-independent command-path testing is available. Keep simulator validation distinct from actual Remote 3 validation.
+
+### Current implementation state
+
+- Nine simple commands remain: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
+- Remote 3 `MENU` → Symphony `MENU`; `HOME` is not mapped.
+- The OSD Remote UI page and Activity command support are retained.
+- No OSD state sensor is introduced.
+- Runtime changes belong on `feature-validation` and are mirrored byte-for-byte to `tests-and-docs`; tests and engineering docs remain on `tests-and-docs`.
+- No changes are made to `main`, no release/tag is created, and no ARM64 workflow is dispatched.
+
 
 ---
 
@@ -166,7 +180,7 @@ Provide both a default physical-button mapping and a dedicated screen UI. The de
 
 Initial default short-press mapping:
 
-| Remote Two physical button | Simple command |
+| Remote 3 physical button | Simple command |
 |---|---|
 | DPAD_UP | UP |
 | DPAD_DOWN | DOWN |
@@ -174,9 +188,9 @@ Initial default short-press mapping:
 | DPAD_RIGHT | RIGHT |
 | DPAD_MIDDLE | OK |
 | BACK | BACK |
-| HOME | MENU |
+| MENU | MENU |
 
-Do not map MENU_OPEN or MENU_CLOSE to physical buttons. They remain explicit screen/Activity commands. HOME invokes the integration-level MENU toggle; it does not send the raw API menu key.
+Do not map MENU_OPEN or MENU_CLOSE to physical buttons. They remain explicit screen/Activity commands. the dedicated Remote 3 MENU button invokes the integration-level MENU toggle; it does not send the raw API menu key.
 
 Activity behavior remains independently configurable. For example, a Movies Activity can keep Kodi assigned to its physical buttons while exposing Symphony commands as screen widgets or sequence steps. Another Activity can assign Symphony commands to physical buttons if desired. Do not imply two entities can both own the same physical-button press in one Activity; each Activity selects its own action for each press type.
 
