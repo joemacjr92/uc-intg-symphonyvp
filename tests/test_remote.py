@@ -140,8 +140,11 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
                 "MENU": "MENU",
             },
         )
-        self.assertEqual(len(UI_PAGES), 1)
-        self.assertEqual(UI_PAGES[0]["page_id"], "osd")
+        self.assertEqual(len(UI_PAGES), 2)
+        self.assertEqual(
+            [page["page_id"] for page in UI_PAGES],
+            ["navigation", "menu_controls"],
+        )
 
     def test_two_page_ui_layout_and_command_bindings(self):
         self.assertEqual(
