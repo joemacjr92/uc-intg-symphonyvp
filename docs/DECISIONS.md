@@ -659,3 +659,23 @@ Tests workflow [#400](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/r
 3. Treat this as a simulator coverage gap, not as the cause of the physical Remote failure. It explains why simulator testing cannot currently exercise the same path; it does not explain the physical Remote's `UNAVAILABLE` state or missing Home/Up handler receipts.
 4. Before modifying Symphony's Remote implementation, compare it against the pinned UCAPI/Core Remote contract and obtain evidence identifying whether registration/state, Core physical mapping, or command dispatch is failing.
 5. Physical validation is blocked because the user cannot currently start Symphony VP on the local Cube. No new live API or physical Remote evidence is available. Preserve the current implementation until the failure boundary is established.
+
+
+---
+
+## Superseding OSD physical mapping and temporary Button removal — 15 December 2026
+
+The Remote 3's live `GET /api/cfg/device/button_layout` response confirms the dedicated hamburger Menu button identifier is exactly `MENU` (icon `uc:menu`, name `Menu`). The pinned UCAPI 0.8.0 `Buttons` enum includes `Buttons.MENU`.
+
+The default Symphony OSD Remote mapping is therefore:
+- `MENU` → `MENU` (guarded OSD toggle).
+- `BACK` → `BACK`.
+- `DPAD_UP/DOWN/LEFT/RIGHT` → `UP/DOWN/LEFT/RIGHT`.
+- `DPAD_MIDDLE` → `OK`.
+- `HOME` is intentionally not mapped.
+
+The user's existing Movie Activity/Kodi physical assignments remain independent and are not overwritten by this integration default.
+
+The temporary `.osd_menu` ButtonEntity was diagnostic only and is now removed. The single Remote entity already exposes the same guarded toggle and all navigation commands. The factory registers only the Remote; no second menu entity is intended. No OSD state sensor is added.
+
+The user has confirmed that the physical Symphony Remote buttons work and the UC Simulator now supports the Remote entity. These facts supersede earlier entries describing physical Remote dispatch as unresolved or simulator Remote support as absent. Preserve historical entries as chronology, but do not use them as the current status.
