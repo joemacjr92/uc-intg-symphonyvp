@@ -109,14 +109,27 @@ Do not assume this endpoint uses Server-Sent Events merely because the integrati
 
 ### Why a Remote entity
 
-The official Remote entity contract supports simple_commands, a default user_interface with pages, and optional button_mapping. Remote simple commands are also available to Activity configuration after the Remote entity is included in that Activity. Activity configuration can assign an included entity's commands to the Activity's physical-button short/long presses, sequences, and on-screen UI widgets.
+The official Remote entity contract supports simple_commands, a default user_interface with pages, and an optional default button_mapping. Remote simple commands are also available to Activity configuration after the Remote entity is included in that Activity. Activity configuration can assign an included entity's commands to on-screen UI widgets, sequences, and Activity-specific physical-button actions.
 
-The Activity owns each physical button assignment. There is one short-press and one long-press action per physical button in an Activity; adding the Symphony Remote does not create a second independent set of physical buttons. Therefore:
+Provide both a default physical-button mapping and a dedicated screen UI. The default mapping makes the standalone Symphony Remote immediately useful; it does not prevent an Activity from choosing different actions for its own physical buttons.
 
-- Do not preassign or reserve physical buttons in the Symphony Remote's button_mapping.
-- A user may keep Kodi assigned to the physical buttons in a Movies Activity while using Symphony OSD commands on on-screen Activity widgets or in sequences, or assign Symphony commands to physical buttons in a different Activity.
-- Do not imply Kodi and Symphony can both own the same physical-button press in the same Activity. The Activity has one selected action for each press type.
-- The Remote's own dedicated UI page remains available for direct control, independent of Activity button ownership.
+Initial default short-press mapping:
+
+| Remote Two physical button | Simple command |
+|---|---|
+| DPAD_UP | UP |
+| DPAD_DOWN | DOWN |
+| DPAD_LEFT | LEFT |
+| DPAD_RIGHT | RIGHT |
+| DPAD_MIDDLE | OK |
+| BACK | BACK |
+| HOME | MENU |
+
+Do not map MENU_OPEN or MENU_CLOSE to physical buttons. They remain explicit screen/Activity commands. HOME invokes the integration-level MENU toggle; it does not send the raw API menu key.
+
+Activity behavior remains independently configurable. For example, a Movies Activity can keep Kodi assigned to its physical buttons while exposing Symphony commands as screen widgets or sequence steps. Another Activity can assign Symphony commands to physical buttons if desired. Do not imply two entities can both own the same physical-button press in one Activity; each Activity selects its own action for each press type.
+
+The Remote's dedicated UI page remains available for direct control, independent of Activity configuration.
 
 ### Remote commands
 
@@ -136,7 +149,7 @@ Expose these stable simple_commands IDs. The concise navigation IDs are intentio
 
 MENU is **not** a raw key: menu passthrough. It is the agreed toggle command. Keep the raw API menu key unexposed unless a separate need is established. MENU_OPEN and MENU_CLOSE remain available for deterministic Activity sequences.
 
-The official API limits simple command names to 20 characters, disallows whitespace, and reserves the entity command names on, off, toggle, send_cmd, and send_cmd_sequence. All IDs above comply. The API recommends CURSOR_UP-style names for automatic default mapping; this design deliberately uses explicit UI definitions and the shorter agreed IDs instead. Do not rely on automatic name-based mapping.
+The official API limits simple command names to 20 characters, disallows whitespace, and reserves the entity command names on, off, toggle, send_cmd, and send_cmd_sequence. All IDs above comply. Define both button_mapping and user_interface explicitly so the Remote does not need to infer either from command-name patterns.
 
 ### Direct Remote user interface
 
@@ -146,7 +159,7 @@ Provide one focused OSD page in the Remote entity's user_interface.pages:
 - A directional pad: Up, Down, Left, Right, and OK/Select.
 - Back.
 
-Use explicit icon/text items linked to the simple command IDs. The exact grid coordinates, icon identifiers, and visual polish are implementation details to validate in the physical Remote; keep the first version compact and touch-friendly. Do not add physical button_mapping defaults.
+Use explicit icon/text items linked to the simple command IDs. The exact grid coordinates, icon identifiers, and visual polish are implementation details to validate in the physical Remote; keep the first version compact and touch-friendly. Supply the default physical mapping listed above in the same RemoteEntity definition.
 
 ### Toggle semantics and concurrency
 
@@ -256,7 +269,7 @@ Subject to framework capability review:
 - Runtime work only on feature-validation; mirror exact runtime files to tests-and-docs. Never implement runtime code on tests-and-docs or modify main.
 - Add a RemoteEntity using the established HTP-1 pattern and framework v1.10.0.
 - Register exactly one Remote entity through the existing driver entity-factory architecture.
-- Provide the nine agreed simple commands and a dedicated compact OSD page. Do not define physical button mappings.
+- Provide the nine agreed simple commands, a dedicated compact OSD page, and the explicit default physical-button mapping listed above.
 - Route direct Remote UI commands and Activity commands through one validated command handler and the same device/API methods.
 - Implement explicit open/close and key operations. Implement MENU as a serialized GET-state-then-open/close operation; unknown state must fail without acting.
 - Add structured HTTP status handling without breaking existing API-client error behavior. Preserve the existing configurable device HTTP port and shared session.
@@ -277,7 +290,7 @@ Subject to framework capability review:
 - Direct Remote: verify the page renders and all directional/select/back/open/close/toggle controls operate the OSD.
 - Activity: include the Symphony Remote entity and confirm its commands appear in the Activity command picker and can be assigned to an Activity UI widget and sequence.
 - Verify a Movies Activity can retain Kodi on its physical buttons while Symphony commands remain available as UI widgets/sequences; also verify the user can assign Symphony commands to physical buttons in another Activity if desired.
-- Verify no default Symphony button mapping steals or overrides the user's existing physical button choices.
+- Verify the default mapping works in the standalone Remote and that Activity-specific configuration can retain Kodi on the Movies Activity physical buttons while exposing Symphony commands as screen widgets/sequences.
 - Test rapid presses, menu closed, device offline, service unavailable, and reboot/reconnect behavior.
 - Record unit/CI, package, simulator, physical Remote, and live-device evidence separately.
 
@@ -286,7 +299,7 @@ Subject to framework capability review:
 - Exactly one first-class Remote entity; no menu sensor or separate button entities.
 - The nine stable command IDs above are available to Activities.
 - Direct Remote UI and Activity execution use the same command path.
-- No default physical button mapping is installed.
+- The Remote supplies the agreed default physical-button mapping, while Activity-specific physical assignments remain configurable independently.
 - MENU toggles using a fresh validated menu-state read and explicit open/close; it does not send the raw menu key.
 - Unknown state and ambiguous outcomes never trigger blind retries or duplicate actions.
 - Existing integration behavior, shared session, configurable HTTP port, and /api/live telemetry remain intact.
@@ -295,7 +308,7 @@ Subject to framework capability review:
 ## Acceptance criteria to finalize before implementation
 
 - The complete API contract is verified and documented.
-- The chosen Remote interaction model is supported by the installed Unfolded Circle framework and is agreed before coding.
+- The chosen Remote interaction model is supported by the installed Unfolded Circle framework; both default button mapping and user-interface pages are explicitly defined.
 - Open, close, navigation, and state feedback work reliably against the live device.
 - Menu state/event monitoring recovers correctly from disconnects and device reboot, if supported by the verified API contract.
 - HTTP 409 and 503 are handled safely; a 503 never causes blind replay or fallback key delivery.
@@ -304,7 +317,7 @@ Subject to framework capability review:
 
 ## Scope boundaries and cautions
 
-- This is an investigation/design task first. No runtime implementation, new entities, or Remote UI controls are implied by recording this proposal.
+- Runtime implementation is approved to begin on feature-validation. API response details not yet verified must remain explicitly guarded and must not be guessed.
 - Do not modify `main` during feature development.
 - Runtime changes belong on `feature-validation`; tests and engineering documentation belong on `tests-and-docs`. Mirror runtime files byte-for-byte between those two branches.
 - Never merge `tests-and-docs` wholesale into a runtime branch.
