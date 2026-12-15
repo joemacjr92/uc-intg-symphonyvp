@@ -12,7 +12,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 |---|---|---|
 | `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
 | `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+| `tests-and-docs` | Design-document updates in progress — recheck live HEAD before implementation | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
 
 - GitHub currently has exactly these three permanent branches; the former development/exploration branches have been removed.
 - At the last local audit, the working tree was clean, `main` was checked out, and there was one worktree. Local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`; fast-forward that local branch before working on it.
@@ -24,7 +24,7 @@ This is the authoritative current state. Older dated checkpoints and branch tabl
 ### Automated test baseline
 
 - The authoritative suite contains **nine test modules and 83 test methods**.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) completed successfully on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781`, including dependency installation, compilation, and the full 83-test suite. The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
+- Tests workflow [#372](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/4945xxxxxxx) passed on exact pre-design-document HEAD `f789b10200f264de3e93a5e662d74829e38a3da6`, including compilation and all 83 tests. The OSD design updates are documentation-only commits after that run; check the latest workflow on the final docs HEAD before implementation.
 - Dependency installation, source compilation, and the full unit-test job all passed.
 - The manual ARM64 Test Bundle workflow remains manual-only; do not dispatch it without explicit approval.
 
@@ -49,9 +49,12 @@ The next planned task is **investigation and design** for controlling Symphony V
 - Investigate `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`.
 - Key values supplied: `up`, `down`, `left`, `right`, `ok`, `back`, `menu`. A `used: true` response means the menu handled the key. HTTP 409 means the menu is closed. HTTP 503 is ambiguous: **never blindly retry, duplicate, or forward that key to another device; verify outcome/state first.**
 - Verify the full menu-state schema and event transport. The original description was truncated after mentioning `delay` and `output`; their meanings and any remaining fields are deliberately left unspecified.
-- Determine the best framework-supported Remote interaction model before coding (native actions, command entities, buttons, or another supported pattern). No UI/entity design has been approved yet.
+- The agreed interaction model is exactly one first-class Remote entity, no menu sensor, no separate button entities. It has a dedicated OSD navigation page and nine simple commands: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK, MENU. The concise navigation IDs intentionally have no MENU_ prefix.
+- MENU is an integration-level toggle: read GET /api/menu on every invocation, validate open, then call explicit open or close. It is not the raw API menu key. Keep explicit MENU_OPEN and MENU_CLOSE for deterministic Activity sequences.
+- Do not define default physical button_mapping entries. Remote commands are available to Activities once the Remote entity is included; each Activity still has one short-press and one long-press assignment per physical button. Users can retain Kodi physical buttons in Movies while adding Symphony commands to Activity widgets/sequences, or assign Symphony commands to physical buttons in another Activity.
+- The official Remote entity and Activity documentation confirms simple command exposure and Activity command selection. See NATIVE_OSD_MENU.md for references and implementation details.
 - Preserve the existing configurable Symphony HTTP port (default 80), shared API-client conventions, and separate `/api/live` telemetry path.
-- Agree acceptance criteria after the investigation. Runtime implementation, if approved, belongs on `feature-validation`; tests and docs belong on `tests-and-docs`, with runtime files mirrored byte-for-byte.
+- The Remote/entity design direction and acceptance criteria are recorded in NATIVE_OSD_MENU.md. Runtime implementation is still not started; obtain explicit go-ahead in the next development chat. Runtime work belongs on `feature-validation`; tests and docs belong on `tests-and-docs`, with runtime files mirrored byte-for-byte.
 
 ### Known unprioritized hardening candidates
 
