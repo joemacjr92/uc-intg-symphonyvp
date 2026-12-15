@@ -143,6 +143,55 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(UI_PAGES), 1)
         self.assertEqual(UI_PAGES[0]["page_id"], "osd")
 
+    def test_two_page_ui_layout_and_command_bindings(self):
+        self.assertEqual(
+            [(page["page_id"], page["grid"]) for page in UI_PAGES],
+            [
+                ("navigation", {"width": 4, "height": 6}),
+                ("menu_controls", {"width": 4, "height": 6}),
+            ],
+        )
+        pages = {page["page_id"]: page for page in UI_PAGES}
+        self.assertEqual(pages["navigation"]["name"], "OSD")
+        self.assertEqual(pages["menu_controls"]["name"], "Menu Controls")
+
+        def normalized(page_id):
+            return {
+                item["command"]["cmd_id"]: (
+                    item["type"],
+                    item.get("icon", item.get("text")),
+                    item["location"]["x"],
+                    item["location"]["y"],
+                    item["size"]["width"],
+                    item["size"]["height"],
+                )
+                for item in pages[page_id]["items"]
+            }
+
+        self.assertEqual(
+            normalized("navigation"),
+            {
+                "BACK": ("icon", "uc:back", 0, 0, 2, 1),
+                "MENU": ("icon", "uc:menu", 2, 0, 2, 1),
+                "UP": ("icon", "uc:up-arrow-bold", 1, 2, 2, 1),
+                "LEFT": ("icon", "uc:left-arrow", 0, 3, 1, 2),
+                "OK": ("icon", "uc:check", 1, 3, 2, 2),
+                "RIGHT": ("icon", "uc:right-arrow", 3, 3, 1, 2),
+                "DOWN": ("icon", "uc:down-arrow-bold", 1, 5, 2, 1),
+            },
+        )
+        self.assertEqual(
+            normalized("menu_controls"),
+            {
+                "MENU_OPEN": ("text", "OPEN", 0, 2, 2, 2),
+                "MENU_CLOSE": ("text", "CLOSE", 2, 2, 2, 2),
+            },
+        )
+        self.assertEqual(
+            {item["command"]["cmd_id"] for page in UI_PAGES for item in page["items"]},
+            set(SIMPLE_COMMANDS),
+        )
+
     def test_factory_registers_only_the_remote_entity(self):
         config = SymphonyVPConfig("test_vp", "Test VP", "vp.local")
         entities = create_remote(config, self.device)
