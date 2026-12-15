@@ -14,7 +14,7 @@ This is the starting point for the next development conversation. Read this file
 
 All 16 runtime files were rechecked and are byte-identical between `feature-validation` and `tests-and-docs`. Tests #213 passed compilation and all 63 unit tests on exact source/test commit `78e5777558205a9a95bb0291c5571b88c1122951`; the current `tests-and-docs` head includes documentation-only updates after that tested commit.
 
-This file retains historical handoff notes below for chronology. The authoritative current handoff is the final P5 checkpoint. Recheck live heads and workflows before work; never assume an older checkpoint remains current.
+This file retains historical handoff notes below for chronology. The authoritative current handoff is the final **Post-v0.1.1 development baseline** section. Earlier checkpoint instructions are historical and superseded where they conflict with that section. Recheck live heads and workflows before work; never assume an older checkpoint remains current.
 
 ## Completed implementation
 
@@ -966,3 +966,64 @@ Both implementation items and their automated validation are now complete. Revie
 - All 18 runtime paths are byte-identical between `feature-validation` and `tests-and-docs`. The main branch's runtime remains at the pre-corrective baseline.
 - Tests #323 passed 80 tests for item 4; Tests #324 passed 81 tests after the initial item 2 race test; Tests #326 passed 82 tests including reconnect-after-disconnect coverage; Tests #328 passed 83 tests including saved-bypass/Compare distinction.
 - No ARM64 workflow dispatch, merge, tag, Release publication, or external Symphony VP repository change occurred.
+
+---
+
+# Current handoff — post-v0.1.1 documentation and test baseline (14 December 2026)
+
+## Published release
+
+- v0.1.1 is published at https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1.
+- Release source: `main` commit `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- Release is neither draft nor prerelease.
+- Attached assets: `intg-symphonyvp-0.1.1-arm64.tar.gz` and `intg-symphonyvp-0.1.1-arm64.tar.gz.sha256`.
+- Release ARM64 Package workflow #6 (run ID `49425687673`) passed on the exact release SHA. Compilation, unit tests, ARM64 executable build, Remote bundle validation, archive layout validation, SHA-256 generation, and artifact upload all succeeded.
+
+## Verified branch state
+
+| Branch | Head | Role |
+|---|---|---|
+| `main` | `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2` | Published release source; release-only |
+| `feature-validation` | `196bfdf667ebfe2c3f01b2d0c586af298ac17ce2` | Runtime implementation only |
+| `tests-and-docs` | `b9589097382d06e3ecfe13bad3291f6f4beda349` | Tests, workflows, development docs, byte-identical runtime mirror |
+
+A recursive Git tree comparison confirms all 16 files under `intg_symphonyvp/` have identical blob SHAs on all three branches. Preserve this invariant. Do not infer that branch histories should be merged merely because their runtime trees match.
+
+## Test audit and authoritative test suite
+
+The test suite belongs on `tests-and-docs`; do not copy tests to `feature-validation`.
+
+Two test files differ between `feature-validation` and `tests-and-docs`:
+
+- `tests/test_tune.py`: 13 methods on `feature-validation`, 14 on `tests-and-docs`. The docs branch includes Compare button command-routing coverage and stronger Display Peak lower/upper boundary rejection coverage. Keep the 14-method version.
+- `tests/test_device.py`: 10 methods on `feature-validation`, 17 on `tests-and-docs`. The docs branch additionally covers disconnect during delayed initial connection, reconnect after completed disconnect, and Compare start/stop, saved Processing=BYPASS distinction, SSE expiry, stale/unknown state, and API failure. Keep the 17-method version.
+
+The other seven test modules are byte-identical between the branches: `test_api_client.py`, `test_driver_removal.py`, `test_probe.py`, `test_sensor.py`, `test_setup_flow.py`, `test_web_control.py`, and `test_web_control_settings.py`.
+
+The current `tests-and-docs` suite contains 83 test methods. Tests workflow #330 (run ID `49416233814`) passed compilation and the full unit-test step on exact commit `b9589097382d06e3ecfe13bad3291f6f4beda349`. This is the authoritative CI evidence for the current test/docs head. The older tests on `feature-validation` are not authoritative and must not be synchronized there.
+
+## Current implementation and known validation boundaries
+
+- 31 native sensors; schema-driven profile and processor controls.
+- Display Peak follows the connected device schema: 20–4000 nits, step 1.
+- Compare preserves the fixed-label Button entity and toggles the temporary bypass using fresh `compare_s` telemetry: 30 seconds to start, zero seconds to stop. Missing/stale telemetry fails safely.
+- Disconnect teardown is serialized against initial connection discovery using the existing per-device connection lock.
+- Live Dashboard remains read-only and shares the device's existing SSE state.
+
+Keep evidence categories separate:
+- Automated tests/compilation: passed as above.
+- ARM64 release package: built and validated by release workflow #6.
+- Physical Remote package lifecycle for v0.1.1: do not infer from the build; record only after explicit user confirmation.
+- Live Symphony VP checks for the corrected Display Peak boundaries, Compare toggle, and delayed-connect race: separate validation gates; do not mark passed based on unit tests.
+- Simulator validation: no new evidence recorded in this checkpoint.
+
+## Next development priorities
+
+1. Complete documentation and handoff cleanup on `tests-and-docs`; trigger CI on the resulting documentation commit and record the exact tested SHA.
+2. Finish branch ancestry review without merging or rewriting history.
+3. Start the next feature only after the repository baseline is accepted. Runtime work starts from the current `feature-validation` head; tests/docs changes remain on `tests-and-docs`, with runtime mirrors updated byte-for-byte.
+4. Keep `main` release-only. No branch deletion, reset, force-push, merge, tag, or publication without prior discussion and explicit approval.
+
+## Immediate next-chat instructions
+
+Start by verifying the current heads and latest workflow runs again. Read this final handoff section and the latest checkpoint at the end of `TESTING.md`, `DECISIONS.md`, and `POST_RELEASE_FOLLOW_UPS.md`. Do not assume the heads above remain current after documentation commits. Do not begin feature implementation until the documentation/test synchronization task is closed and the next task is explicitly selected.
