@@ -669,3 +669,21 @@ The successful build is package evidence, not proof of physical Remote installat
 2. Review branch ancestry and the branch inventory without merging or rewriting history.
 3. Recommend and agree on the next development baseline before starting implementation.
 4. Preserve the branch policy and require explicit approval before deletion, reset, force-push, merge, tag, or publication.
+
+
+---
+
+## Post-merge baseline update — 15 December 2026
+
+The approved PR [#2](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/2) merged `main` into `feature-validation` with a normal merge commit:
+
+- Merge commit: `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`.
+- `main` remains at `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- `feature-validation` is now two commits ahead and zero behind `main`; comparison reports no file differences.
+- Both package metadata files on `feature-validation` declare 0.1.1.
+- All 16 runtime files remain byte-identical across all three branches.
+- The merge did not alter the authoritative tests on `tests-and-docs`.
+
+No push workflow run was returned for the merge commit; do not claim CI passed on `ca1c3f3`. The latest authoritative suite result remains Tests #343 (run ID `49442702081`), passed on exact `tests-and-docs` commit `3b367c0e056295e4b636185ad75e1334c69bac75`, with compilation and all 83 tests successful.
+
+The next runtime development baseline is now `feature-validation` at `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`. Continue to keep tests and development documentation on `tests-and-docs`.
