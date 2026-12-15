@@ -49,7 +49,7 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
     async def test_toggle_closes_when_menu_is_open(self):
         device = self.make_device()
         device._client.get.return_value = {"open": True}
-        self.assertTrue(await SymphonyVPDevice.toggle_menu(device))
+        self.assertTrue(await device.toggle_menu())
         device._client.request.assert_awaited_once_with("POST", "/api/menu/close", {})
 
     async def test_toggle_rejects_missing_or_non_boolean_open_state(self):
@@ -57,13 +57,13 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(state=state):
                 device = self.make_device()
                 device._client.get.return_value = state
-                self.assertFalse(await SymphonyVPDevice.toggle_menu(device))
+                self.assertFalse(await device.toggle_menu())
                 device._client.request.assert_not_awaited()
 
     async def test_toggle_does_not_act_when_state_read_fails(self):
         device = self.make_device()
         device._client.get.side_effect = SymphonyApiError("offline")
-        self.assertFalse(await SymphonyVPDevice.toggle_menu(device))
+        self.assertFalse(await device.toggle_menu())
         device._client.request.assert_not_awaited()
 
     async def test_key_requires_used_true(self):
