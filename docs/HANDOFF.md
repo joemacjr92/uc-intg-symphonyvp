@@ -1431,3 +1431,19 @@ The user's intended direction is:
 - The simulator's successful command-path test does not automatically prove pixel-perfect UI rendering on Remote 3. Keep simulator UI evidence and physical Remote display evidence distinct.
 
 No implementation until the user agrees on the proposed layout. Do not alter command IDs, API behavior, physical mappings, Activity mappings, or add an OSD state sensor as part of the UI-only task unless separately approved.
+
+
+---
+
+## Handoff — approved two-page OSD Remote UI implemented (15 December 2026)
+
+The user approved moving explicit OPEN/CLOSE controls to a secondary page. The two-page 4×6 layout is implemented.
+
+- `feature-validation` runtime commit: `744bf15f65ae0cb4561b165e3398abc1caa7c89c`.
+- `tests-and-docs` runtime mirror commit: `84b81ac6149c4fe1f9403a2a8b381cffbd21d153`.
+- Runtime `intg_symphonyvp/remote.py` blob SHA on both branches: `588ab85350e3e347c17249277caf8d61dc794e9d` (byte-identical).
+- Added focused layout regression test in `tests/test_remote.py`; test commit: `3f2f2b0ea92361bd769dbd6be67818233cf31bab`.
+
+Page 1 is the BACK/MENU header plus the icon D-pad. Page 2 contains large OPEN/CLOSE text buttons. All nine commands remain represented. No command logic, physical mappings, Activity behavior, API behavior, entity count, or sensor scope changed. `main` was not modified.
+
+Next: verify the authoritative Tests workflow on the updated `tests-and-docs` head, then distinguish CI/simulator command-path evidence from actual Remote 3 visual rendering and page-swipe validation. Do not dispatch the manual ARM64 workflow or promote to `main` without separate approval.
