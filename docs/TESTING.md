@@ -2,6 +2,22 @@
 
 > **Current status:** v0.1.1 is published. The original first-release plan and chronological implementation log below are retained for history. Earlier branch heads, open release gates, and next-step instructions are superseded by the final **Post-v0.1.1 current baseline** section at the end of this document. Use that section for current work.
 
+## Current authoritative baseline — 14 December 2026
+
+See [HANDOFF.md](HANDOFF.md) for the current branch heads, branch ownership, local synchronization state, release status, and development guardrails. The current test evidence is:
+
+- Authoritative location: `tests-and-docs` only; nine modules and 83 test methods.
+- Tests workflow [#350](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49446567337) passed on exact current HEAD `04a84d3da21681919c69e2568b5739f23e54fbc5`.
+- Dependency installation, compilation, and the complete unit-test job passed.
+- Runtime source is currently byte-identical across `main`, `feature-validation`, and `tests-and-docs` (16 files under `intg_symphonyvp/`).
+- Keep tests and test CI on `tests-and-docs`; do not copy test modules to runtime branches. When runtime work is authorized, develop on `feature-validation` and mirror the exact runtime files to `tests-and-docs` before CI.
+- Keep automated tests, ARM64 packaging, simulator, physical Remote, and live-device evidence as separate categories. A CI pass does not establish physical or live-device validation.
+- The manual ARM64 Test Bundle is not to be dispatched without explicit approval.
+
+No new development task has been selected. Do not treat historical open checkboxes or old next-step lists below as current assignments. Agree on scope and acceptance criteria before beginning the next task.
+
+---
+
 **Historical checkpoint:** 14 December 2026 — P5 release preparation for v0.1.0. The dated baseline and checklist entries below are retained as engineering history; see the current test-ownership baseline at the end of this document.
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
