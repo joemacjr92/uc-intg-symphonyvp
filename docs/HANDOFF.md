@@ -1,61 +1,85 @@
-# v0.2.0 release preparation handoff — 15 December 2026
+# Current handoff — v0.2.0 preparation and next OSD investigation
 
-> Current authoritative checkpoint for the v0.2.0 release preparation. Historical investigation notes below are retained for chronology and are superseded where they conflict with this section.
+**Recorded:** 15 December 2026  
+**Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-## Repository baseline before release-preparation edits
+> This is the current authoritative handoff. Older sections below are retained as historical context; use the branch heads and status recorded here.
 
-| Branch | HEAD at preparation start | Responsibility |
+## Live repository state
+
+| Branch | Current HEAD | Role |
 |---|---|---|
-| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-ready runtime and production ARM64 release workflow |
-| `feature-validation` | `7c167094eb4f839a3a217a54ee73f9bb07a0a2f8` | Active runtime implementation and validation |
-| `tests-and-docs` | `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049` | Authoritative tests/CI/docs and byte-identical runtime mirror |
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-ready runtime; untouched |
+| `feature-validation` | `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` | Active runtime development/validation |
+| `tests-and-docs` | `633cca80e9006d9580afbc650f63d426cf65440a` | Authoritative tests, CI and docs; runtime mirror |
 
-The three live branch heads were rechecked from GitHub at the start of this preparation. The Windows local worktree has not been inspected or modified by this session; do not infer local cleanliness or branch position.
+The user's Windows worktree was not inspected in this session. Do not assume local branch state or cleanliness.
 
-## v0.2.0 feature status — Native OSD Remote
+## v0.2.0 preparation status
 
-The Native OSD Remote is implemented and validated:
+Release-preparation changes are committed on `feature-validation` and `tests-and-docs`:
 
-- Exactly one first-class OSD Remote entity; no OSD state sensor and no separate temporary Menu Button.
-- Nine commands: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
-- MENU performs a guarded fresh menu-state read followed by an explicit open or close operation.
-- Default Remote 3 physical mapping: dedicated MENU, BACK, D-pad directions and D-pad center/OK. HOME is not remapped.
-- Two 4×6 UI pages: Page 1 OSD navigation with BACK/MENU header and directional pad/OK; Page 2 Menu Controls with large OPEN/CLOSE controls.
-- Direct Remote commands and Activity command support use the same command handler. Do not claim physical Activity editor validation unless separately performed.
-- Simulator command-path validation passed.
-- User confirmed physical Remote command operation and visually accepted the two-page UI on the actual Remote.
+- `driver.json` and `pyproject.toml` both report version **0.2.0** on both branches.
+- README describes the first-class Native OSD Remote, the accepted two-page 4×6 layout, correct Remote 3 physical mapping and the absence of a temporary Menu Button or OSD state sensor.
+- Release notes and engineering documentation record the current implementation and validation.
+- All 17 files under `intg_symphonyvp/` were verified byte-identical between the two preparation branches after the runtime implementation was complete.
+- Tests workflow **#445** passed on exact `tests-and-docs` commit `633cca80e9006d9580afbc650f63d426cf65440a`: dependency installation, compileall and **106 tests** (17.029 seconds).
 
-The earlier failure reports, temporary Button workaround notes, and old one-page layout descriptions below are historical and superseded by this checkpoint.
+## Implemented Native OSD Remote
 
-## CI and package evidence
+Exactly one first-class Symphony VP OSD Remote entity is implemented.
 
-- Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all **106 tests** on exact `tests-and-docs` commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
-- The ARM64 test-build artifact installed for physical Remote UI validation was built before the 0.2.0 version bump (with 0.1.1 metadata). It validates the runtime implementation but is not a v0.2.0 package or published release asset. A v0.2.0 ARM64 build remains a separate gate requiring approval for manual workflow dispatch.
-- Simulator, physical Remote, automated tests and ARM64 package validation remain separate evidence categories.
+Nine simple commands:
+- `MENU_OPEN`, `MENU_CLOSE`
+- `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`
+- `MENU` — integration-level guarded toggle, not the raw menu-key command.
 
-## Release-preparation scope
+MENU reads fresh `GET /api/menu` state and sends an explicit open or close operation. The two 4×6 pages are:
+- **OSD:** BACK and MENU at the top, directional pad and OK below.
+- **Menu Controls:** large OPEN and CLOSE controls.
 
-The user approved preparation changes on `feature-validation` and `tests-and-docs` only. The approved preparation edits are now committed:
+Default Remote 3 physical mapping:
+- MENU → guarded MENU toggle
+- BACK → BACK
+- D-pad directions → navigation
+- D-pad center → OK
+- HOME deliberately remains unmapped.
 
-- `driver.json` and `pyproject.toml` version metadata are 0.2.0 on both branches.
-- The public README is updated on both branches for the current Native OSD Remote, two-page layout, correct physical mapping and absence of a temporary Menu Button/state sensor.
-- `docs/RELEASE_NOTES.md`, `HANDOFF.md`, `DECISIONS.md`, `TESTING.md`, `NATIVE_OSD_MENU.md` and `POST_RELEASE_FOLLOW_UPS.md` now record the v0.2.0 candidate and current validation evidence.
-- Runtime package files remain unchanged by this release-preparation pass; the 17 runtime files were byte-identical at the start of the pass.
-- Final branch heads before this last handoff-only update: `main` `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` (unchanged), `feature-validation` `4eb107139923ba64efcb9e9dc8d657f7ee221dcf`, and `tests-and-docs` `b8da5f4bc244acb5239d822f0cec45714ef9eeac`.
-- `main`'s production `release-arm64.yml` remains untouched. `feature-validation` has a separate test-build workflow; never copy it over the production release workflow.
-- Never merge `tests-and-docs` wholesale into a runtime branch.
+The user confirmed command operation and visually accepted both pages on the actual Remote. Simulator command-path validation also passed. Physical Activity-editor/widget/sequence workflows and exhaustive API edge cases are not claimed as tested. There is no OSD state sensor and no separate temporary Menu Button.
 
-## Release boundaries
+Detailed API assumptions and implementation notes: [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
-`main`, tags and published Releases remain untouched. Promotion to `main`, tag creation/movement, GitHub Release publication, force pushes, resets/rebases, branch deletion and manual ARM64 workflow dispatch each require separate explicit approval. The current task approval does not authorize any of those operations.
+## Next initiative: investigate additional Symphony VP menu/OSD commands
 
-## Next steps
+The next chat should be **investigation and documentation only**, not implementation.
 
-1. Preparation edits are complete. Latest Tests workflow #444 (run ID `49627694361`) passed all 106 tests and compilation on exact `tests-and-docs` commit `b8da5f4bc244acb5239d822f0cec45714ef9eeac`.
-2. `driver.json` and `pyproject.toml` both report 0.2.0 on both preparation branches. All 17 runtime files remain byte-identical between `feature-validation` and `tests-and-docs`.
-3. The selective runtime promotion payload against `main` is limited to `intg_symphonyvp/__init__.py`, `api_client.py`, `device.py`, `driver.py`, and the new `remote.py`, plus `README.md`, `driver.json`, and `pyproject.toml`. Do not promote the feature branch's test-build workflow rename, test-workflow removal, or test-file deletions.
-4. Build the promotion candidate from `main` as a separate branch/PR only after explicit approval. Preserve `main`'s production `.github/workflows/release-arm64.yml` and tests-removed policy. Do not merge `feature-validation` wholesale or merge `tests-and-docs` wholesale.
-5. A v0.2.0 ARM64 package has not yet been built; the earlier physical-validation artifact predates the version bump. Manual ARM64 workflow dispatch, promotion, tagging and publication each require separate approval.
+Goal: determine whether Symphony VP exposes additional useful OSD/menu operations beyond the current nine commands, and whether any are worth exposing through the Unfolded Circle Remote.
+
+Start with authoritative evidence:
+1. Inspect the current Symphony VP API/schema and source/documentation available to the user. Identify the exact endpoints, methods, request/response schemas, accepted key/action values, and version requirements related to menu/OSD behavior.
+2. Inspect the current integration's `remote.py`, API client and tests to map every existing command to its underlying API behavior.
+3. Look specifically for capabilities not currently represented: alternate navigation/actions, menu/page selection, ownership/controller pages, direct option/value selection, OSD visibility/mode controls, event/state operations, or other documented menu actions. These are investigation categories, **not assumed existing API capabilities**.
+4. Distinguish real supported API operations from UI concepts, undocumented guesses, legacy endpoints, and operations intended for other subsystems.
+5. For each candidate, document evidence, endpoint and payload, response/error semantics, minimum Symphony VP version, whether it is safe/idempotent, and whether it adds meaningful user value.
+6. Recommend one of: add as a Remote simple command; expose only as an Activity command; keep internal; defer pending live verification; or do not add.
+7. Do not add a state sensor or event consumer by default. Any proposal to add one needs a concrete user-visible requirement and evidence that the current command model cannot satisfy it.
+
+Expected deliverable: an updated `docs/NATIVE_OSD_MENU.md` with an API capability inventory, current-versus-candidate command matrix, source references, unknowns and a prioritized recommendation. Update HANDOFF/DECISIONS only after findings are established. No runtime changes until the user reviews and approves the proposed additions.
+
+## Release and Git safety boundaries
+
+- Current published release remains **v0.1.1**.
+- No promotion to `main`, v0.2.0 tag, GitHub Release or v0.2.0 ARM64 package has been created.
+- The ARM64 test artifact used for physical Remote validation predates the 0.2.0 version bump; it is not a v0.2.0 package.
+- A future runtime-only promotion must preserve `main`'s production `.github/workflows/release-arm64.yml` and its tests-removed policy. Never merge `tests-and-docs` wholesale into a runtime branch.
+- Promotion, merge to `main`, tag creation/movement, release publication, manual workflow dispatch, force pushes, resets/rebases and branch deletion each require separate explicit approval.
+
+## Suggested next actions
+
+1. Begin read-only investigation of Symphony VP's complete menu/OSD API and source.
+2. Produce an evidence-backed command inventory and recommendation.
+3. Review candidate additions with the user before any implementation.
+4. Only after that decision, return to v0.2.0 release promotion/package steps under their separate approval gates.
 
 
 ---
