@@ -342,3 +342,41 @@ Subject to framework capability review:
 ## Source completeness note
 
 The initial user-provided API description ended mid-sentence in the menu-state field list, immediately after mentioning `delay` and `output`. The remainder must be supplied or independently verified before the schema/event portions of this plan are treated as complete.
+
+
+---
+
+## Implementation and current validation status — 15 December 2026
+
+This section supersedes the earlier planning statements above that the Remote implementation had not started.
+
+### Implemented
+
+- The native OSD Remote is implemented and registered through the driver's existing entity factory.
+- Its commands, safe MENU toggle, key routing, dedicated UI page, and agreed default physical mapping are in place.
+- Remote state is initialized as UNKNOWN and synchronized with device connection updates. The command callback accepts the pinned UCAPI callback's WebSocket argument while retaining compatibility with three-argument test calls.
+- The Remote physical-button path is still **not working in the user's physical Remote**. The earlier state/callback corrections did not resolve the observed issue. Do not call this physically validated.
+- As a temporary workaround/diagnostic, a separate native Button entity named **Menu** has been added. Its `PUSH` command uses the same guarded `toggle_menu()` device method. It is not a replacement for the Remote entity and does not expose navigation keys.
+
+### Latest commits and CI
+
+- `feature-validation` runtime: `6230a4094810a0944a978edc7ffbf14be701fbcf`.
+- `tests-and-docs` runtime mirror: `7c2c832a287f579c1cf560809573fd31e1c251d7`.
+- Four new Button entity tests: `ebf546674ed91e706305476066c51aabd94b548`.
+- Tests workflow #397 passed compilation and all **108 tests** on that exact tests commit: https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49578761255
+- Runtime source file `intg_symphonyvp/remote.py` was checked byte-identical between runtime and tests/docs branches.
+
+### Physical validation checklist
+
+1. Install/pull the latest `feature-validation` build and restart the integration.
+2. Confirm the new native Button entity is present and available.
+3. Add it to an Activity. With the OSD closed, PUSH should open it; PUSH again should close it.
+4. Confirm logs contain the Button PUSH receipt and success/failure result.
+5. If the button is missing/unavailable, inspect registration and sync state first. If available but action fails, inspect the menu state GET and open/close API response.
+6. Keep the Remote entity installed and capture its state and Core command-dispatch evidence separately.
+
+The successful automated suite does not prove the button has been installed or exercised on the physical Remote. Physical Remote and live Symphony VP validation remain outstanding.
+
+### Next decision
+
+After physical testing, decide whether the temporary Menu Button is only a diagnostic bridge, should remain as an optional permanent shortcut, or can be removed once Remote physical dispatch is repaired. Do not remove it or change Remote mappings before user validation.
