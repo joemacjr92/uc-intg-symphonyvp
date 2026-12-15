@@ -35,14 +35,15 @@ The earlier failure reports, temporary Button workaround notes, and old one-page
 
 ## Release-preparation scope
 
-The user approved preparation changes on `feature-validation` and `tests-and-docs` only.
+The user approved preparation changes on `feature-validation` and `tests-and-docs` only. The approved preparation edits are now committed:
 
-- Set `driver.json` and `pyproject.toml` version metadata to 0.2.0 on both preparation branches.
-- Update the public README to describe the current Native OSD Remote, two-page layout, physical mapping and absence of a temporary Menu Button/state sensor.
-- Update release notes and authoritative engineering docs with current physical acceptance and exact CI evidence.
-- Preserve runtime byte identity between `feature-validation` and `tests-and-docs`.
-- Preserve `main`'s production `release-arm64.yml` workflow during any future runtime-only promotion. `feature-validation` has a separate test-build workflow; never copy it over the production release workflow.
-- Do not merge `tests-and-docs` wholesale into a runtime branch.
+- `driver.json` and `pyproject.toml` version metadata are 0.2.0 on both branches.
+- The public README is updated on both branches for the current Native OSD Remote, two-page layout, correct physical mapping and absence of a temporary Menu Button/state sensor.
+- `docs/RELEASE_NOTES.md`, `HANDOFF.md`, `DECISIONS.md`, `TESTING.md`, `NATIVE_OSD_MENU.md` and `POST_RELEASE_FOLLOW_UPS.md` now record the v0.2.0 candidate and current validation evidence.
+- Runtime package files remain unchanged by this release-preparation pass; the 17 runtime files were byte-identical at the start of the pass.
+- At the latest branch-head check before this handoff refresh, `feature-validation` was `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` and `tests-and-docs` was `6a5dd5f862d1ee595eb2b4336f312320f7622c14`.
+- `main`'s production `release-arm64.yml` remains untouched. `feature-validation` has a separate test-build workflow; never copy it over the production release workflow.
+- Never merge `tests-and-docs` wholesale into a runtime branch.
 
 ## Release boundaries
 
@@ -50,11 +51,10 @@ The user approved preparation changes on `feature-validation` and `tests-and-doc
 
 ## Next steps
 
-1. Finish and review the approved documentation/version edits on the two preparation branches.
-2. Verify metadata consistency and runtime parity after all edits.
-3. Check the latest Tests CI run after the documentation changes; record its exact tested commit and test count.
-4. Review the exact runtime-only promotion diff against `main`, explicitly preserving its release workflow and tests-removed policy.
-5. Present the exact promotion plan and target diff for separate approval before touching `main`.
+1. Confirm the latest Tests CI run after all preparation edits; record its exact tested commit and test count.
+2. Verify `driver.json`/`pyproject.toml` version consistency and runtime parity after all edits.
+3. Review the exact runtime-only promotion diff against `main`, explicitly preserving its production release workflow and tests-removed policy.
+4. Present the exact promotion plan and target diff for separate approval before touching `main`.
 
 
 ---
