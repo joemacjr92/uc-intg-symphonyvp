@@ -1,4 +1,62 @@
-# Symphony VP Integration 0.1.0
+# Symphony VP Integration v0.1.1
+
+<badge> </badge>
+**Published:** 14 December 2026  
+**Release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
+**Source commit:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`
+
+Corrective release for the Symphony VP integration for Unfolded Circle Remote 2 and Remote 3. This release aligns Display Peak with the device schema and includes the Compare start/stop toggle and connection/disconnection lifecycle fixes.
+
+## Features
+
+- 31 native sensors for input/output signals, processing state, engine telemetry, picture geometry, and audio/timing information.
+- Active Profile selection with synchronization of changes made directly through Symphony VP.
+- Schema-driven profile tuning and processor controls. Display Peak uses the device-provided **20–4000 nits** range with **one-nit** steps.
+- Compare (30 s) as a fixed-label button that toggles Symphony VP's temporary processing bypass: press to start, press again to stop early; automatic expiry remains controlled by the processor.
+- Read-only Live Dashboard with compression-curve and source-versus-screen views.
+- Offline startup using the persisted schema cache, automatic connection recovery, and serialized disconnect against an in-progress initial connection.
+- Configurable Symphony VP HTTP API port (default 80) and embedded dashboard HTTP port.
+
+## Requirements
+
+- Unfolded Circle Remote 2 or Remote 3.
+- Core API 0.22.0 or newer.
+- Symphony VP with HTTP API version 1 enabled.
+- Network connectivity between the Remote/integration host and Symphony VP.
+
+## Installation
+
+1. Download `intg-symphonyvp-0.1.1-arm64.tar.gz` from the [v0.1.1 GitHub Release](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1).
+2. Optionally download `intg-symphonyvp-0.1.1-arm64.tar.gz.sha256` to verify the package.
+3. Open the Remote Web Configurator.
+4. Navigate to **Settings → Integrations → Add Integration** and install the downloaded package.
+5. Configure the Symphony VP hostname/IP address and HTTP API port.
+
+## Known limitations and validation boundaries
+
+- The Live Dashboard is read-only; profile and processor changes use native Remote controls.
+- Dashboard telemetry is held in memory and is not persisted across integration restarts. On offline startup, the dashboard can initially be empty until telemetry is received.
+- The integration expects Symphony VP HTTP API version 1.
+- Unit tests and package validation do not substitute for live-device or physical Remote validation. Verify device-specific behavior in the target environment.
+
+## Release validation
+
+- Release ARM64 Package workflow #6 (run ID `49425687673`) passed on exact release source commit `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- Compilation and unit tests passed in the release workflow.
+- ARM64 executable build and Unfolded Circle Remote bundle validation passed.
+- Archive layout validation and SHA-256 generation passed.
+- Both the ARM64 archive and its `.sha256` checksum are attached to the published GitHub Release.
+- The current development test/docs head separately passed Tests workflow #330 (83 tests) on `b9589097382d06e3ecfe13bad3291f6f4beda349`; this is not the release source SHA.
+
+## License
+
+Mozilla Public License 2.0 (MPL-2.0). See the repository `LICENSE` file.
+
+---
+
+## Historical release notes — v0.1.0
+
+The following text is retained as the original v0.1.0 release record. Its Display Peak and Compare descriptions were superseded by v0.1.1.
 
 First public release of the Symphony VP integration for Unfolded Circle Remote 2 and Remote 3.
 
