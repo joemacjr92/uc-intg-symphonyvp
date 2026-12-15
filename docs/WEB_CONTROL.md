@@ -67,3 +67,14 @@ Before release:
 - Confirm the page updates from the shared stream after status changes and disconnect/reconnect.
 - Confirm the ARM64 archive contains all three static assets at the expected package path.
 - Confirm the dashboard remains read-only and does not create another upstream Symphony connection.
+
+
+---
+
+## v0.1.1 release checkpoint — 14 December 2026
+
+The dashboard implementation described above is included in the published v0.1.1 package. The release source is `main` commit `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+
+Release ARM64 Package workflow #6 (run ID `49425687673`) passed the ARM64 executable build, Remote bundle validation, archive layout checks, and SHA-256 generation/upload. The published Release includes the package archive and checksum. The workflow's successful packaging checks establish that the dashboard assets were packaged and validated; they do not establish a new physical Remote launch or multi-device live-network test after v0.1.1 publication.
+
+The current development suite contains 83 tests. Tests workflow #330 (run ID `49416233814`) passed compilation and all tests on exact test/docs commit `b9589097382d06e3ecfe13bad3291f6f4beda349`. Keep dashboard test coverage on `tests-and-docs`, and preserve the byte-identical runtime mirror policy.
