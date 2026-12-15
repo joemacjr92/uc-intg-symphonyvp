@@ -1,5 +1,54 @@
 # Native OSD Menu and Navigation Support
 
+## Next investigation — additional menu/OSD capabilities
+
+**Status:** Planned, read-only investigation. No additional command has been approved or implemented.
+
+The current Remote exposes nine simple commands:
+
+| Existing command | Current purpose |
+|---|---|
+| `MENU_OPEN` | Explicitly open the native menu |
+| `MENU_CLOSE` | Explicitly close the native menu |
+| `UP`, `DOWN`, `LEFT`, `RIGHT` | Navigate menu focus |
+| `OK` | Activate/select |
+| `BACK` | Back out of the current menu level |
+| `MENU` | Guarded integration-level toggle using a fresh menu-state read |
+
+The supplied API contract currently recorded in this document lists `GET /api/menu`, `POST /api/menu/open`, `POST /api/menu/close`, `POST /api/menu/key`, and `GET /api/events`; the supplied key values are `up`, `down`, `left`, `right`, `ok`, `back`, and `menu`. This is only the known baseline, not proof that it is the complete API.
+
+### Investigation questions
+
+Read the authoritative Symphony VP API/schema and implementation to determine whether additional menu/OSD operations or key values actually exist. Investigate these categories without assuming any of them are supported:
+
+- Additional navigation or activation keys (for example, page-level or alternate selection actions).
+- Explicit menu page selection or controller-owned page operations, including the documented `owner`/`page` parameters.
+- Menu item, option, value, or setting selection beyond the generic OK action.
+- OSD visibility, mode, layout, or overlay operations distinct from the native menu.
+- Event/state capabilities, including the actual `/api/events` transport and event schema.
+- Any additional menu-related endpoints, request fields, accepted values, response fields, or version-gated behavior.
+
+### Required evidence for each candidate
+
+Record:
+1. Exact endpoint, HTTP method, request schema and accepted enum/string values.
+2. Exact response schema and status/error semantics, including whether a command may have succeeded when the response is ambiguous.
+3. Source location or authoritative API reference proving the behavior; identify version constraints.
+4. Whether the operation is idempotent, stateful, destructive, or safe to retry.
+5. Whether it is distinct from an existing command and useful on a Remote screen or in an Activity.
+6. Recommended exposure: Remote simple command, Activity-only action, internal implementation detail, defer pending live verification, or do not add.
+
+Separate documented capabilities from code-path observations and live-device observations. Do not promote undocumented assumptions into supported commands. If documentation and implementation disagree, record the discrepancy rather than choosing one silently.
+
+### Guardrails and expected output
+
+- This phase is investigation/documentation only. Do not change runtime code, command IDs, Remote layout, physical button mapping, sensors or event workers.
+- Do not add an OSD state sensor or `/api/events` consumer by default. Require a concrete user-visible need and evidence that the existing command model cannot satisfy it.
+- Preserve the current nine commands and the physically accepted two-page 4×6 UI unless a proposed addition demonstrates a clear benefit.
+- Deliver an API capability inventory and a current-versus-candidate command matrix, with source citations, unknowns, version compatibility and a prioritized recommendation.
+- Review the recommendation with the user before implementation.
+
+
 ## Current implementation checkpoint — 15 December 2026
 
 This checkpoint supersedes the earlier physical-dispatch failure and temporary-Button status recorded below.
