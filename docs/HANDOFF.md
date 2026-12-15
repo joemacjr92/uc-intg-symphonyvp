@@ -1,8 +1,64 @@
-# Development Handoff — 14 December 2026 (historical notes; latest P5 checkpoint at end)
+# Current repository handoff — authoritative baseline (14 December 2026)
 
 Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-This is the starting point for the next development conversation. Read this file together with [DECISIONS.md](DECISIONS.md) and [TESTING.md](TESTING.md), then verify live GitHub branch heads and workflow runs before making changes.
+This section supersedes older branch tables and next-step instructions retained in the historical notes below. Always recheck live GitHub heads before starting work.
+
+## Verified branch heads
+
+| Branch | Verified HEAD | Ownership |
+|---|---|---|
+| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release-ready runtime and ARM64 release workflow only |
+| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Runtime implementation and validation only |
+| `tests-and-docs` | `17e5c2b4041a64a98bdcc638d6017af554063cdb` | Authoritative tests, test/build workflows, engineering docs, and byte-identical runtime mirror |
+
+## Branch and test ownership — current policy
+
+- All nine test modules and the automated Tests workflow live only on `tests-and-docs`. Do not restore tests or the Tests workflow to `main` or `feature-validation`.
+- `tests-and-docs` is the sole source of truth for tests. Do not copy older test snapshots from `main` or `feature-validation` into it.
+- Runtime implementation changes are made on `feature-validation`, then mirrored byte-for-byte to `tests-and-docs` so the authoritative tests exercise the same runtime.
+- `main` is release-only. Its `.github/workflows/release-arm64.yml` checks out the `tests-and-docs` branch at build time, records that exact test-suite SHA, compiles the release runtime plus tests, and runs the authoritative tests before packaging.
+- `tests-and-docs` retains `.github/workflows/tests.yml` and the manual-only `.github/workflows/build-test-bundle.yml`. The manual ARM64 Test Bundle is not dispatched without explicit approval.
+- Never merge the divergent `tests-and-docs` branch wholesale into `main` or `feature-validation`.
+
+## Verified repository invariants
+
+- The nine authoritative test files are present on `tests-and-docs` and absent from `main` and `feature-validation`.
+- The Tests workflow is present on `tests-and-docs` and absent from `main` and `feature-validation`.
+- The ARM64 release workflow is present on `main`; it consumes tests from `tests-and-docs`.
+- All 18 runtime files under `intg_symphonyvp/` have identical Git blob SHAs across all three branches.
+- No runtime implementation or package metadata changed as part of the test-ownership transition.
+
+## Latest authoritative test evidence
+
+- Suite size: **83 test methods** across nine test modules.
+- Tests workflow [#347](https://github.com/github/joemacjr92/uc-intg-symphonyvp/actions/runs/49443462170) succeeded on the exact `tests-and-docs` HEAD `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+- The run completed dependency installation, compilation, and the full unit-test suite successfully.
+- This is the latest confirmed full-suite evidence. A fresh run is required after the documentation cleanup commit.
+
+## Release status
+
+- Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1).
+- `main` remains the published release line; do not create a new tag or publish a release without separate explicit approval.
+- The release workflow on `main` uses the authoritative tests from `tests-and-docs`. Its new cross-branch checkout has not yet been exercised by a fresh tag-triggered or Release-publication run.
+
+## Next steps
+
+1. Finish this documentation-only cleanup on a branch based on `tests-and-docs`, then merge it into `tests-and-docs` only after review/approval.
+2. Verify the final test workflow against the resulting documentation commit and record the exact SHA.
+3. Before the next feature, select its scope and acceptance criteria. Runtime work starts from the live `feature-validation` head; tests and engineering docs remain on `tests-and-docs`.
+4. Preserve the branch boundaries. No branch deletion, reset, force-push, tag, or publication without explicit approval.
+
+---
+
+# Historical development handoff archive
+
+The dated checkpoints below are retained for chronology. Their branch heads, test locations, and instructions are historical wherever they conflict with the authoritative section above.
+
+
+Repository: [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
+
+The dated checkpoints below are retained as historical notes. Use the authoritative current handoff at the top of this file, then verify live GitHub branch heads and workflow runs before making changes.
 
 ## Current branch checkpoint (rechecked 14 December 2026)
 

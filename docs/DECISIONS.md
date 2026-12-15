@@ -6,8 +6,7 @@ This file records the current product, repository, and engineering decisions for
 
 ## Authoritative first-release plan
 
-- The canonical hardening and `0.1.0` release checklist is [TESTING.md](TESTING.md).
-- Treat that document as the source of truth for remaining work, priorities, regression tests, physical Remote validation, release engineering, and release gates.
+- [TESTING.md](TESTING.md) is the historical first-release hardening and validation record. Its final current-baseline section governs the present test ownership and validation process; historical 0.1.0 checklist items are not current release gates.
 - At the start of future work, read this file and `TESTING.md`, then inspect the live GitHub branch/commit state. Do not assume checkpoint SHAs below are still current.
 - Update the plan as items are implemented or validated. Mark an item complete only with evidence and the exact commit/test scope; do not silently turn planned work into an implementation claim.
 
@@ -18,7 +17,7 @@ This file records the current product, repository, and engineering decisions for
 - `feature-validation` is the active runtime implementation/validation branch. Runtime changes are developed there and mirrored byte-for-byte to `tests-and-docs`; `main` is the release target.
 - `tests-and-docs` is the home for automated tests, CI/build workflows, engineering notes, and development documentation. It currently retains the test/docs work from the former exploration branch.
 - `archive/feature-validation-pre-main-sync` preserves the former `feature-validation` head (`e131c4c`) from before it was synchronized to `main`.
-- Automated tests and the Tests CI workflow are now present on `main` as part of the approved P5 release-preparation transition. Keep development documentation on `tests-and-docs`; do not merge its divergent history wholesale into `main`.
+- Automated tests and the Tests CI workflow are **not** present on `main` or `feature-validation`. They live exclusively on `tests-and-docs`. The release workflow on `main` checks out that branch to run the authoritative suite. Do not merge its divergent history wholesale into either runtime branch.
 - Never force-update or replace a branch without preserving its previous head and confirming the target SHA.
 - Do not open an upstream PR or modify the external Symphony VP firmware/API repository without an explicit plan and approval.
 
@@ -491,3 +490,29 @@ The previously recommended merge of `main` into `feature-validation` was approve
 This establishes `feature-validation` at `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d` as the next runtime development baseline. No historical branches were deleted or modified. No tags or releases were created.
 
 No CI run is associated with the merge commit itself. The latest successful complete test suite is Tests #343, run `49442702081`, on exact `tests-and-docs` SHA `3b367c0e056295e4b636185ad75e1334c69bac75`.
+
+
+---
+
+## Current test ownership and branch policy — 14 December 2026
+
+The approved test-suite separation is complete.
+
+| Branch | Responsibility | Test files / test CI |
+|---|---|---|
+| `main` | Published/release runtime plus ARM64 release workflow | None |
+| `feature-validation` | Runtime implementation and validation | None |
+| `tests-and-docs` | Authoritative tests, test/build workflows, engineering documentation, runtime mirror | Sole owner |
+
+Current verified heads:
+- `main`: `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263`.
+- `feature-validation`: `66971e336206100bc6d0338221fe1b4fb61ec88f`.
+- `tests-and-docs`: `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+
+The nine test modules and `.github/workflows/tests.yml` exist only on `tests-and-docs`. Its `.github/workflows/build-test-bundle.yml` remains manual-only. The ARM64 release workflow remains on `main` and checks out `tests-and-docs` to compile and run the authoritative suite; it records the checked-out test-suite SHA in the workflow summary.
+
+All 18 files under `intg_symphonyvp/` have identical Git blob SHAs across the three branches. Runtime changes remain on `feature-validation` and are mirrored byte-for-byte to `tests-and-docs`. Do not copy tests to either runtime branch, and do not merge the divergent test/docs branch wholesale into a runtime branch.
+
+The authoritative suite contains 83 test methods. Tests workflow [#347](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49443462170) passed compilation and all tests on exact `tests-and-docs` HEAD `17e5c2b4041a64a98bdcc638d6017af554063cdb`. Re-run CI after this documentation-only update and record the exact final SHA.
+
+Historical checkpoint sections above remain useful engineering chronology; their old branch heads, suite locations, and workflow claims must not be treated as current state.

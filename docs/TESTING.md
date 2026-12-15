@@ -2,8 +2,7 @@
 
 > **Current status:** v0.1.1 is published. The original first-release plan and chronological implementation log below are retained for history. Earlier branch heads, open release gates, and next-step instructions are superseded by the final **Post-v0.1.1 current baseline** section at the end of this document. Use that section for current work.
 
-**Checkpoint:** 14 December 2026 — P5 release preparation; exact-head `main` CI passed; release workflow and package gates remain  
-**Target:** First public release, `0.1.0`
+**Historical checkpoint:** 14 December 2026 — P5 release preparation for v0.1.0. The dated baseline and checklist entries below are retained as engineering history; see the current test-ownership baseline at the end of this document.
 
 This plan distinguishes implementation, automated coverage, simulator testing, physical Remote testing, and live-device verification. A passing unit suite or package build is not a substitute for physical validation.
 
@@ -687,3 +686,45 @@ The approved PR [#2](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/2) me
 No push workflow run was returned for the merge commit; do not claim CI passed on `ca1c3f3`. The latest authoritative suite result remains Tests #343 (run ID `49442702081`), passed on exact `tests-and-docs` commit `3b367c0e056295e4b636185ad75e1334c69bac75`, with compilation and all 83 tests successful.
 
 The next runtime development baseline is now `feature-validation` at `ca1c3f330446a0c1696fa8409b825e8dfe0e2d8d`. Continue to keep tests and development documentation on `tests-and-docs`.
+
+
+---
+
+## Current test ownership and validation baseline — 14 December 2026
+
+### Branch responsibilities
+
+| Branch | Contents | Test ownership |
+|---|---|---|
+| `main` | Release runtime and `.github/workflows/release-arm64.yml` | No tests or Tests workflow |
+| `feature-validation` | Runtime implementation/validation | No tests or test workflows |
+| `tests-and-docs` | Authoritative test suite, Tests CI, manual ARM64 Test Bundle, engineering docs, runtime mirror | Sole source of truth |
+
+Do not restore tests or the Tests workflow to `main` or `feature-validation`. Runtime changes are made on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`; tests and development documentation are maintained only on `tests-and-docs`.
+
+The ARM64 release workflow on `main` checks out `tests-and-docs` as a separate working directory, records its exact SHA, compiles the release runtime and authoritative tests, and runs unittest discovery against `tests-source/tests` before packaging. The manual ARM64 Test Bundle on `tests-and-docs` remains manual-only.
+
+### Verified branch heads
+
+- `main`: `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263`.
+- `feature-validation`: `66971e336206100bc6d0338221fe1b4fb61ec88f`.
+- `tests-and-docs`: `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+
+These are the heads verified immediately before this documentation-only change. Recheck live refs after the change; do not carry these SHAs forward as current once new commits are created.
+
+### Authoritative suite and CI
+
+- Nine test modules; **83 test methods**.
+- Latest confirmed run before this documentation change: [Tests #347](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49443462170), successful on exact `tests-and-docs` SHA `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+- The run passed dependency installation, compilation, and the full unit-test suite.
+- A fresh Tests workflow run must pass on the final documentation commit before this cleanup is considered closed.
+
+### Runtime synchronization invariant
+
+All 18 files under `intg_symphonyvp/` have identical Git blob SHAs on `main`, `feature-validation`, and `tests-and-docs`. Preserve this invariant. Do not copy tests into the runtime branches or make runtime-only changes directly on `tests-and-docs`.
+
+### Release workflow caveat
+
+The published v0.1.1 release remains unchanged. The release workflow now obtains tests from `tests-and-docs`, but that cross-branch checkout has not yet been validated by a new tag-triggered or Release-publication run. Do not claim that the modified release path has been exercised until such an authorized run succeeds.
+
+Historical test counts, branch heads, release checklists, and validation checkpoints earlier in this file are chronological records, not current instructions.

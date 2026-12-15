@@ -1,10 +1,9 @@
 # Post-release follow-ups
 
-**Current status (14 December 2026): CLOSED for v0.1.1.** All four tracked corrective items have been implemented and included in the published v0.1.1 release. Their historical planning records are retained below; older open checkboxes, branch heads, and release boundaries are snapshots from before publication and are not current instructions.
+**Corrective status:** CLOSED for v0.1.1. All four tracked corrective items are included in the published release. The planning records below are historical; their old branch heads, open checkboxes, and branch-policy statements are superseded by the current repository policy at the end of this file.
 
 **Published release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
-**Release source:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`  
-**Current development branches:** `feature-validation` at `196bfdf667ebfe2c3f01b2d0c586af298ac17ce2`; `tests-and-docs` at `b9589097382d06e3ecfe13bad3291f6f4beda349`.
+**Release source:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
 
 **Tracking status:** Open — identified after publication of v0.1.0  
 **Target:** Proposed v0.1.1 corrective release  
@@ -161,3 +160,25 @@ Item 1's corrected physical Remote range/write check remains outstanding and mus
 **Remaining validation distinctions:** Do not infer live Symphony VP checks of all corrected boundaries/lifecycle cases or physical Remote package lifecycle validation from unit tests or the successful ARM64 build. Record these only after they are actually performed. Simulator validation is also separate.
 
 The next phase is repository hygiene and branch ancestry review, not new feature implementation. Keep the established branch policy and do not merge, delete, rewrite, force-push, tag, or publish without explicit approval.
+
+
+---
+
+## Current repository policy — 14 December 2026
+
+The test-suite ownership transition is complete. The corrective work tracked in this document remains closed for v0.1.1; this section records the current repository workflow rather than reopening those items.
+
+- `main`: release runtime and ARM64 release workflow only. No `tests/` directory or Tests workflow.
+- `feature-validation`: runtime implementation and validation only. No `tests/` directory or test workflow.
+- `tests-and-docs`: sole authoritative test suite, Tests CI, manual ARM64 Test Bundle, development documentation, and byte-identical runtime mirror.
+- Runtime changes are made on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`; tests and engineering documentation are maintained only on `tests-and-docs`.
+- The ARM64 release workflow on `main` checks out `tests-and-docs`, records the exact test-suite revision, and runs that suite before packaging.
+- The nine test modules contain 83 test methods. Tests workflow [#347](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49443462170) passed all 83 tests and compilation on exact `tests-and-docs` SHA `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+- All 18 runtime files were verified byte-identical across the three branches at the recorded baseline.
+
+Current branch heads at the start of this documentation cleanup were:
+- `main`: `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263`.
+- `feature-validation`: `66971e336206100bc6d0338221fe1b4fb61ec88f`.
+- `tests-and-docs`: `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
+
+Recheck live heads after the documentation commit. Do not treat historical branch tables above as current. The updated cross-branch test checkout in the release workflow still needs validation by an authorized tag-triggered or Release-publication run; the published v0.1.1 assets and release tag are not changed by this documentation work.
