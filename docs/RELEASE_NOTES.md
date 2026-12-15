@@ -1,6 +1,5 @@
 # Symphony VP Integration v0.1.1
 
-<badge> </badge>
 **Published:** 14 December 2026  
 **Release:** https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1  
 **Source commit:** `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`
