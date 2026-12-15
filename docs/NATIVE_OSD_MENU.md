@@ -30,11 +30,20 @@ Activity-specific physical assignments remain independently configurable. Existi
 
 The temporary `.osd_menu` native Button entity has been removed. The factory now registers exactly one first-class Symphony OSD Remote. Its existing `MENU` command uses the same guarded `GET /api/menu` then explicit open/close implementation; the temporary Button introduced no unique API behavior.
 
-### Physical validation
+### Physical validation and two-page UI acceptance
 
-The user has now confirmed that the Symphony Remote entity's physical Remote buttons work. This supersedes the earlier report of missing command receipts and an unavailable Remote. The Remote 3 physical Menu identifier is additionally confirmed by the live button-layout response supplied in this session.
+The user confirmed that the first-class Symphony OSD Remote's physical commands work on the actual Unfolded Circle Remote. The earlier report of missing command receipts and an unavailable Remote is superseded.
 
-The simulator's Remote entity support has also since been implemented and physically-independent command-path testing is available. Keep simulator validation distinct from actual Remote 3 validation.
+The user also ran the updated integration on the physical Remote and visually accepted the two-page layout:
+
+- **Page 1 — OSD:** BACK and MENU icon controls at the top; directional navigation pad with a dedicated OK center below.
+- **Page 2 — Menu Controls:** large OPEN and CLOSE text controls.
+- Both pages use the agreed 4×6 grid.
+- All nine simple commands remain represented and the UI command bindings cover the complete command inventory.
+
+The simulator's Remote entity support was implemented and simulator command-path validation passed. That evidence is separate from the actual Remote test.
+
+This confirms the user-visible Remote command path and page rendering. It does not claim exhaustive testing of every API failure/edge case or physical Activity editor selection/widget/sequence workflow.
 
 ### Current implementation state
 
