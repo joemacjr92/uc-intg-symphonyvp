@@ -1,21 +1,17 @@
 # Post-release follow-ups
 
-## Current repository and follow-up status — 14 December 2026
+## Current v0.2.0 release preparation — 15 December 2026
 
-The four corrective items tracked below are **closed for v0.1.1**. Historical unchecked validation items and branch instructions in the original planning record must not be interpreted as current assignments; see [HANDOFF.md](HANDOFF.md) for the authoritative current baseline.
+The v0.1.1 corrective tracker below is closed and retained as history. The current release-preparation checkpoint is [HANDOFF.md](HANDOFF.md).
 
-| Branch | Current HEAD | Purpose |
-|---|---|---|
-| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Published/release-ready runtime and ARM64 release workflow |
-| `feature-validation` | `66971e336206100bc6d0338221fe1b4fb61ec88f` | Active runtime development and validation |
-| `tests-and-docs` | Live head — recheck at task start | Sole authoritative tests, test CI, engineering docs, and byte-identical runtime mirror |
+- Native OSD Remote is implemented, simulator command-path validated, and physically validated on the Unfolded Circle Remote.
+- The two-page 4×6 OSD/Menu Controls layout has been visually accepted on the physical Remote.
+- The temporary Menu Button was removed; no OSD state sensor or duplicate entity was added.
+- The authoritative suite contains 106 tests. Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed on exact commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
+- Version metadata and release documentation are being prepared for v0.2.0 on `feature-validation` and `tests-and-docs`.
+- The current preparation does not authorize promotion to `main`, tag creation, release publication, force-pushes, branch deletion or manual workflow dispatch. Each remains a separate approval gate.
+- Keep `main`'s production ARM64 release workflow intact. Promote runtime changes selectively; never merge `tests-and-docs` wholesale into a runtime branch.
 
-- `main` is release-only; `feature-validation` is the runtime development branch; `tests-and-docs` owns tests, test CI, engineering docs, and the byte-identical runtime mirror.
-- At the last local audit, the clone was clean and on `main`; local `main` and `feature-validation` matched GitHub. This handoff update advanced remote `tests-and-docs`, so fast-forward the local docs branch before working on it. GitHub has no open pull requests.
-- All 16 runtime files are byte-identical across the three branches.
-- Tests workflow [#358](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49449301846) passed on exact `tests-and-docs` HEAD `503a0b7a3a6f467fb76e2b7a685664f6ed3ec781` (83-test suite). The latest documentation commit is covered by Tests workflow [#368](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49454105318), currently in progress on exact HEAD `873a278e8587ea82bf1a03787d4d5972c0a37a54`; check its conclusion before starting implementation.
-- The next planned initiative is Native OSD Menu and Navigation Support (investigation/design first); see [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md). This does not reopen the completed v0.1.1 corrective tracker or authorize runtime changes by itself.
-- Do not merge, rebase, reset, force-push, delete branches, tag, or publish without explicit approval. Never merge `tests-and-docs` wholesale into a runtime branch.
 
 ---
 
