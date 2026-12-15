@@ -1,16 +1,38 @@
 # Post-release follow-ups
 
-## Current v0.2.0 release preparation — 15 December 2026
+## Current checkpoint — v0.2.0 published; next OSD capability investigation
 
-The v0.1.1 corrective tracker below is closed and retained as history. The current release-preparation checkpoint is [HANDOFF.md](HANDOFF.md).
+**Recorded:** 15 December 2026  
+**Release:** [Symphony VP Integration v0.2.0](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.2.0)
 
-- Native OSD Remote is implemented, simulator command-path validated, and physically validated on the Unfolded Circle Remote.
-- The two-page 4×6 OSD/Menu Controls layout has been visually accepted on the physical Remote. The test artifact used for that validation predates the 0.2.0 version bump; no v0.2.0 ARM64 package has been built.
-- The temporary Menu Button was removed; no OSD state sensor or duplicate entity was added.
-- The authoritative suite contains 106 tests. Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed on exact commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
-- Version metadata and release documentation are being prepared for v0.2.0 on `feature-validation` and `tests-and-docs`.
-- The current preparation does not authorize promotion to `main`, tag creation, release publication, force-pushes, branch deletion or manual workflow dispatch. Each remains a separate approval gate.
-- Keep `main`'s production ARM64 release workflow intact. Promote runtime changes selectively; never merge `tests-and-docs` wholesale into a runtime branch.
+The v0.2.0 release is published and the release-page description has been cleaned up. The previous v0.2.0 release-preparation checklist is closed.
+
+- Tag `v0.2.0` points to `ca7649dde979bbf155d84f3103afe02e88f8d3a4`.
+- ARM64 Release workflow #11 succeeded: [run #11](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657443399).
+- The ARM64 archive is attached to the release. A `.sha256` sidecar asset remains attached, but its embedded checksum was not independently verified; the checksum value was removed from the release description.
+- Tests workflow #462 passed compilation and all **106 tests** on exact `tests-and-docs` HEAD `799dc84dd8257a52b8f3f6c6ba54733c0eb10180`: [run #462](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657093604).
+- Simulator command-path validation and physical Unfolded Circle Remote validation passed.
+- The first-class OSD Remote is released with two 4×6 pages and nine commands. No OSD state sensor or separate Menu Button exists.
+
+### Branch synchronization
+
+The current GitHub trees were compared directly:
+
+- All 17 files under `intg_symphonyvp/` match byte-for-byte across `main`, `feature-validation`, and `tests-and-docs`.
+- `README.md`, `driver.json`, and `pyproject.toml` also match across all three branches.
+- No runtime sync from `main` to `feature-validation` is required.
+- The workflow difference is intentional: production `release-arm64.yml` stays on `main`; development `test-build-arm64.yml` stays on `feature-validation`; Tests CI and documentation stay on `tests-and-docs`.
+- Do not merge or reset branches merely to align their commit histories.
+
+### Next task
+
+Perform a **read-only investigation** of additional Symphony VP OSD/menu actions that could be exposed directly through the Remote. The user's motivating example is opening an information/status screen directly without first opening the menu.
+
+Inspect the Symphony VP source/API to identify externally callable actions, distinguish stable API commands from internal UI behavior, and document evidence in `docs/NATIVE_OSD_MENU.md` (and `docs/DECISIONS.md` if a decision is needed). Do not implement new commands until findings and proposed scope have been reviewed and approved.
+
+Keep the current nine-command OSD Remote, physical mappings, Activities, and no-sensor decision unchanged during the investigation. Do not add generic OSD page/content handling or speculative commands.
+
+See [HANDOFF.md](HANDOFF.md) for the full current branch state, validation details, safety boundaries, and next-step procedure.
 
 
 ---
