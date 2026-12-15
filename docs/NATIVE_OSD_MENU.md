@@ -485,3 +485,32 @@ The user's intended direction is:
 - The simulator's successful command-path test does not automatically prove pixel-perfect UI rendering on Remote 3. Keep simulator UI evidence and physical Remote display evidence distinct.
 
 No implementation until the user agrees on the proposed layout. Do not alter command IDs, API behavior, physical mappings, Activity mappings, or add an OSD state sensor as part of the UI-only task unless separately approved.
+
+
+---
+
+## Approved two-page Remote UI layout — 15 December 2026
+
+The user approved the two-page design and the layout is now implemented.
+
+### Page 1 — Navigation
+
+- 4 columns × 6 rows; page ID `navigation`, display name `OSD`.
+- Top row: BACK and MENU, each an icon button spanning 2×1 cells.
+- Directional cross: UP (2×1), LEFT (1×2), OK (2×2), RIGHT (1×2), DOWN (2×1).
+- Icons: `uc:back`, `uc:menu`, `uc:up-arrow-bold`, `uc:left-arrow`, `uc:check`, `uc:right-arrow`, `uc:down-arrow-bold`.
+
+### Page 2 — Menu Controls
+
+- 4 columns × 6 rows; page ID `menu_controls`, display name `Menu Controls`.
+- OPEN and CLOSE are text buttons, each 2×2 cells, centered side by side.
+- These remain available as explicit deterministic controls, but are moved off the primary navigation page because MENU already provides the usual toggle.
+
+### Scope and validation
+
+- Only `UI_PAGES` changed in runtime `intg_symphonyvp/remote.py`.
+- All nine simple command IDs and their dispatch behavior are unchanged.
+- Physical button mappings, Activity behavior, API behavior, entity count, and no-sensor decision are unchanged.
+- Runtime was updated on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`; both branches have the same runtime blob SHA `588ab85350e3e347c17249277caf8d61dc794e9d`.
+- A focused regression test asserts both 4×6 pages, item types, icons/text, exact coordinates, dimensions, and complete nine-command UI coverage.
+- Automated tests/CI, simulator command validation, and actual Remote 3 visual rendering remain separate evidence. The simulator's command support does not establish the rendered page appearance; confirm page swiping and visual proportions on the physical Remote 3.
