@@ -7,13 +7,13 @@
 See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physical validation and the preparation plan.
 
 - Authoritative location: `tests-and-docs` only; **10 test modules and 106 test methods**.
-- Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all 106 tests on exact code/test commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049` (17.079 seconds for the test suite).
-- The exact tested commit includes the two-page OSD Remote layout regression test and all nine command bindings.
-- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` at the start of release preparation. Recheck after any runtime changes.
+- Tests workflow [#451](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49648254171) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `87b55ec9b4c66b839e8404e708200e9e46a51454` (17.283 seconds for the test suite).
+- The tested suite includes the two-page OSD Remote layout regression test and all nine command bindings.
+- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` during release preparation. Recheck after any runtime changes.
 - The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
-- The ARM64 test-build artifact installed for physical Remote testing was built before the 0.2.0 version bump (with 0.1.1 metadata). It validates the runtime implementation, not the v0.2.0 package. A v0.2.0 ARM64 build remains a separate gate requiring approval for manual workflow dispatch.
-- Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 test packaging and published release packaging as separate evidence categories.
-- The manual ARM64 Test Bundle and release workflows must not be dispatched without separate explicit approval.
+- The user has now confirmed that a v0.2.0 ARM64 package was built from the current code, installed on the Remote, and tested successfully on the physical Remote. The build is user-confirmed; no workflow run ID, artifact ID or checksum has been recorded in this document.
+- Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 package validation and published release packaging as separate evidence categories.
+- The v0.2.0 tag-triggered release build and publication remain separate release events.
 
 ## Native OSD Remote validation status
 
@@ -29,10 +29,11 @@ Do not infer exhaustive live API error handling or physical Activity command-pic
 
 ## Release preparation gates
 
-- [ ] Complete version metadata and README/release-note/documentation review on preparation branches.
+- [x] Complete version metadata and README/release-note/documentation review on preparation branches.
 - [ ] Recheck runtime parity after all preparation edits.
 - [ ] Confirm latest Tests CI passes after docs changes and record exact SHA/test count.
 - [ ] Review runtime-only promotion diff against `main`; preserve the production release workflow and tests-removed policy.
+- [x] User-confirmed v0.2.0 ARM64 build, installation and physical Remote validation.
 - [ ] Obtain separate approval before promoting to `main`.
 - [ ] Obtain separate approval before creating the v0.2.0 tag.
 - [ ] Obtain separate approval before publishing the GitHub Release.
