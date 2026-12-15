@@ -1358,3 +1358,33 @@ The current implementation leaves framework logger levels untouched and installs
 - `ucapi.api` Core event messages containing both `"msg": "entity_change"` and `"cat": "ENTITY"`.
 
 Other framework DEBUG messages remain visible when `UC_LOG_LEVEL=DEBUG`, including command dispatch and control interaction diagnostics. INFO and higher telemetry records are not filtered. Sensor telemetry and entity updates are unchanged.
+
+
+---
+
+# Handoff update — Remote 3 MENU mapping and diagnostic Button removal (15 December 2026)
+
+## Current state
+
+The Remote 3's actual button layout was queried successfully from `http://10.0.0.86/api/cfg/device/button_layout`. Its keypad layout confirms the hamburger Menu button identifier is `MENU`, icon `uc:menu`, display name `Menu`. The pinned UCAPI 0.8.0 `Buttons` enum supports `Buttons.MENU`.
+
+The Symphony OSD Remote default mapping is now:
+- Remote 3 `MENU` → Symphony `MENU` toggle.
+- `BACK` → `BACK`.
+- D-pad directions → matching navigation commands.
+- `DPAD_MIDDLE` → `OK`.
+- `HOME` remains unmapped.
+
+The user has confirmed physical Remote buttons work. The UC Simulator has since gained Remote entity support and the user has successfully tested the local Symphony instance.
+
+## Cleanup performed
+
+The temporary `.osd_menu` ButtonEntity has been removed. The factory registers only the first-class OSD Remote. Its existing guarded `MENU` command provides the same open/close toggle, so no separate Button entity is needed. The OSD state sensor remains out of scope.
+
+## Branch and validation policy
+
+- Runtime change: `feature-validation`.
+- Byte-identical runtime mirror: `tests-and-docs`.
+- Unit tests and documentation: `tests-and-docs` only.
+- `main`, release tags, releases, and manual ARM64 workflows remain untouched.
+- Verify the full authoritative test suite and runtime blob parity after this update.
