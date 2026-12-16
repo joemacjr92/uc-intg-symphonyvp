@@ -1,101 +1,65 @@
-# Current handoff — Dashboard overlay implementation complete; release preparation next
+# Current handoff — v0.3.0 release preparation
 
 **Recorded:** 16 December 2026  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-## Current branch state
+## Current release-preparation state
 
-| Branch | HEAD | Purpose / status |
+The user approved **v0.3.0**. This is approval for release preparation and version metadata only; it is **not** approval to create a tag, publish a GitHub Release, or manually dispatch a workflow.
+
+| Branch | Verified baseline before this documentation update | Purpose |
 |---|---|---|
-| `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow; unchanged by Dashboard overlay work |
-| `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime development branch; contains the Dashboard overlay commands |
-| `tests-and-docs` | Current documentation branch HEAD (recheck live); validated runtime/test baseline: `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, documentation and byte-identical runtime mirror |
+| `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow |
+| `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime development; contains native Dashboard overlay commands |
+| `tests-and-docs` | `5165d79f54840d851b81d13e9ba30aa081f2d3e9` | Authoritative tests, CI, docs, and runtime mirror |
 
-A live Git tree comparison confirms all **17 runtime files** under `intg_symphonyvp/` are byte-identical between `feature-validation` and `tests-and-docs`. Relative to `main`, only `intg_symphonyvp/device.py` and `intg_symphonyvp/remote.py` differ; these are the intended Dashboard overlay runtime changes. Do not synchronize branch histories or merge `tests-and-docs` wholesale.
+Version metadata is now **0.3.0** in both `driver.json` and `pyproject.toml` on `feature-validation` and `tests-and-docs`. The updates were applied independently to both branches; verify the latest branch heads and metadata before further writes.
 
-## Completed — direct native Dashboard overlay commands
+## v0.3.0 runtime scope
 
-Symphony VP v0.9.4 exposes:
-- Open: `POST /api/menu/open` with JSON body `{"page":"dashboard"}`.
-- Close: `POST /api/menu/close`.
+The only runtime changes relative to `main` are the intended native Dashboard overlay commands in:
+- `intg_symphonyvp/device.py`: explicit open/close calls through the shared menu lock and API client; open posts `/api/menu/open` with `{"page":"dashboard"}`; close posts `/api/menu/close`.
+- `intg_symphonyvp/remote.py`: adds `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` to the existing OSD Remote simple-command list and dispatch.
 
-The integration adds two explicit simple commands to the existing first-class OSD Remote:
-- `DASHBOARD_OPEN`
-- `DASHBOARD_CLOSE`
+No additional Remote entity, Button entity, OSD state sensor, visible OSD page controls, or toggle was added. The existing nine OSD commands, two-page layout, physical mappings, and Activity behavior remain unchanged. The native Symphony Dashboard overlay is distinct from the integration's embedded Live Dashboard Web View.
 
-These open/close Symphony VP's native on-screen Dashboard overlay. They are distinct from the integration's embedded browser-based Live Dashboard Web View.
+All 17 runtime files were previously verified byte-identical between `feature-validation` and `tests-and-docs`. Recheck this after all final commits.
 
-Design constraints preserved:
-- Commands use the existing OSD Remote and shared device/API layer.
-- No new Remote entity, Button entity, or OSD state sensor.
-- Dashboard commands are simple commands, not extra visible OSD UI controls.
-- Existing nine OSD commands, two-page layout, physical mappings and Activity behavior remain unchanged.
-- Open and close remain separate explicit actions, not a toggle.
+## Validation evidence
 
-Runtime commits:
-- `feature-validation`: `dd6be423e18b1cdc9933602b06fb66a8f149d8d1`.
-- `tests-and-docs`: runtime mirror plus tests/docs at `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b`.
-- Runtime blob SHAs: `device.py` `e7c854502aea616622f34c62a6b7f3c77c35a2b5`; `remote.py` `8f0b0889e5f968653b7732ea0a66c736d3addf9a`.
+- Integration Tests workflow #49875834283 passed on the previous `tests-and-docs` head with **111 unit tests**. It predates the 0.3.0 metadata/docs edits; rerun the authoritative workflow on the final state.
+- UC Simulator regression workflow #49874674897 passed **60 tests**. The regression covers separate Remote panels and per-entity dispatch. The user personally confirmed both registered test devices exposed working Dashboard commands.
+- Physical Remote/live Symphony VP validation of the two Dashboard commands is not yet recorded.
+- No ARM64 package containing this new runtime has been built/installed.
+- No v0.3.0 tag or GitHub Release exists.
 
-## Automated and simulator validation
+## Release workflow and v0.2.0 record
 
-### Symphony integration
-- Latest Tests workflow [#49859303879](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49859303879) passed on exact `tests-and-docs` HEAD `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b`.
-- Dependency installation and source compilation passed.
-- **111 unit tests passed**.
-- Tests cover Dashboard open/close API method, paths, body, response/failure behavior, and dispatch through the existing OSD Remote. The Dashboard commands are not added as visible UI controls.
+The production workflow remains `.github/workflows/release-arm64.yml` on `main`. Its tag-push and `release.published` events are separate: the tag event builds/validates an artifact; publishing the Release triggers asset attachment. Manual dispatch requires an explicit `target_ref` and does not publish assets.
 
-### UC Simulator
-- Simulator repository: [joemacjr92/uc-simulator](https://github.com/joemacjr92/uc-simulator).
-- A focused two-Remote regression test was added on simulator branch `tests-and-docs`, commit `1510f0cbddad5d73ae042090dc673d6fbfe5b0ba`.
-- Simulator CI [run #49874674897](https://github.com/joemacjr92/uc-simulator/actions/runs/49874674897) passed: **60 tests**, plus Python syntax validation.
-- The regression verifies separate panels and command buttons for two Remote entities and verifies a command clicked on the second panel dispatches with the second entity ID.
-- **User-confirmed simulator validation:** with two registered test devices, the Dashboard buttons were located and worked. This resolves the reported concern that only one device's Remote buttons were being created.
-- Earlier inspection of the simulator's multi-Remote implementation found per-entity registries and callbacks; the regression test now protects that behavior.
+The v0.2.0 GitHub Release is published and has both archive and checksum assets. GitHub's asset API reports the archive digest as:
+`sha256:918862222aebdd42f13bba0f24512942d497972048f4d2ddb318b2c4656bdec4`.
+The earlier checksum recorded in this document's historical release notes was incorrect and has been corrected. The `.sha256` sidecar content itself was not independently retrieved during this audit.
 
-### Still not validated
-- Physical Unfolded Circle Remote operation of `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` against live Symphony VP.
-- ARM64 release package build/install from the new runtime.
-- New GitHub tag and published release assets.
+## Remaining sequence
 
-Do not represent simulator validation as physical Remote or live-device validation.
-
-## Release preparation — next task
-
-The published production baseline remains **v0.2.0**:
-- `main` is still `ca7649dde979bbf155d84f3103afe02e88f8d3a4`.
-- `driver.json` and `pyproject.toml` on `main` both report version `0.2.0`.
-- No new version bump, promotion to `main`, tag, release, or ARM64 package build has been performed for the Dashboard overlay commands.
-- The next release version has not yet been agreed in this handoff. The additive Dashboard overlay feature may warrant a minor version increment (likely v0.3.0), but verify with the user before changing version metadata.
-
-The production workflow on `main` is `.github/workflows/release-arm64.yml`. It supports:
-1. A `v*` tag push: selects the tag commit, checks tag/version consistency, installs dependencies, compiles and runs the authoritative tests from `tests-and-docs`, builds the ARM64 Remote package, validates the archive and checksum, and uploads a workflow artifact.
-2. A `release.published` event: runs the package job for the release tag and then attaches the validated archive and `.sha256` file to the published GitHub Release.
-3. Manual `workflow_dispatch` with a required `target_ref`: builds/tests a selected ref but does not publish release assets.
-
-The tag and Release publication are separate workflow events. Review the workflow end-to-end before acting so the package is built from the intended release commit and the assets are attached to the correct release.
-
-### Required release sequence for the next chat
-1. Re-read this handoff, `docs/TESTING.md`, `docs/DECISIONS.md`, and `docs/RELEASE_NOTES.md`; inspect the live GitHub state again.
-2. Confirm the intended release version with the user (do not assume the version).
-3. Review the full `feature-validation` versus `main` runtime diff. It should be limited to the intended Dashboard overlay feature; verify all metadata/docs needed for the release are correct.
-4. Prepare a runtime-only promotion to `main` using the repository's established PR/review process. Preserve the production release workflow on `main`; do not merge `tests-and-docs` wholesale or alter branch history to force alignment.
-5. Keep tests/docs on `tests-and-docs` and ensure all 17 runtime files remain byte-identical between `feature-validation` and `tests-and-docs`.
-6. Run and verify the authoritative Tests workflow against the final source/test state.
-7. Obtain/record any required physical Remote validation, or clearly document its absence if the user elects to proceed based on simulator and automated evidence.
-8. Only after the user explicitly approves the release actions, create the agreed version tag from the approved `main` commit. Verify the tag points to that exact commit and monitor the tag-triggered package workflow.
-9. Publish the GitHub Release for that tag only after the tag build succeeds; monitor the `release.published` workflow and verify both package and checksum assets are attached.
-10. Verify the published release, asset names, checksum, tag target SHA and workflow conclusions. Update release notes and this handoff with exact evidence.
+1. Recheck live branch heads and verify version metadata on both development branches.
+2. Verify the 17-file runtime mirror remains byte-identical.
+3. Create a clean promotion branch from the current `main` head, carrying only `device.py`, `remote.py`, `driver.json`, and `pyproject.toml`; do not merge divergent branch histories.
+4. Open a reviewable PR to `main`; verify its diff contains only those intended files and preserves `.github/workflows/release-arm64.yml`.
+5. Run authoritative CI against the final `tests-and-docs` state and verify its exact commit.
+6. Decide/record whether physical Remote validation is required before release. Do not represent simulator validation as physical validation.
+7. Build and validate the ARM64 package from the exact approved release commit using the established workflow, only after the required approval for the workflow action.
+8. Obtain separate explicit approval before creating the v0.3.0 tag and before publishing the GitHub Release. Verify tag target SHA, both workflow events, archive/checksum assets, and digest.
 
 ## Repository guardrails
 
-- Runtime implementation changes: `feature-validation`; mirror all changed runtime files byte-for-byte to `tests-and-docs`.
-- Tests, CI and engineering docs: `tests-and-docs`.
-- `main` is the production release branch and currently remains the published v0.2.0 baseline.
-- Do not merge `tests-and-docs` wholesale into `main` or a runtime branch.
-- Do not merge, rebase, reset, force-push, delete branches, create tags, publish releases, or manually dispatch the ARM64 workflow without explicit user approval.
-- Preserve the production `release-arm64.yml` workflow on `main`.
-- GitHub is authoritative; verify branch heads and exact SHAs before every operation. Do not assume the local Windows checkout is current or clean.
+- Runtime implementation: `feature-validation`; mirror runtime files byte-for-byte to `tests-and-docs`.
+- Tests, CI, and engineering documentation: `tests-and-docs`.
+- `main` is production release branch. Do not merge `tests-and-docs` wholesale or merge the divergent feature branch directly.
+- No merge, rebase, reset, force-push, branch deletion, tag creation, Release publication, or manual ARM64 workflow dispatch without explicit user approval.
+- Preserve the production release workflow on `main`.
+- GitHub is authoritative. Verify live branch heads and exact SHAs before each operation. The local Windows worktree has not been inspected and must not be assumed clean/current.
 
 ---
 
