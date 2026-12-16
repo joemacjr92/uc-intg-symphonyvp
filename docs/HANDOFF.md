@@ -7,7 +7,7 @@
 
 - `main`: `ca7649dde979bbf155d84f3103afe02e88f8d3a4` — published v0.2.0 runtime.
 - `feature-validation`: `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` — active runtime development branch.
-- `tests-and-docs`: `8c9a23396e78e6241c4b4fba0b50b990a9161f0b` — authoritative tests, CI, documentation, and byte-identical runtime mirror.
+- `tests-and-docs`: live branch HEAD — authoritative tests, CI, documentation, and byte-identical runtime mirror (this handoff and the API notes were just updated there).
 - Extra branch `release/v0.2.0-runtime-promotion` still exists. Do not delete it without explicit approval.
 - Local Windows worktree was not inspected; GitHub is authoritative.
 
@@ -30,8 +30,8 @@ Workflow separation remains intentional:
 
 ## CI baseline
 
-- Latest Tests workflow on the current `tests-and-docs` HEAD passed: [workflow #466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49671147885).
-- Result: successful; authoritative Tests workflow.
+- Tests workflow #466 passed on the immediately preceding `tests-and-docs` baseline: [workflow #466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49671147885).
+- The documentation-only handoff/API updates trigger a fresh Tests workflow; verify its result before adding runtime changes. The first post-update run (#468) was observed in progress during this audit.
 - No push-triggered CI run was found for `feature-validation`; its ARM64 test-package workflow is manual and must not be dispatched unless separately approved.
 - v0.2.0 remains the published release. Do not modify `main`, create tags/releases, or dispatch a release build without explicit approval.
 
