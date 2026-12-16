@@ -339,6 +339,53 @@ class SymphonyVPDevice(PollingDevice):
         async with self._menu_lock:
             return await self._dashboard_action_unlocked("/api/menu/close")
 
+    async def toggle_dashboard(self) -> bool:
+        """Toggle the Dashboard based on a fresh, validated menu-state read.
+
+        A different OSD page is replaced by the Dashboard. It is not restored
+        when the Dashboard is subsequently closed.
+        """
+        async with self._menu_lock:
+            if not self.is_connected:
+                return False
+            try:
+                state = await self._client.get("/api/menu")
+            except Exception as err:
+                _LOG.warning(
+                    "[%s] Unable to read Dashboard state; toggle not sent: %s",
+                    self.name, err,
+                )
+                return False
+
+            if (
+                not isinstance(state, dict)
+                or type(state.get("open")) is not bool
+                or "page" not in state
+                or (
+                    state["page"] is not None
+                    and (
+                        not isinstance(state["page"], str)
+                        or not state["page"]
+                    )
+                )
+                or (not state["open"] and state["page"] is not None)
+            ):
+                _LOG.warning(
+                    "[%s] Dashboard state response has invalid 'open'/'page' fields; "
+                    "toggle not sent",
+                    self.name,
+                )
+                return False
+
+            dashboard_open = state["open"] and state["page"] == "dashboard"
+            if dashboard_open:
+                return await self._dashboard_action_unlocked("/api/menu/close")
+            # A closed menu, the box's own first OSD page (page=null), or any
+            # controller page all transition to the Dashboard overlay.
+            return await self._dashboard_action_unlocked(
+                "/api/menu/open", {"page": "dashboard"}
+            )
+
     async def toggle_menu(self) -> bool:
         """Toggle OSD from a fresh, validated menu-state read."""
         async with self._menu_lock:
