@@ -294,3 +294,10 @@ The first successful run exposed shell command substitution caused by literal ba
 - [ ] Preserve `tests.yml` and the shared package workflow.
 
 No workflow cleanup, branch merge, tag, release modification, official release dispatch, or additional manual build was performed during this documentation reconciliation. No Docker publishing was introduced.
+
+
+## Additional static finding — release workflow job summaries
+
+The source review also found six literal-backtick shell substitutions in `main/.github/workflows/release-arm64.yml`: three summary `echo` statements in the release-validation job and three in the publisher's success summary. They have the same cosmetic failure mode as the six statements corrected in the reusable package workflow: Bash attempts command substitution, emits command-not-found diagnostics, and can produce malformed job-summary text even though the enclosing block may still return success.
+
+This is not a package/publish integrity defect, and no workflow file was changed during this audit. Before the first approved official release-publisher run, remove the shell-interpreted backticks from those six summary statements (or use a safely quoted formatting method), then verify the resulting summaries during the first meaningful approved release run. Do not dispatch a release workflow solely to test this cosmetic correction.
