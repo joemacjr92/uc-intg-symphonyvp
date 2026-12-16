@@ -23,6 +23,7 @@ jobs:
     with:
       source_ref: ${{ inputs.source_ref }}
       artifact_name: symphonyvp-dev-${{ github.run_id }}-${{ github.run_attempt }}
-      tests_ref: 7ef4e05edff05298c622235f571447e57c79c8c7
+      # Follow the authoritative suite branch; the reusable workflow records the resolved commit SHA in the manifest.
+      tests_ref: tests-and-docs
       package_workflow_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
       reject_main_ancestry: true
