@@ -366,3 +366,25 @@ No workflow dispatch, tag, release, or asset modification was performed for this
 - [ ] Verify validation, tests, ARM64 package, manifest, asset upload, downloaded asset comparison, and checksum.
 
 This is a public pre-release test of the release pipeline. Keep `v0.3.0` unchanged.
+
+
+## Final v0.3.1 release-workflow validation — 16 December 2026
+
+**Status: COMPLETE.** The user elected to leave v0.3.1 as published. It is a release-pipeline validation release with no runtime-code change compared with v0.3.0; it is not being reclassified or republished.
+
+- GitHub Release: [Symphony VP Integration v0.3.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.3.1), published 16 December 2026.
+- Release source/tag commit: `1e78b563f863ff776b3f23416117965edb4814c9`.
+- Official ARM64 Release workflow [#49899909000](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000): **success**. Tag-on-main validation, ARM64 package/test job, and release asset publisher all succeeded. The workflow's failure-summary job was correctly skipped.
+- Published assets:
+  - `intg-symphonyvp-0.3.1-arm64.tar.gz` — 16,613,203 bytes; SHA-256 `7f80c2c41e9ece45ff5633b4cb2c271cdeb41d61832ea53e1d67748f947da115`.
+  - `intg-symphonyvp-0.3.1-arm64.tar.gz.sha256` — uploaded sidecar (101 bytes).
+- The publisher workflow completed its same-run artifact publication and final asset verification. The Release API confirms both assets are present and reports the archive digest above.
+- Authoritative Tests workflow [#49902606187](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49902606187) passed on `tests-and-docs` commit `ea1dcad5849c3164ce5d09f39cf0968d15b8fd7a`. The successful redesigned manual ARM64 build [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466) separately validated all 111 unit tests and the ARM64 executable/package/manifest path.
+- Builder dependency: `docker.io/unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`. This is the Unfolded Circle ARM64 PyInstaller build environment, not a Symphony VP runtime image and not a Docker image published by this repository. The workflow uses an anonymous ARM64 pull with bounded retries and `--pull=never`; no Docker Hub credentials or secrets are required. The builder tag is deliberately independent of the integration version. No upstream-latest claim is made.
+- Release classification: GitHub currently reports `prerelease=false`. The user explicitly chose to leave v0.3.1 as published. Do not edit its classification, assets, tag, or release notes as part of this closure.
+
+### Closure and remaining boundaries
+
+The redesigned official release workflow is validated end-to-end. No further release build, tag, or workflow dispatch is needed for this documentation closure. The two legacy manual packaging workflows remain retained; deleting them still requires separate approval. The release-summary cosmetic fix should be observed during a future meaningful publisher run, not by creating a test release. Live-device and physical Remote validation remain separate from CI/package validation and are not claimed here.
+
+The release pipeline work is closed. Preserve the established branch policy: `main` is release runtime/workflows, `feature-validation` is active runtime development, and `tests-and-docs` is authoritative tests/docs plus byte-identical runtime mirror. No runtime source was changed by this documentation update.
