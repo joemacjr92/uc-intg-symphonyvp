@@ -3,33 +3,41 @@ name: Official ARM64 Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub Release tag to build and publish assets for (for example, v0.3.2)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: official-release-${{ github.event.release.tag_name }}
+  group: official-release-${{ github.event.release.tag_name || inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
   validate-release:
-    name: Verify published tag belongs to main
+    name: Verify release tag belongs to main
     runs-on: ubuntu-24.04
     outputs:
       source_ref: ${{ steps.verify.outputs.source_ref }}
       artifact_name: ${{ steps.verify.outputs.artifact_name }}
     steps:
-      - name: Check out published release tag
+      - name: Check out selected release tag
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
 
-      - name: Verify tag identity and main ancestry
+      - name: Verify tag identity, main ancestry, and release existence
         id: verify
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+          REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
@@ -40,7 +48,7 @@ jobs:
           TAG_SHA="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
           HEAD_SHA="$(git rev-parse HEAD)"
           [[ "$TAG_SHA" == "$HEAD_SHA" ]] || {
-            echo "Checkout does not resolve to the published tag commit." >&2
+            echo "Checkout does not resolve to the selected release tag commit." >&2
             exit 1
           }
 
@@ -50,15 +58,23 @@ jobs:
             exit 1
           fi
 
+          # Manual runs must target an already-published release; never create a release or tag here.
+          gh release view "$RELEASE_TAG" --repo "$REPOSITORY" >/dev/null
+
           ARTIFACT_NAME="symphonyvp-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "source_ref=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           {
             echo "## Official release validation"
-            echo "- Published release: \`$RELEASE_TAG\`"
-            echo "- Tag commit: \`$TAG_SHA\`"
-            echo "- Confirmed contained in \`main\`."
-            echo "- Release type: ${{ github.event.release.prerelease && 'pre-release' || 'normal release' }}"
+            echo "- Selected release: `$RELEASE_TAG`"
+            echo "- Tag commit: `$TAG_SHA`"
+            echo "- Confirmed contained in `main`."
+            echo "- Confirmed the GitHub Release already exists; this workflow will not create a tag or release."
+            if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+              echo "- Trigger: automatic published-release event."
+            else
+              echo "- Trigger: manual rebuild of an existing release."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   package:
@@ -135,9 +151,9 @@ jobs:
 
           {
             echo "## Release assets verified"
-            echo "- Release: \`$RELEASE_TAG\`"
-            echo "- Archive: \`$ARCHIVE\`"
-            echo "- Checksum: \`$CHECKSUM\`"
+            echo "- Release: `$RELEASE_TAG`"
+            echo "- Archive: `$ARCHIVE`"
+            echo "- Checksum: `$CHECKSUM`"
             echo "- Existing identical assets were preserved; missing assets were uploaded without clobbering."
             echo "- Downloaded release assets match the validated same-run package."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -153,14 +169,14 @@ jobs:
       - name: Report failed stage and recovery guidance
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
           VALIDATION_RESULT: ${{ needs.validate-release.result }}
           PACKAGE_RESULT: ${{ needs.package.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
         run: |
           {
             echo "## Official release workflow failed"
-            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- Release: `$RELEASE_TAG`"
             echo "- Tag validation: $VALIDATION_RESULT"
             echo "- Package and tests: $PACKAGE_RESULT"
             echo "- Release publication: $PUBLISH_RESULT"
