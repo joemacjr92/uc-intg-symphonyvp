@@ -1657,3 +1657,39 @@ The shared workflow change is committed on `tests-and-docs` at `a8b1b3a247e24dbd
 No secrets need to be created. The workflow changes are committed and require no user-side account setup. A successful ARM64 pull/build has not yet validated the retry behavior. Retries can recover from transient throttling, but cannot guarantee recovery if Docker Hub applies a longer shared-IP restriction; if that happens, inspect the pull logs before choosing a different registry/cache strategy.
 
 No workflow was dispatched as part of this correction. No tag or release was created or modified, and v0.3.0 and its assets remain untouched. Validate the new anonymous retry path during the next separately approved manual development build; retry the official v0.3.1 release only after the package path has been proven.
+
+
+## Current feature handoff — Dashboard Toggle (16 December 2026)
+
+The next runtime feature is DASHBOARD_TOGGLE on the existing Symphony VP OSD Remote. v0.3.1 remains published, working, and frozen; do not change its tag, release classification, assets, or notes.
+
+### Verified API contract and behavior
+
+Inspected the Symphony VP v0.9.4 API documentation, src/vpapi/vpapi.py, src/vpapi/vposd.py, and upstream tests/test_menu.py.
+
+- GET /api/menu reports open, owner, and page. Dashboard is uniquely identified by open: true and page: "dashboard". Regular controller pages report their page name; the box's own first page can report page: null.
+- If Dashboard is currently displayed, toggle calls the existing close endpoint.
+- If closed or any other OSD page is displayed, toggle opens Dashboard with POST /api/menu/open and {"page":"dashboard"}.
+- Opening Dashboard while another OSD page is open replaces that page. The previous page is not restored after closing Dashboard; vposd.Menu.open_dashboard() sets the page to Dashboard and clears its navigation stack.
+- Validate open as a real boolean and require page to be present and either null or a non-empty string. A closed menu must report page: null. Unknown/malformed state and state-read failure must not trigger an action.
+- Use the existing _menu_lock across read and action so Dashboard and regular MENU toggles cannot race. Do not retry ambiguous HTTP 503/timeouts.
+
+### Implementation
+
+- intg_symphonyvp/device.py: add toggle_dashboard() using the guarded state read and the existing explicit Dashboard action helper.
+- intg_symphonyvp/remote.py: add DASHBOARD_TOGGLE to the existing Remote simple commands and dispatch. Add a DASHBOARD visible control at the top of the existing Menu Controls page; retain OPEN and CLOSE beneath it.
+- No new Remote entity, no OSD state sensor, no changes to the primary Navigation page or physical button mapping.
+- Keep DASHBOARD_OPEN and DASHBOARD_CLOSE behavior unchanged.
+
+### Tests and validation
+
+Authoritative tests are being extended on tests-and-docs for Dashboard closed/open, other OSD page replacement, box page with null page, malformed/missing state, failed state reads, ambiguous action failures without retry, serialized rapid toggles, UI layout and command dispatch. Existing explicit Dashboard commands and regular MENU behavior must remain regression-tested.
+
+CI status is pending until the Tests workflow runs on the updated tests-and-docs head. Simulator and physical Remote validation are separate from unit/CI evidence. At completion, record exact CI run/commit and byte-identity of runtime files. No ARM64 build is needed merely to test this feature.
+
+### Guardrails
+
+- feature-validation: active runtime development.
+- tests-and-docs: authoritative tests/CI/docs and byte-identical runtime mirror.
+- main: untouched.
+- No merge, tag, release, manual ARM64 dispatch, or v0.3.1 asset modification without separate explicit approval.
