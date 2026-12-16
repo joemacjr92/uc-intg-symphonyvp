@@ -1218,3 +1218,43 @@ No workflow was dispatched as part of this correction. No tag or release was cre
 The redesigned official release workflow is validated end-to-end. No further release build, tag, or workflow dispatch is needed for this documentation closure. The two legacy manual packaging workflows remain retained; deleting them still requires separate approval. The release-summary cosmetic fix should be observed during a future meaningful publisher run, not by creating a test release. Live-device and physical Remote validation remain separate from CI/package validation and are not claimed here.
 
 The release pipeline work is closed. Preserve the established branch policy: `main` is release runtime/workflows, `feature-validation` is active runtime development, and `tests-and-docs` is authoritative tests/docs plus byte-identical runtime mirror. No runtime source was changed by this documentation update.
+
+
+## Dashboard Toggle feature validation — 16 December 2026
+
+### Required behavior
+
+DASHBOARD_TOGGLE is a Dashboard-specific toggle, not a generic menu toggle:
+
+| GET /api/menu state | Expected action |
+|---|---|
+| open: false, page: null | Open Dashboard |
+| open: true, page: "dashboard" | Close Dashboard |
+| open: true, another non-empty page | Open Dashboard, replacing the current OSD page |
+| open: true, page: null | Open Dashboard (the box's own first OSD page is displayed) |
+| Missing/malformed/inconsistent open or page | Fail without an open/close request |
+| State GET fails | Fail without an open/close request |
+
+The previous OSD page is not restored after Dashboard is closed. This follows the upstream vposd.Menu.open_dashboard() implementation, which changes the active page to Dashboard and clears the navigation stack.
+
+### Automated coverage
+
+The authoritative tests/test_remote.py suite covers:
+- Dashboard closed → open; Dashboard open → close.
+- Another OSD page open → replace it with Dashboard.
+- Box-owned first OSD page (page: null) → open Dashboard.
+- Missing, malformed, or inconsistent open/page values → no action.
+- State-read failure → no action.
+- Ambiguous HTTP 503 and timeout during open/close → one action attempt only.
+- Two rapid Dashboard toggles → serialized GET/action pairs, resulting in open then close.
+- Command inventory, Remote UI control placement, direct command dispatch and Activity SEND_CMD dispatch.
+- Existing explicit Dashboard OPEN/CLOSE and regular MENU toggle regression coverage.
+
+### Validation record
+
+- Runtime development and mirror branches: feature-validation and tests-and-docs.
+- Tests workflow result: pending.
+- Runtime mirror byte-identity: pending final verification.
+- UC Simulator validation: pending.
+- Physical Remote/live Symphony VP validation: pending user test.
+- No ARM64 package build, release, tag, or main-branch change is required or authorized for this feature.
