@@ -319,73 +319,14 @@ No workflow code change is indicated by the artifact discrepancy: the replacemen
 
 ---
 
-## Authoritative release-workflow reconciliation — 16 December 2026
+## Current release-workflow checkpoint — 16 December 2026
 
-This section supersedes earlier workflow descriptions and pending-validation checklists in this document. The current implementation and run evidence below are authoritative.
+The complete workflow inventory, architecture, manual-dispatch instructions, trigger analysis, and cleanup recommendations are in [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md). This checkpoint supersedes earlier pending-validation statements in this document.
 
-### Workflow inventory and disposition
-
-| Branch | Workflow | Actual responsibility | Disposition |
-|---|---|---|---|
-| `main` | `.github/workflows/release-arm64.yml` — Official ARM64 Release | Published-release validation, reusable package call, same-run artifact publication | **KEEP** |
-| `main` | `.github/workflows/test-build-arm64.yml` — Manual ARM64 Development Build | Manual development-build entry point; defaults `source_ref` to `feature-validation`; artifact only | **KEEP** |
-| `tests-and-docs` | `.github/workflows/package-arm64.yml` — Package Symphony VP ARM64 | Shared tests, ARM64 packaging, archive/checksum/manifest validation and artifact upload | **KEEP** |
-| `tests-and-docs` | `.github/workflows/tests.yml` — Tests | Authoritative test-only CI on pushes, pull requests and manual dispatch | **KEEP** |
-| `feature-validation` | `.github/workflows/test-build-arm64.yml` — Build ARM64 Test Package | Legacy standalone manual ARM64 package workflow | **RETAIN TEMPORARILY; REDUNDANT CANDIDATE** |
-| `tests-and-docs` | `.github/workflows/build-test-bundle.yml` — Build ARM64 Test Bundle | Legacy standalone manual test-and-package workflow | **RETAIN TEMPORARILY; REDUNDANT CANDIDATE** |
-
-No workflow was deleted, disabled, or modified as part of this review. The four current workflows form the intended architecture. Keep `tests.yml`; it is not replaced by the ARM64 package workflow.
-
-The two legacy workflows are manual-only and do not publish GitHub Releases or Docker images. They overlap with the new development package path and can create confusingly different artifacts, but they do not share the official release trigger. Retain them until the replacement paths have adequate real-world validation and cleanup is separately approved.
-
-### Manual development build — correct GitHub UI selections
-
-1. Open **Actions → Manual ARM64 Development Build**.
-2. In **Use workflow from**, select **`main`**. This chooses the branch containing the dispatcher workflow definition.
-3. Leave the `source_ref` input at its default, **`feature-validation`**, unless a different development branch or commit is intentionally required.
-4. Run the workflow only after explicit approval for the ARM64 build.
-
-These are two different selectors. The workflow branch selector must be `main` because GitHub exposes `workflow_dispatch` using the workflow on the default branch. The `source_ref` input selects the runtime code to build and defaults to `feature-validation`. Selecting `feature-validation` in **Use workflow from** instead invokes the legacy workflow on that branch; it does not select the runtime source for the new dispatcher.
-
-The dispatcher invokes `package-arm64.yml` from `tests-and-docs`. The reusable workflow checks out the selected runtime source, rejects a source commit already contained in `main`, checks out the authoritative tests from `tests-and-docs`, compiles and runs them, builds the ARM64 executable, validates the install bundle and extracted archive, creates the SHA-256 sidecar and build manifest, and uploads one source-qualified Actions artifact. It does not publish a Release, attach release assets, or publish Docker images.
-
-### Official release publishing
-
-The official workflow is on `main` and is triggered only by `release.published` (including prereleases). It checks that the published tag resolves to the checked-out commit and that the commit is contained in `main`. It calls the reusable package workflow once with the exact tag, which also validates tag/version consistency.
-
-The publisher downloads the exact artifact produced by that same workflow run; it does not rebuild. It verifies the local checksum, preserves existing byte-identical release assets, fails rather than overwriting conflicting assets, uploads only missing archive/checksum assets without clobbering, then downloads both release assets again and compares them with the same-run files and rechecks the checksum. The manifest remains in the Actions artifact and is not attached to the public Release. Only the publisher has `contents: write`; build/package jobs are read-only.
-
-A failed publication can leave an already-published Release without its package assets. Do not use or modify v0.3.0 to test publication. Any real release/tag/publish test requires separate explicit approval.
-
-### First successful execution of the redesigned manual path
-
-Manual ARM64 Development Build run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466) succeeded. This was dispatched from `main`, with `source_ref=feature-validation`, and exercised the new dispatcher and shared reusable workflow.
-
-- Runtime source SHA: `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`.
-- Reusable workflow: `tests-and-docs/.github/workflows/package-arm64.yml` at `c00c3aa610b684216ea1ba9ebe6b62117c34dd94`.
-- Authoritative test-suite checkout: `tests-and-docs` at `c00c3aa610b684216ea1ba9ebe6b62117c34dd94`.
-- Compilation succeeded and all **111 unit tests passed**.
-- The produced executable was verified as ELF 64-bit LSB, ARM aarch64.
-- The install bundle and extracted archive checks passed; the SHA-256 sidecar verified.
-- Actions artifact: [`symphonyvp-dev-49890471466-1-feature-validation-4c1040bc`](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466).
-- Archive: `intg-symphonyvp-0.3.0-arm64.tar.gz`.
-- Archive SHA-256: `7e3074e5f38519d9e04190d20ea84f1f8bf5025f625807f81118bb784e9461bc`.
-- Artifact contents: archive, `.sha256` sidecar, and `build-manifest.json`.
-
-This run validates the new manual dispatcher, cross-branch reusable workflow invocation, authoritative test checkout, ARM64 package creation, manifest upload, and source-qualified artifact naming. It is not release-publisher validation.
-
-### Job-summary correction
-
-The first successful run exposed shell command substitution caused by literal backticks in six summary `echo` statements. The correction is committed on `tests-and-docs` as `79c2f3fc874f2ae6efb8d41fc60c773e6d17d175` (`fix(ci): prevent shell substitution in build summary`). It removes the shell-interpreted backticks. This cosmetic correction has **not** yet been validated in a subsequent run; validate it during the next meaningful development build rather than dispatching a build solely for this change.
-
-### Remaining validation and cleanup gates
-
-- [x] Static review of the new release, manual dispatcher and reusable package workflow.
-- [x] Successful execution of the redesigned manual workflow from `main`, with `feature-validation` as source.
-- [x] 111 unit tests, ARM64 executable, archive, checksum and manifest validated in run #49890471466.
-- [ ] Validate the six-line job-summary correction in commit `79c2f3f` during the next meaningful development build.
-- [ ] Validate official release publication end-to-end using a separately approved test release/tag; do not touch v0.3.0.
-- [ ] Obtain separate approval before deleting either legacy packaging workflow.
-- [ ] Preserve `tests.yml` and the shared package workflow.
-
-No workflow cleanup, branch merge, tag, release modification, official release dispatch, or additional manual build was performed during this documentation reconciliation. No Docker publishing was introduced.
+- The three-workflow architecture is implemented: official release publisher and manual dispatcher on `main`, reusable package workflow on `tests-and-docs`.
+- `tests-and-docs/.github/workflows/tests.yml` remains the authoritative test-only CI workflow and must be kept.
+- The redesigned manual workflow passed run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466): dispatcher `main`, source `feature-validation` at `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`, 111 tests passed, ARM64 package and manifest validated, archive checksum `7e3074e5f38519d9e04190d20ea84f1f8bf5025f625807f81118bb784e9461bc`.
+- The six summary echo statements were corrected in commit `79c2f3fc874f2ae6efb8d41fc60c773e6d17d175`; validate that correction during the next meaningful development build.
+- The official release publisher has only static source review, not end-to-end publication validation. Do not use or modify v0.3.0 for testing; any test release/tag requires explicit approval.
+- Legacy `feature-validation/test-build-arm64.yml` and `tests-and-docs/build-test-bundle.yml` remain temporarily. Removal requires replacement validation and separate approval.
+- No workflow cleanup, tag, release, merge, Docker publish, or runtime change was performed in this documentation reconciliation.
