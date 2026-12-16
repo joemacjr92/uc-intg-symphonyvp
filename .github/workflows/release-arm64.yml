@@ -1,251 +1,151 @@
-name: Release ARM64 Package
+name: Official ARM64 Release
 
 on:
-  push:
-    tags:
-      - "v*"
   release:
     types: [published]
-  workflow_dispatch:
-    inputs:
-      target_ref:
-        description: Branch, tag, or commit to build
-        required: true
-        default: main
-        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-arm64-${{ github.ref }}
+  group: official-release-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
-env:
-  PYTHON_VER: 3.11.12-0.3.0
-
 jobs:
-  package:
-    name: Test and build ARM64 Remote package
-    runs-on: ubuntu-24.04-arm
+  validate-release:
+    name: Verify published tag belongs to main
+    runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.metadata.outputs.version }}
-      release_tag: ${{ steps.source.outputs.release_tag }}
+      source_ref: ${{ steps.verify.outputs.source_ref }}
+      artifact_name: ${{ steps.verify.outputs.artifact_name }}
     steps:
-      - name: Select requested source
-        id: source
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_REF: ${{ github.ref_name }}
-          EVENT_RELEASE_TAG: ${{ github.event.release.tag_name }}
-          MANUAL_REF: ${{ inputs.target_ref }}
-        run: |
-          set -euo pipefail
-          case "$EVENT_NAME" in
-            push)
-              SOURCE_REF="$EVENT_REF"
-              RELEASE_TAG="$EVENT_REF"
-              ;;
-            release)
-              SOURCE_REF="$EVENT_RELEASE_TAG"
-              RELEASE_TAG="$EVENT_RELEASE_TAG"
-              ;;
-            workflow_dispatch)
-              SOURCE_REF="$MANUAL_REF"
-              RELEASE_TAG=""
-              ;;
-            *)
-              echo "Unsupported event: $EVENT_NAME" >&2
-              exit 1
-              ;;
-          esac
-          test -n "$SOURCE_REF"
-          echo "source_ref=$SOURCE_REF" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout selected source
+      - name: Check out published release tag
         uses: actions/checkout@v6
         with:
-          ref: ${{ steps.source.outputs.source_ref }}
+          ref: ${{ github.event.release.tag_name }}
           fetch-depth: 0
 
-      - name: Validate version metadata and release tag
-        id: metadata
+      - name: Verify tag identity and main ancestry
+        id: verify
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          SOURCE_REF: ${{ steps.source.outputs.source_ref }}
-          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          VERSION="$(python - <<'PY'
-          import json
-          import tomllib
-          from pathlib import Path
-          driver = json.loads(Path("driver.json").read_text(encoding="utf-8"))
-          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
-          a, b = str(driver["version"]), str(project["project"]["version"])
-          if a != b:
-              raise SystemExit(f"Version mismatch: driver.json={a}, pyproject.toml={b}")
-          print(a)
-          PY
-          )"
-          if [[ "$EVENT_NAME" == "push" || "$EVENT_NAME" == "release" ]]; then
-            [[ "$RELEASE_TAG" =~ ^v[0-9]+[.][0-9]+[.][0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
-              echo "Unsupported version tag: $RELEASE_TAG" >&2; exit 1;
-            }
-            TAG_VERSION="${RELEASE_TAG#v}"
-            [[ "$TAG_VERSION" == "$VERSION" ]] || {
-              echo "Tag/version mismatch: $TAG_VERSION != $VERSION" >&2; exit 1;
-            }
-            TAG_SHA="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
-            [[ "$TAG_SHA" == "$(git rev-parse HEAD)" ]] || {
-              echo "Checkout does not match tag commit" >&2; exit 1;
-            }
-          elif git show-ref --verify --quiet "refs/tags/$SOURCE_REF" && [[ "$SOURCE_REF" == v* ]]; then
-            TAG_VERSION="${SOURCE_REF#v}"
-            [[ "$TAG_VERSION" == "$VERSION" ]] || {
-              echo "Manual tag/version mismatch: $TAG_VERSION != $VERSION" >&2; exit 1;
-            }
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
+            echo "Unsupported release tag: $RELEASE_TAG" >&2
+            exit 1
+          }
+
+          TAG_SHA="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          [[ "$TAG_SHA" == "$HEAD_SHA" ]] || {
+            echo "Checkout does not resolve to the published tag commit." >&2
+            exit 1
+          }
+
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$TAG_SHA" origin/main; then
+            echo "Refusing release: tag $RELEASE_TAG ($TAG_SHA) is not contained in main." >&2
+            exit 1
           fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Validated $SOURCE_REF at $(git rev-parse HEAD), version $VERSION" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check out authoritative test suite
-        uses: actions/checkout@v6
-        with:
-          repository: ${{ github.repository }}
-          ref: tests-and-docs
-          path: tests-source
+          ARTIFACT_NAME="symphonyvp-release-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "source_ref=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Official release validation"
+            echo "- Published release: `$RELEASE_TAG`"
+            echo "- Tag commit: `$TAG_SHA`"
+            echo "- Confirmed contained in `main`."
+            echo "- Release type: ${{ github.event.release.prerelease && 'pre-release' || 'normal release' }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Record test-suite revision
-        shell: bash
-        run: |
-          echo "Authoritative test suite: tests-and-docs at $(git -C tests-source rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
-
-      - name: Compile sources
-        run: python -m compileall -q intg_symphonyvp tests-source/tests
-
-      - name: Run unit tests
-        run: python -m unittest discover -s tests-source/tests -v
-
-      - name: Read driver metadata
-        shell: bash
-        run: |
-          set -euo pipefail
-          DRIVER_ID="$(jq -r .driver_id driver.json)"
-          VERSION="$(jq -r .version driver.json)"
-          [[ "$DRIVER_ID" != "null" && "$VERSION" != "null" ]]
-          echo "DRIVER_ID=$DRIVER_ID" >> "$GITHUB_ENV"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "ARCHIVE=intg-symphonyvp-$VERSION-arm64.tar.gz" >> "$GITHUB_ENV"
-
-      - name: Build ARM64 executable with Unfolded Circle PyInstaller image
-        shell: bash
-        run: |
-          set -euo pipefail
-          docker run --rm --name builder \
-            --platform=linux/arm64 \
-            --user="$(id -u):$(id -g)" \
-            -e DRIVER_ID="$DRIVER_ID" \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            "docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER" \
-            bash -c 'cd /workspace && \
-              python -m pip install -r requirements.txt && \
-              pyinstaller --clean --onedir --strip --name "intg-${DRIVER_ID}" \
-                --add-data driver.json:. \
-                --add-data intg_symphonyvp/web_control/static:intg_symphonyvp/web_control/static \
-                --collect-all zeroconf \
-                --collect-all aiohttp \
-                --collect-all ucapi \
-                --collect-all ucapi_framework \
-                --collect-submodules intg_symphonyvp \
-                intg_symphonyvp/__main__.py'
-
-      - name: Assemble and validate Remote install bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/bin
-          mv "dist/intg-$DRIVER_ID"/* artifacts/bin/
-          mv "artifacts/bin/intg-$DRIVER_ID" artifacts/bin/driver
-          cp driver.json artifacts/driver.json
-          test -x artifacts/bin/driver
-          test -f artifacts/driver.json
-          for asset in index.html app.js styles.css; do
-            test -s "artifacts/bin/_internal/intg_symphonyvp/web_control/static/$asset"
-          done
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          metadata = json.loads(Path("artifacts/driver.json").read_text(encoding="utf-8"))
-          assert metadata["driver_id"] == os.environ["DRIVER_ID"]
-          assert metadata["version"] == os.environ["VERSION"]
-          assert os.access("artifacts/bin/driver", os.X_OK)
-          PY
-          find artifacts -maxdepth 6 -type f -printf '%M %p\n' | sort | tee -a "$GITHUB_STEP_SUMMARY"
-
-      - name: Create archive, verify layout, and generate SHA-256
-        shell: bash
-        run: |
-          set -euo pipefail
-          tar czf "$ARCHIVE" -C "$GITHUB_WORKSPACE/artifacts" .
-          VERIFY_DIR="$(mktemp -d)"
-          tar xzf "$ARCHIVE" -C "$VERIFY_DIR"
-          test -x "$VERIFY_DIR/bin/driver"
-          test -f "$VERIFY_DIR/driver.json"
-          for asset in index.html app.js styles.css; do
-            test -s "$VERIFY_DIR/bin/_internal/intg_symphonyvp/web_control/static/$asset"
-          done
-          tar -tvzf "$ARCHIVE" | tee -a "$GITHUB_STEP_SUMMARY"
-          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
-          sha256sum --check "$ARCHIVE.sha256"
-
-      - name: Upload validated package as workflow artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-package-${{ steps.metadata.outputs.version }}
-          path: |
-            ${{ env.ARCHIVE }}
-            ${{ env.ARCHIVE }}.sha256
-          if-no-files-found: error
-          retention-days: 30
+  package:
+    name: Build and validate release package
+    needs: validate-release
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@tests-and-docs
+    with:
+      source_ref: ${{ needs.validate-release.outputs.source_ref }}
+      release_tag: ${{ needs.validate-release.outputs.source_ref }}
+      artifact_name: ${{ needs.validate-release.outputs.artifact_name }}
+      reject_main_ancestry: false
 
   publish:
-    name: Attach package to published GitHub Release
+    name: Attach validated package to GitHub Release
     runs-on: ubuntu-24.04
-    needs: package
-    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: [validate-release, package]
     permissions:
       contents: write
     steps:
-      - name: Download validated package
+      - name: Download exact package from this workflow run
         uses: actions/download-artifact@v7
         with:
-          name: release-package-${{ needs.package.outputs.version }}
+          name: ${{ needs.validate-release.outputs.artifact_name }}
           path: dist
 
-      - name: Attach archive and checksum to existing Release
+      - name: Verify and attach release assets without overwriting
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.package.outputs.release_tag }}
-          VERSION: ${{ needs.package.outputs.version }}
+          RELEASE_TAG: ${{ needs.validate-release.outputs.source_ref }}
+          ARCHIVE: ${{ needs.package.outputs.archive }}
           REPOSITORY: ${{ github.repository }}
-        shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="intg-symphonyvp-$VERSION-arm64.tar.gz"
+          CHECKSUM="$ARCHIVE.sha256"
           test -s "dist/$ARCHIVE"
-          test -s "dist/$ARCHIVE.sha256"
-          (cd dist && sha256sum --check "$ARCHIVE.sha256")
-          gh release view "$RELEASE_TAG" --repo "$REPOSITORY"
-          gh release upload "$RELEASE_TAG" "dist/$ARCHIVE" "dist/$ARCHIVE.sha256" --repo "$REPOSITORY" --clobber
+          test -s "dist/$CHECKSUM"
+          (cd dist && sha256sum --check "$CHECKSUM")
+
+          gh release view "$RELEASE_TAG" --repo "$REPOSITORY" --json assets >/dev/null
+          gh release view "$RELEASE_TAG" --repo "$REPOSITORY" --json assets --jq '.assets[].name' > dist/existing-assets.txt
+
+          VERIFY_DIR="$(mktemp -d)"
+          MISSING=()
+          for ASSET in "$ARCHIVE" "$CHECKSUM"; do
+            if grep -Fxq "$ASSET" dist/existing-assets.txt; then
+              mkdir -p "$VERIFY_DIR/$ASSET"
+              gh release download "$RELEASE_TAG" --repo "$REPOSITORY" \
+                --pattern "$ASSET" --dir "$VERIFY_DIR/$ASSET"
+              if ! cmp -s "dist/$ASSET" "$VERIFY_DIR/$ASSET/$ASSET"; then
+                echo "Release already contains $ASSET with different content; refusing to overwrite." >&2
+                exit 1
+              fi
+              echo "Existing asset is byte-identical; leaving it unchanged: $ASSET"
+            else
+              MISSING+=("dist/$ASSET")
+            fi
+          done
+
+          if (( ${#MISSING[@]} > 0 )); then
+            gh release upload "$RELEASE_TAG" "${MISSING[@]}" --repo "$REPOSITORY"
+          else
+            echo "Both release assets already exist and match this build; no upload needed."
+          fi
+
+          FINAL_DIR="$(mktemp -d)"
+          gh release download "$RELEASE_TAG" --repo "$REPOSITORY" \
+            --pattern "$ARCHIVE" --pattern "$CHECKSUM" --dir "$FINAL_DIR"
+          cmp "dist/$ARCHIVE" "$FINAL_DIR/$ARCHIVE"
+          cmp "dist/$CHECKSUM" "$FINAL_DIR/$CHECKSUM"
+          (cd "$FINAL_DIR" && sha256sum --check "$CHECKSUM")
+
+          {
+            echo "## Release assets verified"
+            echo "- Release: `$RELEASE_TAG`"
+            echo "- Archive: `$ARCHIVE`"
+            echo "- Checksum: `$CHECKSUM`"
+            echo "- Existing identical assets were preserved; missing assets were uploaded without clobbering."
+            echo "- Downloaded release assets match the validated same-run package."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Explain failed publication
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## Release publication failed"
+            echo "The GitHub Release remains published, but package attachment or verification did not complete."
+            echo "Inspect the failed step before retrying. Existing assets are never overwritten automatically."
+          } >> "$GITHUB_STEP_SUMMARY"
