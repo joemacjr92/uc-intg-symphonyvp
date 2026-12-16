@@ -373,25 +373,27 @@ After publishing, verify tag validation, pinned package workflow and test suite,
 The GitHub integration available during preparation is read-only for tag and release creation, so the tag/pre-release still needs to be created and published in GitHub. Do not point the tag at a later `main` commit; the version bump commit above is the prepared release source. No v0.3.0 asset or tag was modified.
 
 
-## Docker Hub authenticated builder pulls — 16 December 2026
+## Docker Hub anonymous builder-pull retry — 16 December 2026
 
-The v0.3.1 official release workflow failed twice at the ARM64 builder-image pull. The second attempt (run [#49899909000, attempt 2](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000/attempts/2)) returned Docker Hub's explicit response: `toomanyrequests: too many failed login attempts for username or IP address`. Tag validation, source/version checks, compilation, and all authoritative unit tests passed; PyInstaller and subsequent package/publish steps did not start. The exact public builder tag remains `unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`; it is intentionally unchanged.
+The v0.3.1 official release workflow failed twice at the ARM64 builder-image pull. The second attempt (run [#49899909000, attempt 2](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000/attempts/2)) returned Docker Hub's explicit response: `toomanyrequests: too many failed login attempts for username or IP address`. Tag validation, source/version checks, compilation, and all authoritative unit tests passed; PyInstaller and subsequent package/publish steps did not start. The exact public builder tag remains `unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`.
 
-### Implemented remediation
+### Corrected remediation
 
-- The shared reusable workflow on `tests-and-docs` now authenticates to Docker Hub with `docker/login-action@v3` immediately before the ARM64 build step, and logs out afterward.
-- The reusable workflow requires two secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
-- Both callers on `main` (official release and manual development dispatcher) pass those secrets explicitly to the reusable workflow.
-- The pinned package-workflow and authoritative-test revision in both callers is updated to the new immutable `tests-and-docs` commit: `49e4cfc97307b869e533b4a002f05a5f450946b5`.
-- No builder image, Python version, PyInstaller command, runtime source, release tag, or release asset was changed. No workflow was dispatched by this remediation.
+The initial authenticated-pull proposal was reversed because it would have introduced a Docker Hub account and mandatory repository secrets that the other project workflows do not require.
 
-### Required repository setup and validation
+The shared package workflow now:
+- Uses the existing public, pinned Unfolded Circle builder image anonymously.
+- Runs an explicit `docker pull --platform=linux/arm64` before the build.
+- Retries the pull up to five times, with bounded delays of 15, 30, 60, and 120 seconds between attempts.
+- Runs the builder with `--pull=never`, ensuring Docker does not silently perform a second un-retried pull.
+- Does not require Docker Hub credentials or repository secrets.
 
-Before another package run, add repository Actions secrets under **Settings → Secrets and variables → Actions**:
+The shared workflow change is committed on `tests-and-docs` at `a8b1b3a247e24dbd18713c9d7809f16113cf1273`. Both callers on `main` (official release and manual development dispatcher) now reference that immutable commit for the reusable workflow and authoritative test checkout, and no longer forward Docker Hub secrets:
+- Official release caller update: `a0b2c280b58f65bffda1a541e04711fdff5f8de1`.
+- Manual development caller update: `51e66be843a003f6eb47bf0d742713313bd2711e`.
 
-- `DOCKERHUB_USERNAME`: the Docker Hub account username.
-- `DOCKERHUB_TOKEN`: a Docker Hub access token with read-only/pull access to public images (not an account password and not a write-capable token).
+### Validation status and limitations
 
-The same credentials are used only by the shared packaging job for the builder-image pull. GitHub Actions does not expose the secret values in logs. Once the secrets exist, run the approved validation path; first verify the new manual dispatcher can pull/build, then use the official release retry only when its package inputs and release state are confirmed. Do not create another tag or release, overwrite assets, or rerun workflows without the user's explicit approval.
+No secrets need to be created. The workflow changes are committed and require no user-side account setup. A successful ARM64 pull/build has not yet validated the retry behavior. Retries can recover from transient throttling, but cannot guarantee recovery if Docker Hub applies a longer shared-IP restriction; if that happens, inspect the pull logs before choosing a different registry/cache strategy.
 
-**Current status:** workflow source changes are committed, but secret configuration and a successful authenticated ARM64 pull/build are still pending. Do not mark the Docker Hub remediation validated until a run demonstrates the authenticated pull and completes package validation.
+No workflow was dispatched as part of this correction. No tag or release was created or modified, and v0.3.0 and its assets remain untouched. Validate the new anonymous retry path during the next separately approved manual development build; retry the official v0.3.1 release only after the package path has been proven.
