@@ -25,6 +25,8 @@ class FakeMenuDevice:
     _menu_action_unlocked = SymphonyVPDevice._menu_action_unlocked
     open_menu = SymphonyVPDevice.open_menu
     close_menu = SymphonyVPDevice.close_menu
+    open_dashboard = SymphonyVPDevice.open_dashboard
+    close_dashboard = SymphonyVPDevice.close_dashboard
     toggle_menu = SymphonyVPDevice.toggle_menu
     send_menu_key = SymphonyVPDevice.send_menu_key
 
@@ -40,6 +42,29 @@ class FakeMenuDevice:
 class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
     def make_device(self):
         return FakeMenuDevice()
+
+    async def test_dashboard_device_actions_use_explicit_api_requests(self):
+        device = self.make_device()
+        self.assertTrue(await device.open_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/open", {"page": "dashboard"}
+        )
+
+        device._client.request.reset_mock()
+        self.assertTrue(await device.close_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/close", None
+        )
+
+    async def test_dashboard_api_failure_returns_false_without_retry(self):
+        device = self.make_device()
+        device._client.request.side_effect = SymphonyApiError(
+            "service unavailable", status_code=503
+        )
+        self.assertFalse(await device.open_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/open", {"page": "dashboard"}
+        )
 
     async def test_toggle_opens_when_menu_is_closed(self):
         device = self.make_device()
@@ -118,6 +143,8 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.device.open_menu = AsyncMock(return_value=True)
         self.device.close_menu = AsyncMock(return_value=True)
         self.device.toggle_menu = AsyncMock(return_value=True)
+        self.device.open_dashboard = AsyncMock(return_value=True)
+        self.device.close_dashboard = AsyncMock(return_value=True)
         self.device.send_menu_key = AsyncMock(return_value=True)
         config = SymphonyVPConfig("test_vp", "Test VP", "vp.local")
         self.remote = SymphonyVPRemote(config, self.device)
@@ -125,7 +152,10 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
     def test_command_inventory_and_default_mapping(self):
         self.assertEqual(
             SIMPLE_COMMANDS,
-            ["MENU_OPEN", "MENU_CLOSE", "UP", "DOWN", "LEFT", "RIGHT", "OK", "BACK", "MENU"],
+            [
+                "MENU_OPEN", "MENU_CLOSE", "UP", "DOWN", "LEFT", "RIGHT",
+                "OK", "BACK", "MENU", "DASHBOARD_OPEN", "DASHBOARD_CLOSE",
+            ],
         )
         mapped = {entry["button"]: entry["short_press"]["cmd_id"] for entry in BUTTON_MAPPING}
         self.assertEqual(
@@ -192,7 +222,7 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(
             {item["command"]["cmd_id"] for page in UI_PAGES for item in page["items"]},
-            set(SIMPLE_COMMANDS),
+            set(SIMPLE_COMMANDS) - {"DASHBOARD_OPEN", "DASHBOARD_CLOSE"},
         )
 
     def test_factory_registers_only_the_remote_entity(self):
@@ -252,6 +282,8 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
             ("MENU_OPEN", "open_menu", ()),
             ("MENU_CLOSE", "close_menu", ()),
             ("MENU", "toggle_menu", ()),
+            ("DASHBOARD_OPEN", "open_dashboard", ()),
+            ("DASHBOARD_CLOSE", "close_dashboard", ()),
             ("UP", "send_menu_key", ("up",)),
             ("DOWN", "send_menu_key", ("down",)),
             ("LEFT", "send_menu_key", ("left",)),
@@ -264,6 +296,23 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
                 result = await self.remote._handle_command(None, command, None)
                 self.assertEqual(result, StatusCodes.OK)
                 getattr(self.device, method).assert_awaited_with(*args)
+
+    async def test_dashboard_commands_dispatch_as_simple_and_activity_commands(self):
+        for command, method in (
+            ("DASHBOARD_OPEN", self.device.open_dashboard),
+            ("DASHBOARD_CLOSE", self.device.close_dashboard),
+        ):
+            with self.subTest(command=command):
+                direct = await self.remote._handle_command(None, command, None)
+                self.assertEqual(direct, StatusCodes.OK)
+                method.assert_awaited()
+
+                method.reset_mock()
+                activity = await self.remote._handle_command(
+                    None, Commands.SEND_CMD, {"command": command}
+                )
+                self.assertEqual(activity, StatusCodes.OK)
+                method.assert_awaited_once()
 
     async def test_send_cmd_wrapper_dispatches_simple_command(self):
         result = await self.remote._handle_command(
