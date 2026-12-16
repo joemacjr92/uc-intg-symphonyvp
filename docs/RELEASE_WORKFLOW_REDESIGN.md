@@ -1,0 +1,110 @@
+# Release workflow redesign — agreed architecture and implementation plan
+
+**Recorded:** 16 December 2026  
+**Status:** Architecture agreed; documentation baseline only. Workflow implementation has not started.
+
+## Objective
+
+Separate the everyday development package from an official production release. The user should not have to manually download and re-upload binaries to publish a release. GitHub Actions should build and validate the package, then attach the exact package it built to the GitHub Release.
+
+The two paths have different purposes and must not be conflated.
+
+## Workflow A — Manual development/test build
+
+Purpose: produce an installable ARM64 package for local testing of development code.
+
+- Trigger: manual dispatch only.
+- Default source: `feature-validation`.
+- The user may select a specific non-`main` branch or commit when needed.
+- Explicitly reject `main` as a manual build source. A production release must use the official release path.
+- Run the authoritative test suite and compile checks, then build and validate the ARM64 install bundle.
+- Upload the validated archive and checksum as a GitHub Actions artifact with a useful source-ref/short-SHA identifier.
+- Do not create or modify a GitHub Release.
+- Do not attach release assets.
+- Do not publish a Docker image or any other production artifact.
+- Artifact retention should be long enough for practical testing, but this is a temporary CI artifact rather than a release asset.
+
+The user downloads the artifact only when they want to install it locally. There is no separate upload step.
+
+## Workflow B — Official production release
+
+Purpose: publish a tested package for a versioned production release.
+
+- Trigger: GitHub `release.published` only. This event is suitable for both pre-releases and normal releases.
+- Remove the `push.tags` trigger so pushing a tag alone does not start a production build.
+- Resolve and check out the exact tag associated with the published Release.
+- Verify that the tag resolves to the intended commit on `main`, and that `driver.json` and `pyproject.toml` versions agree with the tag.
+- Check out the authoritative tests from `tests-and-docs`, record the exact test-suite commit, and run compile checks and the complete test suite.
+- Build the ARM64 install package once.
+- Validate the bundle contents, executable permissions, embedded driver metadata, and archive extraction.
+- Generate and verify a SHA-256 checksum.
+- Pass the exact validated archive and checksum from the package job to the publish job using a workflow artifact from the same run. The publish job must not rebuild.
+- Attach the archive and checksum automatically to the already-published GitHub Release.
+- Do not overwrite existing release assets silently. Remove `--clobber`; preflight asset names and fail safely if an asset already exists.
+- Verify the final release assets and checksum after upload.
+- Keep permissions least-privilege: read-only for build/test, `contents: write` only for the publish job.
+- Keep concurrency non-cancelling; scope release concurrency by release tag rather than the workflow dispatch ref.
+
+**Docker image scope:** the audited Symphony VP `release-arm64.yml` currently builds an ARM64 install archive and attaches it to a GitHub Release; it does not currently contain a Docker image build/publish job. Do not invent a registry, image name, credentials, or new Docker publishing behavior as part of this redesign. First establish whether this repository is actually expected to publish a Docker image and, if so, identify its existing image/registry contract before adding it. The development/test workflow must never publish one.
+
+**Failure behavior:** because this workflow starts on `release.published`, a failed build can leave a published GitHub Release without package assets. Report this clearly in the workflow summary and failure notification. A draft-release/two-phase publishing model would be a different lifecycle and is not part of this agreed design.
+
+## Shared implementation and workflow ownership
+
+Avoid maintaining two copies of the same PyInstaller/package-validation script. Prefer a shared reusable workflow or composite action for the common test/build/package steps, with the caller deciding whether the output is an Actions artifact only or is eligible for release attachment. The exact factoring should be selected after inspecting the current YAML and repository constraints; do not rewrite everything merely for stylistic reasons.
+
+The manual and official paths remain logically separate:
+- Manual path: non-`main` source → tests → ARM64 build → Actions artifact only.
+- Release path: published tag on `main` → authoritative tests → ARM64 build → same-run artifact → automatic GitHub Release attachment.
+
+The package is built once per run. The release publisher consumes that exact output.
+
+## Branch policy — unchanged
+
+- `main`: production runtime and official release workflow. Do not put tests or the authoritative test suite here.
+- `feature-validation`: active runtime development and manual test-build source.
+- `tests-and-docs`: authoritative tests, test CI, engineering documentation, and byte-identical runtime mirror.
+- Runtime implementation changes remain on `feature-validation` and are mirrored byte-for-byte to `tests-and-docs`.
+- Tests and development documentation remain on `tests-and-docs`.
+- Never merge `tests-and-docs` wholesale into `main`.
+
+## Existing workflow inventory from the 16 December 2026 audit
+
+| Branch | Workflow | Current role | Planned treatment |
+|---|---|---|---|
+| `main` | `.github/workflows/release-arm64.yml` | Combined tag-push, release-published, and manual build/package workflow; attaches release assets | Split/reshape into the official release path and manual test-build path, using shared packaging logic |
+| `feature-validation` | `.github/workflows/test-build-arm64.yml` | Manual ARM64 test package | Retire only after the replacement manual path has passed validation |
+| `tests-and-docs` | `.github/workflows/build-test-bundle.yml` | Manual test + ARM64 package duplicate | Retire only after replacement path and documentation are verified |
+| `tests-and-docs` | `.github/workflows/tests.yml` | Authoritative test-only CI | Keep |
+
+Do not delete or disable any existing workflow until the replacement is implemented, tested, and the user explicitly approves cleanup.
+
+## Repeatability and safety requirements
+
+1. Pin or otherwise deliberately control the authoritative test-suite revision used by production releases; record the exact SHA in the run summary/manifest. Do not silently test against a moving branch head without recording it.
+2. Record source ref, source SHA, release tag/version, test-suite SHA, builder image tag, archive filename, and archive checksum in the workflow summary and a small build manifest.
+3. Keep the Unfolded Circle builder image tag explicit and distinguish it from the integration version. Consider digest pinning as a later hardening step; do not change the builder image as incidental cleanup.
+4. Manual build summaries and artifact names must make the source branch and commit obvious.
+5. The manual workflow must have an explicit guard that prevents source `main` from being built through the development path.
+6. A manual build must not have `contents: write`, release upload commands, or registry publishing credentials.
+7. A release publish job must consume the package artifact from its own workflow run, verify the checksum, check for existing assets, upload without clobbering, then verify the attached assets.
+8. Keep `cancel-in-progress: false`; a newer dispatch must not cancel an active production build.
+9. Pin GitHub Actions to full commit SHAs as a separate security-hardening item, not mixed into the first functional change unless separately reviewed.
+
+## Implementation sequence
+
+1. **Documentation baseline (this change):** record this architecture, branch policy, workflow inventory, constraints, and next steps in HANDOFF, DECISIONS, TESTING, and POST_RELEASE_FOLLOW_UPS.
+2. **Read-only implementation design:** inspect exact current workflow files on all three branches, identify common steps, confirm artifact and Docker scope, and choose reusable-workflow/composite-action boundaries.
+3. **Implement the manual test-build path:** default to `feature-validation`, reject `main`, run tests/build/validation, upload Actions artifact only. No release or Docker permissions.
+4. **Implement the official release path:** release-published only, exact tag/main verification, authoritative test suite, one ARM64 build, same-run artifact handoff, safe release asset publishing and post-upload verification.
+5. **Validate both paths independently:** test manual dispatch from `feature-validation` and a non-main commit; prove it cannot publish. Validate release logic without publishing a new production release where possible; any actual release/tag/publish action requires separate user approval.
+6. **Remove duplicate workflows:** only after both replacement paths are proven and with explicit approval. Keep test-only CI.
+7. **Update handoff/testing/release documentation** with exact commit SHAs, workflow run URLs, artifact behavior, and validation boundaries.
+
+## Guardrails and current state
+
+- This document records the approved direction; it does not authorize a release, tag, manual workflow dispatch, Docker publication, branch merge, force push, reset, rebase, or workflow deletion.
+- No workflow files have been changed as part of this documentation stage.
+- The existing v0.3.0 pre-release and its assets are not to be modified.
+- At the time of this documentation pass, `tests-and-docs` was at `20272f836fcdc250b271c8060cc4eeb9e6639dbe` before this documentation commit. Re-read live branch heads before implementation; never assume this SHA remains current.
+- Current main release workflow includes both `push.tags` and `release.published`, and its manual dispatch defaults to `main`; this is precisely the behavior to correct.
