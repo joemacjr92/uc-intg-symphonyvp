@@ -745,3 +745,21 @@ Implementation is limited to `UI_PAGES` in `intg_symphonyvp/remote.py`, with run
 **Branch policy:** `main` remains production runtime/release only; `feature-validation` remains active runtime development and manual test-build source; `tests-and-docs` remains authoritative tests/docs plus byte-identical runtime mirror. Never merge `tests-and-docs` wholesale into `main`.
 
 See [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md) for the detailed workflow inventory, requirements, and staged implementation plan. This decision authorizes documentation and design, not workflow dispatch, release/tag creation, merges, or workflow deletion.
+
+
+---
+
+## Decision — release-first workflow implementation (16 December 2026)
+
+The user approved the release-first implementation. The official GitHub Release path is the primary goal; the manual development build is secondary.
+
+Implemented:
+- Shared package/test/build workflow: `.github/workflows/package-arm64.yml` on `tests-and-docs`.
+- Official production caller: `.github/workflows/release-arm64.yml` on `main`, triggered only by `release.published`.
+- Manual development dispatcher: `.github/workflows/test-build-arm64.yml` on `main`, default source `feature-validation`, read-only and artifact-only.
+
+The manual dispatcher is on the default branch because GitHub requires `workflow_dispatch` workflow files to exist on the default branch. It does not package the main runtime; the shared workflow checks out the requested source and rejects commits already contained in `main`.
+
+The release publisher consumes the exact same-run package artifact, has the only `contents: write` permission, verifies the local checksum, never uses `--clobber`, preserves already-existing byte-identical assets, fails on conflicting assets, and downloads/verifies both final release assets. The build manifest is retained in the Actions artifact and is not attached to the public Release.
+
+No Docker publishing is added. v0.3.0, tags, and existing Release assets remain untouched. No workflow dispatch or production release run has been executed. Legacy duplicate packaging workflows remain until replacement validation and separate cleanup approval.
