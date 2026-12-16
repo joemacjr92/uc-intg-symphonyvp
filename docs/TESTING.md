@@ -1,44 +1,73 @@
-# Hardening, Validation, and Release Plan — historical engineering record
+# Validation and release plan — Dashboard overlay feature
 
-> **Current status:** v0.2.0 runtime promoted to `main`; GitHub tag and Release publication remain pending. Historical v0.1.0/v0.1.1 plans and dated checkpoints are retained below; this current baseline is authoritative for the present release cycle.
+**Recorded:** 16 December 2026  
+**Current published release:** v0.2.0  
+**Next release:** version not yet confirmed; additive Dashboard overlay commands are the candidate scope.
 
-## Current authoritative baseline — 15 December 2026
+## Current authoritative branch and CI baseline
 
-See [HANDOFF.md](HANDOFF.md) for current branch heads, release boundaries, physical validation and the preparation plan.
+See [HANDOFF.md](HANDOFF.md) for the complete release handoff and branch guardrails.
 
-- Authoritative location: `tests-and-docs` only; **10 test modules and 106 test methods**.
-- Tests workflow [#457](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49651995630) passed dependency installation, source compilation and all **106 tests** on exact `tests-and-docs` commit `a875cecfac421a40e6209fc5f962094256955d75` (17.118 seconds for the test suite).
-- The tested suite includes the two-page OSD Remote layout regression test and all nine command bindings.
-- All **17 runtime files** under `intg_symphonyvp/` were verified byte-identical across `main`, `feature-validation` and `tests-and-docs` after promotion to `main`.
-- The user validated simulator command handling, physical Remote command operation, and the two-page OSD Remote visual layout on the actual Remote. This does not establish every API error/edge case or physical Activity editor workflow.
-- The user has now confirmed that a v0.2.0 ARM64 package was built from the current code, installed on the Remote, and tested successfully on the physical Remote. The build is user-confirmed; no workflow run ID, artifact ID or checksum has been recorded in this document.
-- Keep automated tests, simulator, physical Remote, live Symphony VP edge-case testing, ARM64 package validation and published release packaging as separate evidence categories.
-- The v0.2.0 tag-triggered release build and publication remain separate release events.
+| Branch | HEAD | Role |
+|---|---|---|
+| `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow |
+| `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime branch containing Dashboard overlay commands |
+| `tests-and-docs` | `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests/CI/docs and runtime mirror |
 
-## Native OSD Remote validation status
+- All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`.
+- Compared with `main`, only `device.py` and `remote.py` under `intg_symphonyvp/` differ, representing the intended Dashboard overlay commands.
+- Tests workflow [#49859303879](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49859303879) passed on exact `tests-and-docs` HEAD `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b`: dependency installation, source compilation, and **111 unit tests**.
 
-Implemented and accepted:
-- One first-class Remote entity; no OSD state sensor and no temporary Menu Button.
-- Nine commands: MENU_OPEN, MENU_CLOSE, UP, DOWN, LEFT, RIGHT, OK, BACK and MENU.
-- Guarded MENU toggle using a fresh menu-state read and explicit open/close action.
-- Two 4×6 pages: OSD navigation page and Menu Controls page.
-- Physical Remote command operation and two-page visual rendering were confirmed by the user.
-- Simulator command-path validation passed.
+## Dashboard overlay feature — validation record
 
-Do not infer exhaustive live API error handling or physical Activity command-picker/widget/sequence validation from these results. Refer to [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md) for the detailed implementation record.
+Implemented:
+- `DASHBOARD_OPEN` calls `POST /api/menu/open` with `{"page":"dashboard"}`.
+- `DASHBOARD_CLOSE` calls `POST /api/menu/close`.
+- Both commands are dispatched through the existing OSD Remote and shared device/API layer.
+- No new Remote entity, Button entity, state sensor or visible OSD UI control was added.
+- Existing nine commands, two-page layout, physical mappings and Activity behavior remain intact.
 
-## Release preparation gates
+Automated tests cover API request details and success/failure handling, and direct simple-command dispatch. All 111 tests passed.
 
-- [x] Complete version metadata and README/release-note/documentation review on preparation branches.
-- [x] Recheck runtime parity after all preparation edits; all 17 runtime files match across all three branches.
-- [ ] Confirm latest Tests CI passes after docs changes and record exact SHA/test count.
-- [x] Review and merge runtime-only promotion PR [#6](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/6); the production release workflow is preserved and tests remain off `main`.
-- [x] User-confirmed v0.2.0 ARM64 build, installation and physical Remote validation.
-- [x] Promote the runtime to `main` via PR #6 after user approval.
-- [ ] Obtain separate approval before creating the v0.2.0 tag.
-- [ ] Obtain separate approval before publishing the GitHub Release.
+Simulator:
+- UC Simulator two-Remote regression test is on `joemacjr92/uc-simulator`, branch `tests-and-docs`, commit `1510f0cbddad5d73ae042090dc673d6fbfe5b0ba`.
+- Simulator CI [#49874674897](https://github.com/joemacjr92/uc-simulator/actions/runs/49874674897) passed all **60 tests** and syntax validation.
+- User confirmed that with two registered test devices the Dashboard buttons were present and worked. The multi-Remote concern is resolved for the simulator test setup.
+
+Still separate / outstanding:
+- Physical Remote validation of the new Dashboard commands: not recorded.
+- Live Symphony VP validation via physical Remote: not recorded.
+- ARM64 package build/install for this feature: not performed.
+- Tag/release and release asset publication: not performed.
+
+## Release gates
+
+- [x] Dashboard overlay API behavior implemented on `feature-validation`.
+- [x] Runtime mirror verified byte-identical on `tests-and-docs` (17/17 runtime files).
+- [x] Integration unit tests and compilation passed (111 tests; Tests #49859303879).
+- [x] Simulator two-Remote regression test added and passed (Simulator #49874674897; 60 tests).
+- [x] User confirmed Dashboard buttons were found and worked in the simulator with two registered test devices.
+- [ ] Confirm release version and update `driver.json` + `pyproject.toml` consistently.
+- [ ] Review release notes and README against the exact release candidate.
+- [ ] Review and approve runtime-only promotion from `feature-validation` to `main`.
+- [ ] Confirm final Tests CI passes against the authoritative final runtime/test state.
+- [ ] Decide/record whether physical Remote validation is required before publication; do not mislabel simulator evidence.
+- [ ] Build and validate ARM64 package from the exact approved `main` release commit.
+- [ ] Create the version tag only after explicit approval; verify tag SHA.
+- [ ] Publish the GitHub Release only after the tag build succeeds; verify archive and checksum assets.
+- [ ] Update the release tracker with exact commit, workflow, artifact, checksum and release URLs.
+
+## Production release workflow behavior
+
+The production workflow is `.github/workflows/release-arm64.yml` on `main`:
+- Tag push (`v*`) runs metadata validation, authoritative tests from `tests-and-docs`, ARM64 build, archive validation, checksum generation and artifact upload.
+- Publishing a GitHub Release for the tag triggers a separate run that builds the package for the release tag and attaches the archive and checksum to the Release.
+- Manual dispatch requires an explicit `target_ref`; it builds/tests the selected ref but does not attach release assets.
+
+Review the workflow's two-event behavior before the release. A successful tag-push artifact run alone does not mean assets are attached to the published GitHub Release.
 
 ---
+
 
 **Historical checkpoint:** 14 December 2026 — P5 release preparation for v0.1.0. The dated baseline and checklist entries below are retained as engineering history.
 
