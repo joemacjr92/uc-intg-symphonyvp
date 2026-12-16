@@ -334,3 +334,20 @@ The six shell-interpreted backtick substitutions identified above have now been 
 - The formatting fix remains runtime-unvalidated until the next approved, meaningful release-publisher execution. Do not trigger a release solely to test summary presentation.
 
 **Current remaining gates:** review publisher retry/failure behavior; design a separately approved publisher validation that does not touch v0.3.0; retain both legacy package workflows until replacement confidence is sufficient and cleanup is separately approved. Keep `tests.yml`.
+
+
+## Publisher failure reporting and reproducible retries — 16 December 2026
+
+The official release path now has a dedicated `failure-summary` job. It uses `always()` and reports the result of tag validation, package/tests, and publication. It therefore runs when validation or packaging fails and the publisher is skipped, as well as when publication itself fails. The summary points to the first failed job and gives stage-specific retry guidance.
+
+The reusable ARM64 package workflow and authoritative test suite are now pinned to immutable `tests-and-docs` commit `8432697e161be1c1eb64b5474695ebf492ac8295` in both the official release workflow and the manual development dispatcher. The package manifest records both `package_workflow_ref` and `test_suite_ref`, plus the resolved test-suite SHA. This prevents a later branch update from silently changing the package workflow or tests used by a retry.
+
+**When updating the shared package workflow:** first commit the updated workflow and authoritative tests to `tests-and-docs`; then update both callers on `main` to reference that new immutable commit SHA, passing the same SHA as `tests_ref` and `package_workflow_ref`. Do not update only one caller or leave either caller on the moving branch name.
+
+**Retry policy:**
+- Publisher-only failure: use GitHub Actions **Re-run failed jobs**. This reruns the failed publisher job while retaining the successful same-run package artifact.
+- Validation or package/tests failure: correct the cause, then use **Re-run all jobs**. The pinned reusable workflow and test revision make the packaging inputs reproducible.
+- Existing release asset with different bytes: stop and investigate. The publisher deliberately refuses to overwrite it.
+- Partial upload or final verification failure: inspect the publisher logs and retry the failed publisher job when the package job succeeded. Existing byte-identical assets are preserved; missing assets can be uploaded without clobbering.
+
+No release workflow was dispatched as part of this change. The existing `v0.3.0` pre-release and its assets remain untouched.
