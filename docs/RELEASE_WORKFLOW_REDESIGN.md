@@ -163,3 +163,12 @@ The approved release-first architecture has now been implemented in workflow fil
 ## Validation evidence update — 16 December 2026
 
 Tests-only CI [#49886098224](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886098224) passed on exact `tests-and-docs` commit `0042bb1a1417f09384c9780791153790941fab17`. The GitHub Actions API reports the new production release and manual dispatcher workflows as active. This is not evidence of a reusable ARM64 workflow run, package build, or release publication; those remain pending. No manual or production dispatch was performed.
+
+
+## Final implementation checkpoint — 16 December 2026
+
+The shared package workflow now qualifies Actions artifact names with the source-ref slug and resolved eight-character commit SHA. The artifact also contains `build-manifest.json` and the SHA-256 sidecar; the package summary reports the artifact name. The release publisher downloads using the reusable workflow's returned artifact name, then publishes only the archive and checksum.
+
+Tests-only CI [#49886705142](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886705142) passed on exact `tests-and-docs` workflow implementation commit `b1f2a410acc2822283bd961c3f5d22f2fca642df`. The later documentation-only updates do not change runtime or test code. The ARM64 reusable workflow itself has not yet been executed; no manual or production workflow dispatch occurred.
+
+Branch heads at this checkpoint: `main` `000bd1a6deed285b21c9b892bb4ff0c20d735954`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `b1f2a410acc2822283bd961c3f5d22f2fca642df` (before this documentation-only commit).

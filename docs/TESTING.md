@@ -1062,3 +1062,12 @@ GitHub dispatch constraint: the manual entry point is on `main` because GitHub r
 - The GitHub Actions API recognizes the replacement production release workflow and manual dispatcher as active workflows.
 - This CI result validates the existing test-only workflow and documentation/runtime tree at that commit. It does **not** execute the new reusable ARM64 workflow or validate package creation/publishing.
 - Manual ARM64 build, reusable-workflow execution, and release publisher behavior remain untested pending explicit approval for a manual build.
+
+
+## Final implementation checkpoint — 16 December 2026
+
+The shared package workflow now qualifies Actions artifact names with the source-ref slug and resolved eight-character commit SHA. The artifact also contains `build-manifest.json` and the SHA-256 sidecar; the package summary reports the artifact name. The release publisher downloads using the reusable workflow's returned artifact name, then publishes only the archive and checksum.
+
+Tests-only CI [#49886705142](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886705142) passed on exact `tests-and-docs` workflow implementation commit `b1f2a410acc2822283bd961c3f5d22f2fca642df`. The later documentation-only updates do not change runtime or test code. The ARM64 reusable workflow itself has not yet been executed; no manual or production workflow dispatch occurred.
+
+Branch heads at this checkpoint: `main` `000bd1a6deed285b21c9b892bb4ff0c20d735954`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `b1f2a410acc2822283bd961c3f5d22f2fca642df` (before this documentation-only commit).
