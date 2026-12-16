@@ -21,6 +21,19 @@ on:
         required: false
         type: boolean
         default: false
+    outputs:
+      version:
+        description: Validated integration version
+        value: ${{ jobs.package.outputs.version }}
+      source_sha:
+        description: Resolved runtime source commit
+        value: ${{ jobs.package.outputs.source_sha }}
+      tests_sha:
+        description: Authoritative test-suite commit
+        value: ${{ jobs.package.outputs.tests_sha }}
+      archive:
+        description: Validated archive filename
+        value: ${{ jobs.package.outputs.archive }}
 
 permissions:
   contents: read
