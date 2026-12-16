@@ -302,6 +302,43 @@ class SymphonyVPDevice(PollingDevice):
         async with self._menu_lock:
             return await self._menu_action_unlocked("/api/menu/close")
 
+    async def _dashboard_action_unlocked(
+        self, path: str, data: dict[str, Any] | None = None
+    ) -> bool:
+        """Perform one explicit native Dashboard action without retrying ambiguous outcomes."""
+        if not self.is_connected:
+            return False
+        try:
+            await self._client.request("POST", path, data)
+            return True
+        except Exception as err:
+            status_code = getattr(err, "status_code", None)
+            if status_code == 503:
+                _LOG.warning(
+                    "[%s] Dashboard action %s returned HTTP 503; outcome may be ambiguous, not retrying",
+                    self.name, path,
+                )
+            elif status_code == 409:
+                _LOG.info(
+                    "[%s] Dashboard action %s rejected because the menu is closed",
+                    self.name, path,
+                )
+            else:
+                _LOG.warning("[%s] Dashboard action %s failed: %s", self.name, path, err)
+            return False
+
+    async def open_dashboard(self) -> bool:
+        """Open the native Dashboard overlay over video."""
+        async with self._menu_lock:
+            return await self._dashboard_action_unlocked(
+                "/api/menu/open", {"page": "dashboard"}
+            )
+
+    async def close_dashboard(self) -> bool:
+        """Close the native Dashboard overlay."""
+        async with self._menu_lock:
+            return await self._dashboard_action_unlocked("/api/menu/close")
+
     async def toggle_menu(self) -> bool:
         """Toggle OSD from a fresh, validated menu-state read."""
         async with self._menu_lock:
