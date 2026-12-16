@@ -1,5 +1,16 @@
 # Historical handoff — v0.3.0 release preparation
 
+## Current authoritative handoff — 16 December 2026
+
+The release-workflow redesign is implemented. The new manual ARM64 development workflow passed run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466), dispatched from `main` with `source_ref=feature-validation`; 111 tests passed and the ARM64 archive, checksum, and build manifest were validated. The official release publisher has only static review. Do not modify v0.3.0 or its assets.
+
+Current branch heads at this handoff: `main` `000bd1a6deed285b21c9b892bb4ff0c20d735954`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `9d1e4613be2b6dd8d4b1f9bf4c1380fc9cc4896d` (documentation-only changes after the validated package workflow).
+
+Next: validate the package summary correction during the next meaningful approved development build; correct the six analogous summary substitutions in `main/.github/workflows/release-arm64.yml` before the first approved release-publisher run; plan official release validation without touching v0.3.0; request separate approval before removing either legacy package workflow. Preserve `tests.yml`. See [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md) for the complete inventory and rationale.
+
+---
+
+
 **Recorded:** 16 December 2026  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
