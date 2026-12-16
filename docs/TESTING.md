@@ -1149,3 +1149,6 @@ This validates the new manual dispatcher and reusable package path, not the offi
 - [ ] Validate official release publication using a separately approved test release/tag; do not modify v0.3.0.
 - [ ] Obtain separate approval before removing either legacy package workflow.
 - [x] Keep the authoritative `tests.yml` workflow and the shared `package-arm64.yml` workflow.
+
+
+**Additional workflow-summary follow-up:** Static inspection found six analogous backtick substitutions in the official release workflow's validation and publisher summary `echo` statements. The reusable package workflow's six statements were corrected in `79c2f3f`; the separate release-workflow statements remain unchanged and should be corrected before the first approved release-publisher run. This is a job-summary presentation issue, not a package integrity issue. Do not dispatch solely to test it.
