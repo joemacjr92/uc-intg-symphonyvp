@@ -1,5 +1,18 @@
 # Historical handoff — v0.3.0 release preparation
 
+## Current authoritative handoff — v0.3.1 release workflow closed (16 December 2026)
+
+The v0.3.1 release-pipeline test is complete. The user chose to leave v0.3.1 as published; it has no runtime-code change compared with v0.3.0. Do not alter its GitHub Release classification, tag, assets, or notes.
+
+- Official ARM64 Release run [#49899909000](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000) succeeded: tag validation, package/tests, and release publisher all passed.
+- Published archive: `intg-symphonyvp-0.3.1-arm64.tar.gz`, SHA-256 `7f80c2c41e9ece45ff5633b4cb2c271cdeb41d61832ea53e1d67748f947da115`; checksum sidecar is also attached.
+- Authoritative Tests run [#49902606187](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49902606187) passed on `tests-and-docs` SHA `ea1dcad5849c3164ce5d09f39cf0968d15b8fd7a`. The successful manual ARM64 validation [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466) separately passed 111 tests and validated the ARM64 artifact/manifest.
+- Docker is only the pinned Unfolded Circle PyInstaller builder dependency (`unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`), not a Symphony VP runtime image. Anonymous pull retry is implemented; no Docker credentials/secrets are required.
+- No further build, tag, release, or workflow dispatch is required. Legacy workflow deletion remains a separate approval item; keep `tests.yml`.
+
+Branch policy remains unchanged: runtime work on `feature-validation`, production runtime/release workflow on `main`, authoritative tests/docs and byte-identical runtime mirror on `tests-and-docs`. This closure is documentation-only. See [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md), [TESTING.md](TESTING.md), and [POST_RELEASE_FOLLOW_UPS.md](POST_RELEASE_FOLLOW_UPS.md) for the full evidence record.
+
+
 ## Current authoritative handoff — 16 December 2026
 
 The release-workflow redesign is implemented. The new manual ARM64 development workflow passed run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466), dispatched from `main` with `source_ref=feature-validation`; 111 tests passed and the ARM64 archive, checksum, and build manifest were validated. The official release publisher has only static review. Do not modify v0.3.0 or its assets.
