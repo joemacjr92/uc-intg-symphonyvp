@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: official-release-${{ github.event.release.tag_name }}
+  group: official-release-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
@@ -159,7 +159,7 @@ jobs:
       - name: Report failed stage and recovery guidance
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           VALIDATION_RESULT: ${{ needs.validate-release.result }}
           PACKAGE_RESULT: ${{ needs.package.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
