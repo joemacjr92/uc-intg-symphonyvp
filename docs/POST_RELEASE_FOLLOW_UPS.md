@@ -330,3 +330,6 @@ The complete workflow inventory, architecture, manual-dispatch instructions, tri
 - The official release publisher has only static source review, not end-to-end publication validation. Do not use or modify v0.3.0 for testing; any test release/tag requires explicit approval.
 - Legacy `feature-validation/test-build-arm64.yml` and `tests-and-docs/build-test-bundle.yml` remain temporarily. Removal requires replacement validation and separate approval.
 - No workflow cleanup, tag, release, merge, Docker publish, or runtime change was performed in this documentation reconciliation.
+
+
+**Additional workflow follow-up:** `release-arm64.yml` still contains six shell-interpreted backtick summary `echo` statements (three in release validation and three in publisher success summary). Correct them before the first approved release-publisher run; this is separate from the package summary fix at `79c2f3f`. Do not dispatch solely for this cosmetic check.
