@@ -1054,3 +1054,11 @@ Release asset handling is retry-safe: identical existing assets are preserved, c
 No manual or production workflow dispatch has been run. No tag or Release was created or modified. v0.3.0 remains untouched. Do not claim package-build or release-publish success until corresponding run evidence is recorded.
 
 GitHub dispatch constraint: the manual entry point is on `main` because GitHub requires `workflow_dispatch` workflows to exist on the default branch. The selected source defaults to `feature-validation`; the main runtime is explicitly rejected by ancestry check.
+
+
+## Validation update — 16 December 2026
+
+- Tests-only CI run [#49886098224](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886098224) completed successfully on exact `tests-and-docs` commit `0042bb1a1417f09384c9780791153790941fab17`.
+- The GitHub Actions API recognizes the replacement production release workflow and manual dispatcher as active workflows.
+- This CI result validates the existing test-only workflow and documentation/runtime tree at that commit. It does **not** execute the new reusable ARM64 workflow or validate package creation/publishing.
+- Manual ARM64 build, reusable-workflow execution, and release publisher behavior remain untested pending explicit approval for a manual build.

@@ -158,3 +158,8 @@ The approved release-first architecture has now been implemented in workflow fil
 4. Fix any issues found and rerun the manual build as needed.
 5. Validate the production release path without publishing a real release where possible. A true end-to-end publish validation requires a separately approved test release/tag; do not use or modify v0.3.0 for testing.
 6. Only after replacement paths are proven, request approval to remove the two legacy duplicate packaging workflows.
+
+
+## Validation evidence update — 16 December 2026
+
+Tests-only CI [#49886098224](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886098224) passed on exact `tests-and-docs` commit `0042bb1a1417f09384c9780791153790941fab17`. The GitHub Actions API reports the new production release and manual dispatcher workflows as active. This is not evidence of a reusable ARM64 workflow run, package build, or release publication; those remain pending. No manual or production dispatch was performed.

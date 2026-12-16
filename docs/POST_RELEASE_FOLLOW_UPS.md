@@ -252,3 +252,8 @@ The approved release-first workflow architecture is now implemented; end-to-end 
 Current implementation heads: `main` `3d5e305064c51bb85b8eee1045733daa54b3e393`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `b433ce7dcf20fadbec1667e5b7c002ac827a3eb5`.
 
 Next: validate workflow syntax/semantics, run test-only CI, then request approval for a manual ARM64 build. Do not remove legacy workflows until the replacement is proven and cleanup is approved.
+
+
+## Validation evidence update — 16 December 2026
+
+Tests-only CI [#49886098224](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886098224) passed on exact `tests-and-docs` commit `0042bb1a1417f09384c9780791153790941fab17`. The GitHub Actions API reports the new production release and manual dispatcher workflows as active. This is not evidence of a reusable ARM64 workflow run, package build, or release publication; those remain pending. No manual or production dispatch was performed.

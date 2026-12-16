@@ -1479,3 +1479,8 @@ The official release flow verifies the exact published tag is contained in `main
 4. Fix and rerun as needed.
 5. Validate release behavior without publishing a production release. Any actual release/tag/publish test requires separate approval; do not use v0.3.0.
 6. Request separate approval before removing legacy packaging workflows.
+
+
+## Validation update — 16 December 2026
+
+Tests-only CI [#49886098224](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886098224) passed on exact `tests-and-docs` SHA `0042bb1a1417f09384c9780791153790941fab17`. GitHub recognizes the replacement release and manual dispatcher workflows as active. This does not yet validate execution of the reusable package workflow, ARM64 build, or release publisher. No manual or production workflow was dispatched. The next requested approval is for the manual development build only.
