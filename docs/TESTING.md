@@ -1,8 +1,6 @@
-# Validation and release plan — Dashboard overlay feature
+# Validation and release guide — Symphony VP integration
 
-**Recorded:** 16 December 2026  
-**Current published release:** v0.2.0  
-**Next release:** version not yet confirmed; additive Dashboard overlay commands are the candidate scope.
+**Current workflow checkpoint:** The redesigned manual ARM64 development path passed run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466). Official release-publisher end-to-end validation remains outstanding. The v0.3.0 tag, pre-release, and assets are not to be modified. Historical feature-validation records below are retained for engineering context; the current workflow status is summarized at the end of this document and fully detailed in [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md).
 
 ## Current authoritative branch and CI baseline
 
