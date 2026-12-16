@@ -1493,3 +1493,51 @@ The shared package workflow now qualifies Actions artifact names with the source
 Tests-only CI [#49886705142](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49886705142) passed on exact `tests-and-docs` workflow implementation commit `b1f2a410acc2822283bd961c3f5d22f2fca642df`. The later documentation-only updates do not change runtime or test code. The ARM64 reusable workflow itself has not yet been executed; no manual or production workflow dispatch occurred.
 
 Branch heads at this checkpoint: `main` `000bd1a6deed285b21c9b892bb4ff0c20d735954`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `b1f2a410acc2822283bd961c3f5d22f2fca642df` (before this documentation-only commit).
+
+
+## Corrected ARM64 build evidence and workflow review — 16 December 2026
+
+### What the successful manual run actually exercised
+
+The successful ARM64 run [#49887767648](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49887767648) was manually dispatched from **feature-validation**, so GitHub executed the legacy workflow at `feature-validation/.github/workflows/test-build-arm64.yml` (workflow name: **Build ARM64 Test Package**). It did **not** execute the new default-branch dispatcher on `main`, nor the new reusable workflow on `tests-and-docs`.
+
+Run evidence:
+- Source branch and commit: `feature-validation` / `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`.
+- Result: success; 111 authoritative unit tests passed.
+- ARM64 package archive and SHA-256 sidecar were built and independently verified.
+- The downloaded Actions artifact was named `symphonyvp-test-1` and contained the archive and checksum only; it did not contain `build-manifest.json`.
+- This matches the legacy workflow definition: it hardcodes `symphonyvp-test-${{ github.run_number }}` and uploads only the archive and checksum.
+- Artifact: [symphonyvp-test-1](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49887767648/artifacts/17041154097).
+
+**Correction:** the missing manifest and generic artifact name are not defects in the newly implemented workflow. They are expected behavior from the legacy feature-validation workflow that was actually run. The prior successful build remains valid evidence for the ARM64 build/package process and 111-test result, but it does not validate the new reusable workflow, its manifest upload, or its source-qualified artifact name.
+
+### Current replacement workflow inspection
+
+Read-only inspection of the current branch files confirms:
+- `main/.github/workflows/test-build-arm64.yml` is the new thin dispatcher named **Manual ARM64 Development Build**. It defaults `source_ref` to `feature-validation`, uses a run-specific artifact prefix, and invokes the reusable package workflow on `tests-and-docs`.
+- `tests-and-docs/.github/workflows/package-arm64.yml` appends the selected source-ref slug and resolved eight-character SHA to the artifact name. Its upload step explicitly includes the archive, `.sha256` sidecar, and `build-manifest.json`.
+- The old `feature-validation/.github/workflows/test-build-arm64.yml` remains unchanged. Its continued presence explains why dispatching that branch runs the legacy implementation. Do not delete or disable it without separate approval.
+
+### Official release workflow — static review only
+
+Read-only review of `main/.github/workflows/release-arm64.yml` found the intended separation intact:
+- Trigger is only `release.published`.
+- The published tag is checked against the checked-out commit and must be an ancestor of `origin/main`.
+- The shared package workflow is called once with the exact release tag and version check; the publisher consumes its returned same-run artifact name and archive output.
+- Build/package permissions are read-only; only the publisher job has `contents: write`.
+- The publisher verifies the checksum, preserves byte-identical existing assets, fails on conflicting assets, uploads only missing archive/checksum assets without clobbering, then downloads and verifies the final assets.
+- `build-manifest.json` stays in the Actions artifact and is not attached to the public Release.
+- No Docker publishing is present.
+
+This is a source-level review, **not** a successful execution of the release workflow. No release, tag, or production dispatch was created or modified; v0.3.0 and its assets remain untouched.
+
+### Remaining validation
+
+- [x] Legacy ARM64 build path passed 111 tests and produced a valid ARM64 archive/checksum.
+- [x] Identified why that run had the legacy artifact name and no manifest.
+- [x] Inspected the current replacement dispatcher, reusable package workflow, and official release workflow.
+- [ ] Run the new manual dispatcher from the **main** branch, keeping its source input at `feature-validation`, to validate the replacement reusable workflow, manifest, and qualified artifact name. This requires a new explicit user approval; the previous approval was used for the legacy run.
+- [ ] Validate the official release workflow end-to-end without touching v0.3.0. Actual release publication requires separate explicit approval.
+- [ ] Request separate approval before retiring either legacy packaging workflow.
+
+No workflow code change is indicated by the artifact discrepancy: the replacement files already specify the desired manifest and artifact naming behavior. The next code change should be driven by evidence from a run of the replacement workflow, not by changing already-correct YAML based on output from the legacy workflow.
