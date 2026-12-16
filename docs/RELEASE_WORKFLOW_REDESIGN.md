@@ -301,3 +301,23 @@ No workflow cleanup, branch merge, tag, release modification, official release d
 The source review also found six literal-backtick shell substitutions in `main/.github/workflows/release-arm64.yml`: three summary `echo` statements in the release-validation job and three in the publisher's success summary. They have the same cosmetic failure mode as the six statements corrected in the reusable package workflow: Bash attempts command substitution, emits command-not-found diagnostics, and can produce malformed job-summary text even though the enclosing block may still return success.
 
 This is not a package/publish integrity defect, and no workflow file was changed during this audit. Before the first approved official release-publisher run, remove the shell-interpreted backticks from those six summary statements (or use a safely quoted formatting method), then verify the resulting summaries during the first meaningful approved release run. Do not dispatch a release workflow solely to test this cosmetic correction.
+
+
+## Legacy workflow behavior — audit detail
+
+The two retained legacy workflows have different source-selection and artifact behavior, which is why dispatching them can be mistaken for validating the replacement:
+
+- `feature-validation/.github/workflows/test-build-arm64.yml` is named **Build ARM64 Test Package**. It is `workflow_dispatch` only, has no source-ref input, checks out the commit selected by the workflow run's branch/ref (`github.sha`), checks out tests from `tests-and-docs`, and builds the ARM64 bundle. It uploads the archive and SHA-256 sidecar as `symphonyvp-test-{{ github.run_number }{'}'}`; it does not upload `build-manifest.json` or use the new source-qualified artifact name. Run #49887767648 exercised this legacy workflow, not the redesigned dispatcher.
+- `tests-and-docs/.github/workflows/build-test-bundle.yml` is named **Build ARM64 Test Bundle**. It is also `workflow_dispatch` only and has no source-ref input. It tests and builds the runtime checked out from the selected workflow ref (normally `tests-and-docs`), then uploads a static-name `symphonyvp-test` archive only. It does not create the new manifest/checksum artifact set or publish a Release.
+
+Neither legacy workflow has an automatic push or release trigger. The old feature-validation workflow's use of `github.sha` means selecting `feature-validation` in GitHub's **Use workflow from** selector executes that legacy implementation. The new manual dispatcher must instead be selected from `main`, with the desired runtime branch/commit entered separately in `source_ref`.
+
+### Trigger overlap assessment
+
+- `release-arm64.yml`: `release.published` only; no tag-push or manual trigger.
+- `test-build-arm64.yml` on `main`: `workflow_dispatch` only.
+- `package-arm64.yml`: `workflow_call` only; not independently dispatchable.
+- `tests.yml`: push to `dev/**`, `feature/**`, `exploration/**`, or `tests-and-docs`; all pull requests; and manual dispatch.
+- Both legacy package workflows: `workflow_dispatch` only.
+
+There is no automatic release/build trigger collision. The main operational hazard is manual selection of the wrong branch/workflow, plus multiple legacy artifact formats that can obscure which implementation ran. The old workflows should remain until replacement confidence is sufficient, then be removed only with separate approval.
