@@ -982,3 +982,37 @@ Added `test_two_page_ui_layout_and_command_bindings` to `tests/test_remote.py`. 
 - The union of UI command bindings equals the complete nine-command `SIMPLE_COMMANDS` inventory.
 
 This is a structural serialization/layout test. It does not prove the Core/Remote 3's visual rendering or swipe behavior. Simulator command-path testing and physical Remote 3 visual acceptance must be recorded separately.
+
+
+---
+
+## Release workflow redesign — validation requirements (16 December 2026)
+
+The manual development build and official release build are separate validation targets. Full requirements are recorded in [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md).
+
+### Manual development/test build acceptance
+
+- [ ] Manual dispatch defaults to `feature-validation`.
+- [ ] A selected non-`main` branch/commit is built exactly as selected.
+- [ ] A request to build `main` through the manual path is rejected before packaging.
+- [ ] Authoritative tests and compilation pass against the selected runtime source.
+- [ ] ARM64 package structure, executable permission, driver metadata, and static Web Control assets are validated.
+- [ ] Archive extraction and SHA-256 verification pass.
+- [ ] A GitHub Actions artifact is uploaded with source ref/SHA identifiable in its name and summary.
+- [ ] No GitHub Release is created or modified; no release assets are uploaded; no Docker image is published.
+- [ ] Manual workflow permissions remain read-only and no production publishing credentials are available.
+
+### Official release acceptance
+
+- [ ] Only `release.published` triggers the production workflow; tag push alone does not.
+- [ ] Both pre-release and normal published Release events are supported.
+- [ ] The exact Release tag resolves to the intended commit on `main`; tag/version and driver/project metadata agree.
+- [ ] The exact authoritative test-suite SHA is recorded; compile checks and the complete test suite pass.
+- [ ] One ARM64 package is built, validated, archived, and checksummed.
+- [ ] The publish job downloads the artifact from the same workflow run; it does not rebuild.
+- [ ] Existing asset names are detected and not silently overwritten.
+- [ ] The archive and checksum are attached automatically and verified after upload.
+- [ ] Only the publish job has `contents: write`; package/test jobs are read-only.
+- [ ] A failed package job cannot publish assets; a partial publish failure is reported clearly and safely handled.
+
+Keep unit/CI evidence, simulator/physical Remote evidence, manual ARM64 package evidence, and official release evidence distinct. No new production release is authorized by this test plan. Do not dispatch a production release workflow, create a tag, or modify v0.3.0 without separate approval.
