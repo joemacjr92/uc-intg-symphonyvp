@@ -7,11 +7,11 @@
 
 The user approved **v0.3.0**. This is approval for release preparation and version metadata only; it is **not** approval to create a tag, publish a GitHub Release, or manually dispatch a workflow.
 
-| Branch | Verified baseline before this documentation update | Purpose |
+| Branch | Reference commit | Purpose |
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow |
 | `feature-validation` | `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad` | Runtime development; v0.3.0 metadata and Dashboard overlay commands |
-| `tests-and-docs` | `4321d75d055eed41468fdaf140a80dcc3bb667ed` | Authoritative tests, CI, docs, and runtime mirror; fresh 111-test CI passed |
+| `tests-and-docs` | `4321d75d055eed41468fdaf140a80dcc3bb667ed` (CI-tested; subsequent commits are documentation-only) | Authoritative tests, CI, docs, and runtime mirror; fresh 111-test CI passed |
 
 Version metadata is **0.3.0** in both `driver.json` and `pyproject.toml` on `feature-validation` and `tests-and-docs`. Current heads above include these changes.
 
