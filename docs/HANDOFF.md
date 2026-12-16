@@ -1608,3 +1608,13 @@ Completed the publisher retry-hardening changes:
 - Recovery procedure is documented in `docs/RELEASE_WORKFLOW_REDESIGN.md` and `docs/TESTING.md`.
 
 Next: inspect the exact remote workflow diffs and run the test-only CI if appropriate. Do not dispatch a release, create a tag, modify `v0.3.0`, or remove legacy package workflows without separate explicit approval. Before changing the shared package workflow in future, commit it to `tests-and-docs` first and update both `main` callers to the new immutable SHA.
+
+## v0.3.1 official publisher test — prepared, not yet published
+
+The main branch version metadata has been bumped and verified:
+- `driver.json` and `pyproject.toml` both report `0.3.1`.
+- Exact intended tag target: `1e78b563f863ff776b3f23416117965edb4814c9`.
+- `v0.3.1` tag and GitHub Release were absent at the time of verification.
+- Publish as a GitHub **pre-release** to exercise the `release.published` trigger.
+
+Expected assets are `intg-symphonyvp-0.3.1-arm64.tar.gz` and its `.sha256` sidecar. After publishing, monitor the workflow and inspect the build manifest and final release asset verification. The available GitHub connector supports repository reads and file/branch updates but does not expose tag or release creation; the tag/pre-release must be created in GitHub's release UI. Do not alter v0.3.0.
