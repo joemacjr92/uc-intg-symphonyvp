@@ -1618,3 +1618,27 @@ The main branch version metadata has been bumped and verified:
 - Publish as a GitHub **pre-release** to exercise the `release.published` trigger.
 
 Expected assets are `intg-symphonyvp-0.3.1-arm64.tar.gz` and its `.sha256` sidecar. After publishing, monitor the workflow and inspect the build manifest and final release asset verification. The available GitHub connector supports repository reads and file/branch updates but does not expose tag or release creation; the tag/pre-release must be created in GitHub's release UI. Do not alter v0.3.0.
+
+
+## Docker Hub authenticated builder pulls — 16 December 2026
+
+The v0.3.1 official release workflow failed twice at the ARM64 builder-image pull. The second attempt (run [#49899909000, attempt 2](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000/attempts/2)) returned Docker Hub's explicit response: `toomanyrequests: too many failed login attempts for username or IP address`. Tag validation, source/version checks, compilation, and all authoritative unit tests passed; PyInstaller and subsequent package/publish steps did not start. The exact public builder tag remains `unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0`; it is intentionally unchanged.
+
+### Implemented remediation
+
+- The shared reusable workflow on `tests-and-docs` now authenticates to Docker Hub with `docker/login-action@v3` immediately before the ARM64 build step, and logs out afterward.
+- The reusable workflow requires two secrets: `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+- Both callers on `main` (official release and manual development dispatcher) pass those secrets explicitly to the reusable workflow.
+- The pinned package-workflow and authoritative-test revision in both callers is updated to the new immutable `tests-and-docs` commit: `49e4cfc97307b869e533b4a002f05a5f450946b5`.
+- No builder image, Python version, PyInstaller command, runtime source, release tag, or release asset was changed. No workflow was dispatched by this remediation.
+
+### Required repository setup and validation
+
+Before another package run, add repository Actions secrets under **Settings → Secrets and variables → Actions**:
+
+- `DOCKERHUB_USERNAME`: the Docker Hub account username.
+- `DOCKERHUB_TOKEN`: a Docker Hub access token with read-only/pull access to public images (not an account password and not a write-capable token).
+
+The same credentials are used only by the shared packaging job for the builder-image pull. GitHub Actions does not expose the secret values in logs. Once the secrets exist, run the approved validation path; first verify the new manual dispatcher can pull/build, then use the official release retry only when its package inputs and release state are confirmed. Do not create another tag or release, overwrite assets, or rerun workflows without the user's explicit approval.
+
+**Current status:** workflow source changes are committed, but secret configuration and a successful authenticated ARM64 pull/build are still pending. Do not mark the Docker Hub remediation validated until a run demonstrates the authenticated pull and completes package validation.
