@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       artifact_name:
-        description: Unique artifact name for this workflow run
+        description: Artifact-name prefix; resolved source ref and short SHA are appended
         required: true
         type: string
       release_tag:
