@@ -28,6 +28,7 @@ class FakeMenuDevice:
     close_menu = SymphonyVPDevice.close_menu
     open_dashboard = SymphonyVPDevice.open_dashboard
     close_dashboard = SymphonyVPDevice.close_dashboard
+    toggle_dashboard = SymphonyVPDevice.toggle_dashboard
     toggle_menu = SymphonyVPDevice.toggle_menu
     send_menu_key = SymphonyVPDevice.send_menu_key
 
@@ -36,7 +37,7 @@ class FakeMenuDevice:
         self.name = "Test VP"
         self._menu_lock = asyncio.Lock()
         self._client = Mock()
-        self._client.get = AsyncMock(return_value={"open": False})
+        self._client.get = AsyncMock(return_value={"open": False, "page": None})
         self._client.request = AsyncMock(return_value={})
 
 
@@ -66,6 +67,116 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
         device._client.request.assert_awaited_once_with(
             "POST", "/api/menu/open", {"page": "dashboard"}
         )
+
+    async def test_dashboard_toggle_opens_when_dashboard_is_closed(self):
+        device = self.make_device()
+        self.assertTrue(await device.toggle_dashboard())
+        device._client.get.assert_awaited_once_with("/api/menu")
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/open", {"page": "dashboard"}
+        )
+
+    async def test_dashboard_toggle_closes_when_dashboard_is_open(self):
+        device = self.make_device()
+        device._client.get.return_value = {
+            "open": True, "owner": None, "page": "dashboard"
+        }
+        self.assertTrue(await device.toggle_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/close", None
+        )
+
+    async def test_dashboard_toggle_replaces_another_open_osd_page(self):
+        device = self.make_device()
+        device._client.get.return_value = {
+            "open": True, "owner": "homeassistant", "page": "tune"
+        }
+        self.assertTrue(await device.toggle_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/open", {"page": "dashboard"}
+        )
+
+    async def test_dashboard_toggle_handles_open_box_page_with_null_page(self):
+        device = self.make_device()
+        device._client.get.return_value = {
+            "open": True, "owner": None, "page": None
+        }
+        self.assertTrue(await device.toggle_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/open", {"page": "dashboard"}
+        )
+
+    async def test_dashboard_toggle_rejects_missing_or_malformed_state(self):
+        states = (
+            {},
+            {"open": False},
+            {"open": True},
+            {"open": 1, "page": None},
+            {"open": True, "page": 1},
+            {"open": True, "page": ""},
+            {"open": False, "page": "dashboard"},
+        )
+        for state in states:
+            with self.subTest(state=state):
+                device = self.make_device()
+                device._client.get.return_value = state
+                self.assertFalse(await device.toggle_dashboard())
+                device._client.request.assert_not_awaited()
+
+    async def test_dashboard_toggle_does_not_act_when_state_read_fails(self):
+        device = self.make_device()
+        device._client.get.side_effect = SymphonyApiError("offline")
+        self.assertFalse(await device.toggle_dashboard())
+        device._client.request.assert_not_awaited()
+
+    async def test_dashboard_toggle_does_not_retry_ambiguous_open_or_close(self):
+        cases = (
+            ({"open": False, "page": None},
+             SymphonyApiError("service unavailable", status_code=503),
+             "/api/menu/open"),
+            ({"open": True, "page": "dashboard"},
+             SymphonyApiError("timed out"),
+             "/api/menu/close"),
+        )
+        for state, failure, expected_path in cases:
+            with self.subTest(state=state):
+                device = self.make_device()
+                device._client.get.return_value = state
+                device._client.request.side_effect = failure
+                self.assertFalse(await device.toggle_dashboard())
+                expected_data = {"page": "dashboard"} if expected_path.endswith("/open") else None
+                device._client.request.assert_awaited_once_with(
+                    "POST", expected_path, expected_data
+                )
+
+    async def test_dashboard_toggle_serializes_two_rapid_requests(self):
+        device = self.make_device()
+        state = {"open": False, "page": None}
+        actions = []
+
+        async def get_state(_path):
+            await asyncio.sleep(0.01)
+            return dict(state)
+
+        async def request(_method, path, data):
+            actions.append((path, data))
+            if path.endswith("/open"):
+                state.update(open=True, page="dashboard")
+            else:
+                state.update(open=False, page=None)
+            return {}
+
+        device._client.get.side_effect = get_state
+        device._client.request.side_effect = request
+        results = await asyncio.gather(
+            device.toggle_dashboard(),
+            device.toggle_dashboard(),
+        )
+        self.assertEqual(results, [True, True])
+        self.assertEqual(actions, [
+            ("/api/menu/open", {"page": "dashboard"}),
+            ("/api/menu/close", None),
+        ])
 
     async def test_toggle_opens_when_menu_is_closed(self):
         device = self.make_device()
@@ -146,6 +257,7 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.device.toggle_menu = AsyncMock(return_value=True)
         self.device.open_dashboard = AsyncMock(return_value=True)
         self.device.close_dashboard = AsyncMock(return_value=True)
+        self.device.toggle_dashboard = AsyncMock(return_value=True)
         self.device.send_menu_key = AsyncMock(return_value=True)
         config = SymphonyVPConfig("test_vp", "Test VP", "vp.local")
         self.remote = SymphonyVPRemote(config, self.device)
@@ -155,7 +267,7 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
             SIMPLE_COMMANDS,
             [
                 "MENU_OPEN", "MENU_CLOSE", "UP", "DOWN", "LEFT", "RIGHT",
-                "OK", "BACK", "MENU", "DASHBOARD_OPEN", "DASHBOARD_CLOSE",
+                "OK", "BACK", "MENU", "DASHBOARD_OPEN", "DASHBOARD_CLOSE", "DASHBOARD_TOGGLE",
             ],
         )
         mapped = {entry["button"]: entry["short_press"]["cmd_id"] for entry in BUTTON_MAPPING}
@@ -217,8 +329,9 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             normalized("menu_controls"),
             {
-                "MENU_OPEN": ("text", "OPEN", 0, 2, 2, 2),
-                "MENU_CLOSE": ("text", "CLOSE", 2, 2, 2, 2),
+                "DASHBOARD_TOGGLE": ("text", "DASHBOARD", 0, 0, 4, 2),
+                "MENU_OPEN": ("text", "OPEN", 0, 3, 2, 2),
+                "MENU_CLOSE": ("text", "CLOSE", 2, 3, 2, 2),
             },
         )
         self.assertEqual(
@@ -285,6 +398,7 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
             ("MENU", "toggle_menu", ()),
             ("DASHBOARD_OPEN", "open_dashboard", ()),
             ("DASHBOARD_CLOSE", "close_dashboard", ()),
+            ("DASHBOARD_TOGGLE", "toggle_dashboard", ()),
             ("UP", "send_menu_key", ("up",)),
             ("DOWN", "send_menu_key", ("down",)),
             ("LEFT", "send_menu_key", ("left",)),
@@ -302,6 +416,7 @@ class RemoteEntityTests(unittest.IsolatedAsyncioTestCase):
         for command, method in (
             ("DASHBOARD_OPEN", self.device.open_dashboard),
             ("DASHBOARD_CLOSE", self.device.close_dashboard),
+            ("DASHBOARD_TOGGLE", self.device.toggle_dashboard),
         ):
             with self.subTest(command=command):
                 direct = await self.remote._handle_command(None, command, None)
