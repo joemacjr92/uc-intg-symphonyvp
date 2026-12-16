@@ -1,0 +1,26 @@
+name: Manual ARM64 Development Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Development branch or commit to package (main is rejected)
+        required: true
+        default: feature-validation
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-arm64-build-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build development artifact only
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@tests-and-docs
+    with:
+      source_ref: ${{ inputs.source_ref }}
+      artifact_name: symphonyvp-dev-${{ github.run_id }}-${{ github.run_attempt }}
+      reject_main_ancestry: true
