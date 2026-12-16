@@ -1,87 +1,80 @@
-# Current handoff — v0.2.0 published; next: investigate additional OSD commands
+# Current handoff — ready for Dashboard overlay API integration
 
-**Recorded:** 15 December 2026  
+**Recorded:** 16 December 2026  
 **Repository:** [joemacjr92/uc-intg-symphonyvp](https://github.com/joemacjr92/uc-intg-symphonyvp)
 
-> This opening section is the current authoritative handoff. Everything after the divider is retained as historical context and must not override the status and next steps below.
+## Current branch and release baseline
 
-## Live GitHub branch state
+- `main`: `ca7649dde979bbf155d84f3103afe02e88f8d3a4` — published v0.2.0 runtime.
+- `feature-validation`: `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` — active runtime development branch.
+- `tests-and-docs`: `8c9a23396e78e6241c4b4fba0b50b990a9161f0b` — authoritative tests, CI, documentation, and byte-identical runtime mirror.
+- Extra branch `release/v0.2.0-runtime-promotion` still exists. Do not delete it without explicit approval.
+- Local Windows worktree was not inspected; GitHub is authoritative.
 
-| Branch | HEAD | Role |
-|---|---|---|
-| `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Release-ready runtime; tagged v0.2.0 |
-| `feature-validation` | `4eb107139923ba64efcb9e9dc8d657f7ee221dcf` | Active runtime development/validation |
-| `tests-and-docs` | Current HEAD — see the [live branch ref](https://github.com/joemacjr92/uc-intg-symphonyvp/tree/tests-and-docs) | Authoritative tests, CI and engineering documentation; runtime mirror |
+## Is feature-validation safe to start work?
 
-The local Windows worktree was not inspected. Repository state above was checked directly against GitHub.
+**Yes, at the file/content level. No merge or reset is needed before starting.**
 
-## Branch synchronization audit
+A live Git tree comparison was performed for all three branches:
 
-- All **17 files** under `intg_symphonyvp/` are byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
-- `README.md`, `driver.json`, and `pyproject.toml` are also identical across all three branches.
-- No runtime or public metadata synchronization is needed from `main` to `feature-validation`; the last v0.2.0 changes are already present there.
-- The intentional workflow difference remains:
-  - `main` retains production `.github/workflows/release-arm64.yml`.
-  - `feature-validation` retains the development `.github/workflows/test-build-arm64.yml`.
-  - `tests-and-docs` owns Tests CI, the test suite, and engineering documentation.
-- The branch histories are divergent. Do **not** merge, reset, rebase, force-push, or wholesale-sync branches just to make their commit graphs look alike. Preserve the workflow separation and runtime mirror policy.
+- All 17 files under `intg_symphonyvp/` are byte-identical across `main`, `feature-validation`, and `tests-and-docs`.
+- `README.md`, `driver.json`, and `pyproject.toml` are also byte-identical across all three.
+- The branch histories are intentionally divergent: comparing `main` to `feature-validation` reports 16 commits ahead and 4 behind, with merge base `e10d5b1fd1e0946b40a4d0ca2293b7c1a45d56f2`.
+- The differences include the intended workflow split and test/doc ownership; they do not represent runtime code differences.
+- Do not merge, reset, rebase, force-push, or try to make the commit graphs identical. Continue development directly on `feature-validation`, then mirror changed runtime files to `tests-and-docs`.
 
-## v0.2.0 release — complete
+Workflow separation remains intentional:
+- `main` has the production `.github/workflows/release-arm64.yml` workflow.
+- `feature-validation` has the manual `.github/workflows/test-build-arm64.yml` test-package workflow.
+- `tests-and-docs` owns `.github/workflows/tests.yml` and the authoritative test suite.
 
-- Published release: [Symphony VP Integration v0.2.0](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.2.0).
-- Tag: `v0.2.0`, pointing to `ca7649dde979bbf155d84f3103afe02e88f8d3a4`.
-- Release is published, not a draft, and not a prerelease.
-- ARM64 Release workflow **#11** succeeded on the release tag: [run #11](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657443399).
-- ARM64 archive is attached: `intg-symphonyvp-0.2.0-arm64.tar.gz`.
-- A `.sha256` sidecar asset is also still attached. Its contents were not independently retrieved/verified during the release-page audit; the checksum value was therefore omitted from the release description. Do not claim the sidecar's embedded checksum has been verified.
-- Release description was corrected: stale pending-publication language was removed, installation instructions now describe the published asset, and the disputed checksum string was removed.
-- No rebuild, retag, republish, or source-code change was needed for the release-description cleanup.
+## CI baseline
 
-## Validation evidence
+- Latest Tests workflow on the current `tests-and-docs` HEAD passed: [workflow #466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49671147885).
+- Result: successful; authoritative Tests workflow.
+- No push-triggered CI run was found for `feature-validation`; its ARM64 test-package workflow is manual and must not be dispatched unless separately approved.
+- v0.2.0 remains the published release. Do not modify `main`, create tags/releases, or dispatch a release build without explicit approval.
 
-- Tests workflow **#462** passed dependency installation, compilation, and **106 tests** on `tests-and-docs` commit `799dc84dd8257a52b8f3f6c6ba54733c0eb10180` ([run #462](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49657093604)). The subsequent handoff/follow-up documentation commits are documentation-only; their own Tests workflow runs must be checked before beginning implementation.
-- The ARM64 release build and package validation passed in workflow #11.
-- Simulator command-path validation passed.
-- The user confirmed installation and functional testing on the physical Unfolded Circle Remote.
-- Keep automated tests, simulator validation, physical Remote validation, live Symphony VP validation, and ARM64 packaging evidence distinct.
+## New feature — direct native Dashboard overlay
 
-## Current OSD Remote implementation
+Symphony VP v0.9.4 exposes a direct API to open its native on-screen Dashboard overlay:
 
-The released integration exposes exactly one first-class **OSD Remote** entity.
+- `POST /api/menu/open` with `{"page":"dashboard"}` opens the Dashboard overlay.
+- `POST /api/menu/close` closes it.
+- This is distinct from the integration's existing browser-based Dashboard Web View.
 
-- Nine commands: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, and `MENU`.
-- `MENU` performs a guarded toggle by checking the current menu state and then issuing explicit open or close.
-- Page 1 is a 4×6 OSD navigation page: BACK and MENU at the top, with the directional cross and OK.
-- Page 2 is a 4×6 Menu Controls page with explicit OPEN and CLOSE controls.
-- Remote 3 default physical mapping: MENU → MENU toggle; BACK → BACK; D-pad → directional commands; D-pad center → OK. HOME remains unmapped.
-- No OSD state sensor, temporary Menu Button entity, or duplicate OSD entity is included.
-- Existing Movie Activity/Kodi physical-button assignments are not taken over.
+The release API documentation, implementation, and `test_open_the_dashboard` test were checked. The API path is implemented in Symphony VP v0.9.4; it has not yet been added to our integration.
 
-The two-page layout, all nine commands, and physical mapping are released and validated. Do not reopen those decisions as part of the next investigation unless new evidence requires it.
+### Proposed integration change
 
-## Next development task — read-only investigation of additional OSD/menu actions
+Add two explicit simple commands to the existing OSD Remote:
 
-The next task is **investigation and documentation only**, not implementation.
+- `DASHBOARD_OPEN`
+- `DASHBOARD_CLOSE`
 
-The user wants to determine whether Symphony VP exposes useful direct OSD actions beyond ordinary menu navigation. A specific example is opening an information/status screen directly, without first opening the menu. Look for comparable direct actions that would make sense as Remote commands.
+Keep them separate rather than a toggle. Do not add a new entity or state sensor. Preserve all existing nine OSD commands, button mappings, Activities, and existing two-page UI unless a separate UI layout change is agreed. Their simple-command availability will make them usable from Activities regardless of where/if visible UI controls are placed.
 
-1. Inspect the Symphony VP source/API implementation, not just the current integration wrapper. Identify all routes, handlers, command enums, key/event paths, and OSD state transitions related to menus, information/status overlays, and other direct on-screen actions.
-2. Determine which actions are genuinely exposed through a stable API or command path, which are only internal UI behavior, and which cannot currently be invoked externally.
-3. For each candidate, record the exact source location/API contract, required state or parameters, expected behavior, failure modes, and whether it can be safely invoked without navigating the menu.
-4. Pay particular attention to a direct **Info** screen/action and distinguish it from generic OSD pages/content. The existence of an on-screen page does not by itself prove there is a callable API command.
-5. Update `docs/NATIVE_OSD_MENU.md` and, where appropriate, `docs/DECISIONS.md` with evidence and a recommendation before changing integration code.
-6. Present the findings and a proposed command scope for user approval. Only then plan implementation, tests, simulator coverage, and physical validation.
+Detailed API evidence and source references are in [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md), section “Symphony VP v0.9.4 — direct Dashboard overlay API”.
 
-Keep the existing nine commands and released behavior unchanged during this research. Do not add OSD page scraping, generic on-screen content, an OSD state sensor, or speculative commands. Do not modify the external Symphony VP project unless explicitly authorized.
+## Next chat — implementation
 
-## Repository workflow and approval boundaries
+1. Reconfirm the live `feature-validation` HEAD before editing.
+2. Inspect current `device.py`, `api_client.py`, and `remote.py`; follow the existing menu open/close patterns.
+3. Implement the two Dashboard commands on `feature-validation` only.
+4. Add focused tests on `tests-and-docs`; mirror every changed runtime file byte-for-byte.
+5. Run and verify the authoritative Tests workflow. Do not run the manual ARM64 package workflow unless explicitly approved.
+6. Validate the commands in the UC Simulator and then on the physical Remote against Symphony VP v0.9.4.
+7. Update this handoff with exact commit SHAs and validation results.
 
-- Runtime implementation changes belong on `feature-validation`.
-- Mirror every changed runtime file byte-for-byte to `tests-and-docs`; tests and engineering documentation belong only on `tests-and-docs`.
-- Keep `main` release-ready and production-only. Promote runtime changes selectively through the established PR/release process.
+## Repository guardrails
+
+- Runtime implementation changes: `feature-validation`.
+- Tests and engineering documentation: `tests-and-docs`.
+- Runtime mirror: byte-identical between `feature-validation` and `tests-and-docs`.
+- `main` remains release-ready and untouched until explicit release approval.
 - Never merge `tests-and-docs` wholesale into a runtime branch.
-- Do not merge to `main`, create/move tags, publish releases, force-push, reset/rebase branches, delete branches, or manually dispatch the ARM64 release workflow without explicit approval.
-- Treat GitHub as authoritative for remote repository state ("remote is king"). Do not assume the local Windows checkout is current or clean.
+- No merges to `main`, tags, releases, force-pushes, resets, rebases, branch deletions, or manual ARM64 workflow dispatch without explicit approval.
+- Treat GitHub as authoritative; do not assume the local Windows checkout is current or clean.
 
 
 ---
