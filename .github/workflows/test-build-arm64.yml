@@ -19,8 +19,10 @@ concurrency:
 jobs:
   package:
     name: Build development artifact only
-    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@tests-and-docs
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@8432697e161be1c1eb64b5474695ebf492ac8295
     with:
       source_ref: ${{ inputs.source_ref }}
       artifact_name: symphonyvp-dev-${{ github.run_id }}-${{ github.run_attempt }}
+      tests_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
+      package_workflow_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
       reject_main_ancestry: true
