@@ -23,6 +23,8 @@ SIMPLE_COMMANDS = [
     "OK",
     "BACK",
     "MENU",
+    "DASHBOARD_OPEN",
+    "DASHBOARD_CLOSE",
 ]
 
 KEY_COMMANDS = {
@@ -117,6 +119,10 @@ class SymphonyVPRemote(RemoteEntity):
             success = await self._device.close_menu()
         elif command == "MENU":
             success = await self._device.toggle_menu()
+        elif command == "DASHBOARD_OPEN":
+            success = await self._device.open_dashboard()
+        elif command == "DASHBOARD_CLOSE":
+            success = await self._device.close_dashboard()
         elif command in KEY_COMMANDS:
             success = await self._device.send_menu_key(KEY_COMMANDS[command])
         else:
