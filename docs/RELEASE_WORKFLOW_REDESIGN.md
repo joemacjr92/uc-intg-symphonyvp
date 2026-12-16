@@ -321,3 +321,16 @@ Neither legacy workflow has an automatic push or release trigger. The old featur
 - Both legacy package workflows: `workflow_dispatch` only.
 
 There is no automatic release/build trigger collision. The main operational hazard is manual selection of the wrong branch/workflow, plus multiple legacy artifact formats that can obscure which implementation ran. The old workflows should remain until replacement confidence is sufficient, then be removed only with separate approval.
+
+
+## Release workflow summary quoting fix — 16 December 2026
+
+The six shell-interpreted backtick substitutions identified above have now been corrected in `main/.github/workflows/release-arm64.yml`.
+
+- Commit: [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7).
+- Exactly three validation-summary statements and three publisher-success-summary statements now escape literal backticks, so Bash prints Markdown code formatting rather than attempting command substitution.
+- The change is limited to those six summary lines; release triggers, tag/main validation, package invocation, artifact handling, permissions, and publishing behavior are unchanged.
+- The corrected workflow was fetched again from `main` and its commit diff verified. No workflow was dispatched and no release/tag/assets were touched.
+- The formatting fix remains runtime-unvalidated until the next approved, meaningful release-publisher execution. Do not trigger a release solely to test summary presentation.
+
+**Current remaining gates:** review publisher retry/failure behavior; design a separately approved publisher validation that does not touch v0.3.0; retain both legacy package workflows until replacement confidence is sufficient and cleanup is separately approved. Keep `tests.yml`.
