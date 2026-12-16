@@ -232,3 +232,23 @@ The user approved a two-path release architecture. See [RELEASE_WORKFLOW_REDESIG
 - Keep the test-only CI workflow. Retire duplicate ARM64 packaging workflows only after replacement validation and explicit approval.
 - Audit finding: the current Symphony VP release workflow has no Docker image publishing step. Confirm whether an image is actually required and its registry contract before adding any such behavior.
 - No workflow changes/deletions, tags, releases, or manual production dispatches were performed in this documentation pass. The existing v0.3.0 pre-release remains untouched.
+
+
+---
+
+## Release workflow redesign — implementation checkpoint (16 December 2026)
+
+The approved release-first workflow architecture is now implemented; end-to-end validation remains pending.
+
+- Shared reusable package workflow added on `tests-and-docs`: `.github/workflows/package-arm64.yml`.
+- Production release workflow on `main` now triggers only on `release.published`, verifies the tag commit is contained in `main`, runs authoritative tests, builds once, and publishes the same-run artifact.
+- Publisher permissions are limited to `contents: write`; package/build is read-only. Existing identical assets are preserved; conflicting assets fail; no `--clobber`; final assets are downloaded and verified.
+- Manual dispatcher on `main` defaults to `feature-validation`, rejects commits contained in `main`, and only creates an Actions artifact. It is on the default branch because GitHub requires that for `workflow_dispatch`.
+- The artifact contains archive, checksum, and build manifest; only archive and checksum are attached to a Release.
+- No Docker publishing was introduced.
+- Legacy duplicate package workflows remain pending validation and separate cleanup approval.
+- No manual build, production release dispatch, tag, or release modification occurred. v0.3.0 and its assets remain untouched.
+
+Current implementation heads: `main` `3d5e305064c51bb85b8eee1045733daa54b3e393`; `feature-validation` `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad`; `tests-and-docs` `b433ce7dcf20fadbec1667e5b7c002ac827a3eb5`.
+
+Next: validate workflow syntax/semantics, run test-only CI, then request approval for a manual ARM64 build. Do not remove legacy workflows until the replacement is proven and cleanup is approved.
