@@ -10,10 +10,10 @@ The user approved **v0.3.0**. This is approval for release preparation and versi
 | Branch | Verified baseline before this documentation update | Purpose |
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow |
-| `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime development; contains native Dashboard overlay commands |
-| `tests-and-docs` | `5165d79f54840d851b81d13e9ba30aa081f2d3e9` | Authoritative tests, CI, docs, and runtime mirror |
+| `feature-validation` | `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad` | Runtime development; v0.3.0 metadata and Dashboard overlay commands |
+| `tests-and-docs` | `4321d75d055eed41468fdaf140a80dcc3bb667ed` | Authoritative tests, CI, docs, and runtime mirror; fresh 111-test CI passed |
 
-Version metadata is now **0.3.0** in both `driver.json` and `pyproject.toml` on `feature-validation` and `tests-and-docs`. The updates were applied independently to both branches; verify the latest branch heads and metadata before further writes.
+Version metadata is **0.3.0** in both `driver.json` and `pyproject.toml` on `feature-validation` and `tests-and-docs`. Current heads above include these changes.
 
 ## v0.3.0 runtime scope
 
@@ -27,7 +27,7 @@ All 17 runtime files were previously verified byte-identical between `feature-va
 
 ## Validation evidence
 
-- Integration Tests workflow #49875834283 passed on the previous `tests-and-docs` head with **111 unit tests**. It predates the 0.3.0 metadata/docs edits; rerun the authoritative workflow on the final state.
+- Integration Tests workflow #486 (run ID `49877544968`) passed on `tests-and-docs` commit `4321d75d055eed41468fdaf140a80dcc3bb667ed`; **111 unit tests passed** and source compilation passed.
 - UC Simulator regression workflow #49874674897 passed **60 tests**. The regression covers separate Remote panels and per-entity dispatch. The user personally confirmed both registered test devices exposed working Dashboard commands.
 - Physical Remote/live Symphony VP validation of the two Dashboard commands is not yet recorded.
 - No ARM64 package containing this new runtime has been built/installed.
@@ -41,16 +41,20 @@ The v0.2.0 GitHub Release is published and has both archive and checksum assets.
 `sha256:918862222aebdd42f13bba0f24512942d497972048f4d2ddb318b2c4656bdec4`.
 The earlier checksum recorded in this document's historical release notes was incorrect and has been corrected. The `.sha256` sidecar content itself was not independently retrieved during this audit.
 
+## Promotion PR
+
+- PR #7: [Release v0.3.0: add native Dashboard overlay commands](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/7).
+- Promotion branch: `release/v0.3.0-runtime-promotion`, head `55671ca78cecf1615f807410ece32fd6cf1e7a58`.
+- PR diff was verified against `main`: exactly four files (`driver.json`, `pyproject.toml`, `intg_symphonyvp/device.py`, `intg_symphonyvp/remote.py`); no workflow files or docs/tests.
+- PR is open and unmerged. No PR-specific workflow run was returned by the commit/event lookup; authoritative tests CI is the successful `tests-and-docs` run above.
+
 ## Remaining sequence
 
-1. Recheck live branch heads and verify version metadata on both development branches.
-2. Verify the 17-file runtime mirror remains byte-identical.
-3. Create a clean promotion branch from the current `main` head, carrying only `device.py`, `remote.py`, `driver.json`, and `pyproject.toml`; do not merge divergent branch histories.
-4. Open a reviewable PR to `main`; verify its diff contains only those intended files and preserves `.github/workflows/release-arm64.yml`.
-5. Run authoritative CI against the final `tests-and-docs` state and verify its exact commit.
-6. Decide/record whether physical Remote validation is required before release. Do not represent simulator validation as physical validation.
-7. Build and validate the ARM64 package from the exact approved release commit using the established workflow, only after the required approval for the workflow action.
-8. Obtain separate explicit approval before creating the v0.3.0 tag and before publishing the GitHub Release. Verify tag target SHA, both workflow events, archive/checksum assets, and digest.
+1. Review PR #7 and obtain explicit approval before merging it to `main`.
+2. After merge, verify the exact main release commit and that `.github/workflows/release-arm64.yml` remains intact.
+3. Decide/record whether physical Remote validation is required before release. Do not represent simulator validation as physical validation.
+4. Build and validate the ARM64 package from the exact approved release commit using the established workflow, only after the required approval for the workflow action.
+5. Obtain separate explicit approval before creating the v0.3.0 tag and before publishing the GitHub Release. Verify tag target SHA, both workflow events, archive/checksum assets, and digest.
 
 ## Repository guardrails
 
