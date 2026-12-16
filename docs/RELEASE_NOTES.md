@@ -15,7 +15,7 @@
 
 ## Validation status before release
 
-- **Integration unit tests:** 111 tests passed on the previous `tests-and-docs` CI head. A fresh authoritative run is required after the v0.3.0 metadata/documentation changes.
+- **Integration unit tests:** 111 tests passed in fresh Tests workflow #486 (run ID `49877544968`) for the updated `tests-and-docs` commit `4321d75d055eed41468fdaf140a80dcc3bb667ed`; compilation also passed.
 - **UC Simulator:** 60 tests passed for the two-Remote regression; the user confirmed both registered test devices exposed working Dashboard commands.
 - **Physical Remote/live Symphony VP:** `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` have not yet been recorded as physically validated.
 - **ARM64 package:** A package containing the v0.3.0 runtime has not yet been built or installed.
