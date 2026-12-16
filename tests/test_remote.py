@@ -23,6 +23,7 @@ class FakeMenuDevice:
     """Bind the real menu methods to a small fake device/client."""
 
     _menu_action_unlocked = SymphonyVPDevice._menu_action_unlocked
+    _dashboard_action_unlocked = SymphonyVPDevice._dashboard_action_unlocked
     open_menu = SymphonyVPDevice.open_menu
     close_menu = SymphonyVPDevice.close_menu
     open_dashboard = SymphonyVPDevice.open_dashboard
