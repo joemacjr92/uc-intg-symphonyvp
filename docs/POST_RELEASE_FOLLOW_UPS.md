@@ -355,3 +355,14 @@ Still outstanding:
 - Confirm whether Docker image publishing is actually required and, if so, define its registry and tagging contract before adding it.
 
 No workflow dispatch, tag, release, or asset modification was performed for this hardening change.
+
+## v0.3.1 official publisher test preparation
+
+- [x] Bump `driver.json` and `pyproject.toml` to `0.3.1` on `main`.
+- [x] Verify exact intended source commit: `1e78b563f863ff776b3f23416117965edb4814c9`.
+- [x] Confirm `v0.3.1` tag and GitHub Release do not already exist.
+- [ ] Create tag `v0.3.1` at the exact source commit above.
+- [ ] Publish a GitHub pre-release to trigger the official release workflow.
+- [ ] Verify validation, tests, ARM64 package, manifest, asset upload, downloaded asset comparison, and checksum.
+
+This is a public pre-release test of the release pipeline. Keep `v0.3.0` unchanged.
