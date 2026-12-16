@@ -1258,3 +1258,11 @@ The authoritative tests/test_remote.py suite covers:
 - UC Simulator validation: pending.
 - Physical Remote/live Symphony VP validation: pending user test.
 - No ARM64 package build, release, tag, or main-branch change is required or authorized for this feature.
+
+### Dashboard Toggle CI and source-mirror result
+
+Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) passed on exact tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d. Compilation succeeded and all 120 unit tests passed. The runtime tree contains 17 Python/runtime files; every corresponding Git blob SHA matches between feature-validation and tests-and-docs.
+
+The test run covers guarded Dashboard state interpretation, replacement of another OSD page, malformed/missing state, read failure, ambiguous 503/timeouts, serialization, UI placement, direct/Activity dispatch, explicit Dashboard OPEN/CLOSE regression, and the unchanged regular MENU toggle.
+
+Still pending: UC Simulator verification and physical Remote/live Symphony VP verification. No ARM64 build or release is needed for this validation.

@@ -1693,3 +1693,9 @@ CI status is pending until the Tests workflow runs on the updated tests-and-docs
 - tests-and-docs: authoritative tests/CI/docs and byte-identical runtime mirror.
 - main: untouched.
 - No merge, tag, release, manual ARM64 dispatch, or v0.3.1 asset modification without separate explicit approval.
+
+### Dashboard Toggle implementation validation — 16 December 2026
+
+The Dashboard Toggle runtime and authoritative test suite are committed. Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) completed successfully on exact tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d: source compilation passed and all 120 unit tests passed.
+
+The 17 runtime files under intg_symphonyvp/ were compared by Git blob SHA between feature-validation and tests-and-docs; all 17 are byte-identical. Simulator and physical Remote/live Symphony VP validation remain separate and are awaiting user testing. No ARM64 build was dispatched. main and the published v0.3.1 release/tag/assets were not changed.

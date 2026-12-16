@@ -792,3 +792,9 @@ The toggle is Dashboard-specific: it does not close an unrelated OSD page. It re
 Add a visible DASHBOARD_TOGGLE text control at the top of the existing Menu Controls 4×6 page, spanning 4×2 cells. Keep explicit OPEN and CLOSE beneath it, each 2×2. Leave the primary Navigation page, physical button mappings, entity count, and Activity command model unchanged.
 
 Runtime implementation belongs on feature-validation; mirror runtime files byte-for-byte to tests-and-docs. Tests and engineering documentation remain authoritative on tests-and-docs. main, v0.3.1, its tag, and its assets remain untouched. No release/build dispatch is authorized by this feature request.
+
+## Dashboard Toggle implementation status — 16 December 2026
+
+The guarded Dashboard Toggle policy and visible Menu Controls placement are implemented on feature-validation and mirrored byte-for-byte to tests-and-docs. The 17 runtime files under intg_symphonyvp/ have matching Git blob SHAs across those branches.
+
+Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) passed compilation and all 120 unit tests on exact tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d. No release, tag, ARM64 build, or main-branch modification was made. Simulator and physical Remote/live-device validation remain separate.

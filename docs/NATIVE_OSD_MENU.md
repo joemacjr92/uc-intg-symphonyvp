@@ -817,3 +817,7 @@ Toggle policy:
 The visible Dashboard Toggle control is placed at the top of the existing Menu Controls Remote page. Deterministic OPEN/CLOSE remain below it. No additional Remote entity or OSD state sensor is introduced.
 
 See DECISIONS.md, HANDOFF.md, and TESTING.md for the implementation and validation record.
+
+### Dashboard Toggle validation result
+
+Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) passed compilation and all 120 unit tests on tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d. All 17 runtime files match byte-for-byte between feature-validation and tests-and-docs. UC Simulator and physical Remote/live-device validation remain outstanding.
