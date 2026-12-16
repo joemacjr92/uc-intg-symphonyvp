@@ -768,3 +768,27 @@ No Docker publishing is added. v0.3.0, tags, and existing Release assets remain 
 ## Decision — leave v0.3.1 published and close release-workflow work (16 December 2026)
 
 The user decided to leave v0.3.1 as published because it contains the same runtime code as v0.3.0. It remains the release-pipeline validation release; do not change its GitHub prerelease flag, tag, assets, or notes. The official release workflow [#49899909000](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000) completed successfully, including tag validation, package/tests, and same-run asset publication. The archive and checksum sidecar are present on the Release; archive SHA-256 is `7f80c2c41e9ece45ff5633b4cb2c271cdeb41d61832ea53e1d67748f947da115`. Authoritative Tests [#49902606187](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49902606187) passed. No further build, tag, release, or dispatch is needed. Keep the branch policy and retain legacy packaging workflows unless separately approved for deletion.
+
+
+## Decision — guarded Dashboard Toggle command (16 December 2026)
+
+Add DASHBOARD_TOGGLE to the existing first-class Symphony VP OSD Remote, alongside the unchanged deterministic DASHBOARD_OPEN and DASHBOARD_CLOSE commands. Do not create another Remote entity or an OSD state sensor.
+
+### State interpretation and behavior
+
+Symphony VP v0.9.4 GET /api/menu distinguishes the Dashboard by the combination open: true and page: "dashboard"; open: true alone is insufficient. Regular controller pages report their page name, while the box's own first page can report owner: null and page: null. The Dashboard reports owner: null and page: "dashboard".
+
+- If open is true and page is exactly "dashboard", call POST /api/menu/close.
+- If the menu is closed, or another OSD page is open (including the box's own page where page is null), call POST /api/menu/open with {"page":"dashboard"}.
+- Opening Dashboard while another OSD page is displayed replaces that page. The previous page is not restored when Dashboard is closed. This is confirmed by the v0.9.4 vposd.Menu.open_dashboard() implementation, which sets the displayed page to Dashboard and clears its navigation stack.
+- Require a dictionary response, a real boolean open, and a present page whose value is null or a non-empty string. A closed response must have page: null. Missing, malformed, or inconsistent state fails without an action.
+- Serialize the state read and resulting action under the existing _menu_lock, shared with MENU and explicit OSD/Dashboard operations.
+- Never blindly retry a state-changing request after HTTP 503, timeout, or another ambiguous failure.
+
+The toggle is Dashboard-specific: it does not close an unrelated OSD page. It replaces that page with Dashboard. Existing explicit OPEN/CLOSE remain deterministic and available for Activities.
+
+### Remote UI
+
+Add a visible DASHBOARD_TOGGLE text control at the top of the existing Menu Controls 4×6 page, spanning 4×2 cells. Keep explicit OPEN and CLOSE beneath it, each 2×2. Leave the primary Navigation page, physical button mappings, entity count, and Activity command model unchanged.
+
+Runtime implementation belongs on feature-validation; mirror runtime files byte-for-byte to tests-and-docs. Tests and engineering documentation remain authoritative on tests-and-docs. main, v0.3.1, its tag, and its assets remain untouched. No release/build dispatch is authorized by this feature request.
