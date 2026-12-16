@@ -1155,3 +1155,18 @@ This validates the new manual dispatcher and reusable package path, not the offi
 ## Release publisher summary formatting — 16 December 2026
 
 The six literal-backtick shell substitutions in `main/.github/workflows/release-arm64.yml` were corrected in commit [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The change affects only Markdown formatting in the validation and publisher-success job summaries. The remote file and exact six-line diff were re-verified. No release workflow was dispatched; validate the rendered summaries only during a separately approved, meaningful publisher run. Do not create a release solely for this cosmetic check.
+
+
+## Release workflow failure and retry validation
+
+The official release workflow now reports all failed stages in a dedicated summary job: tag validation, package/tests, and publication. The summary job runs even when an upstream failure causes the publisher to be skipped.
+
+For reproducibility, both the official release workflow and manual development dispatcher pin the reusable package workflow and authoritative test checkout to `tests-and-docs` commit `8432697e161be1c1eb64b5474695ebf492ac8295`. The build manifest records the package workflow ref, test-suite ref, and resolved test-suite SHA.
+
+Retry guidance:
+- If only publication failed, use **Re-run failed jobs** to reuse the successful package artifact from that run.
+- If validation or package/tests failed, fix the cause and use **Re-run all jobs**.
+- If an existing release asset has different content, do not overwrite or delete it as an automatic retry step; investigate the mismatch first.
+- A partial upload can be retried through the publisher after confirming the package job succeeded. Existing identical assets are retained and missing assets are uploaded without clobbering.
+
+This is workflow source/documentation validation only. No release dispatch or tag was created, and `v0.3.0` was not modified.
