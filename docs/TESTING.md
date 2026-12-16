@@ -1016,3 +1016,41 @@ The manual development build and official release build are separate validation 
 - [ ] A failed package job cannot publish assets; a partial publish failure is reported clearly and safely handled.
 
 Keep unit/CI evidence, simulator/physical Remote evidence, manual ARM64 package evidence, and official release evidence distinct. No new production release is authorized by this test plan. Do not dispatch a production release workflow, create a tag, or modify v0.3.0 without separate approval.
+
+
+---
+
+## Release workflow implementation and validation status — 16 December 2026
+
+### Implemented workflow files
+
+| Branch | Workflow | Role |
+|---|---|---|
+| `tests-and-docs` | `.github/workflows/package-arm64.yml` | Shared tests, ARM64 build, bundle validation, checksum, manifest, Actions artifact |
+| `main` | `.github/workflows/release-arm64.yml` | `release.published` only; verifies tag on main; same-run artifact publishing |
+| `main` | `.github/workflows/test-build-arm64.yml` | Manual dispatcher; defaults to `feature-validation`; artifact only |
+
+The shared workflow records the source SHA, authoritative `tests-and-docs` SHA, version, builder image, archive name, and SHA-256 in `build-manifest.json`. The release workflow attaches only the archive and checksum. The publisher has `contents: write`; package/build jobs are read-only.
+
+Release asset handling is retry-safe: identical existing assets are preserved, conflicting existing assets fail without overwrite, missing assets upload without `--clobber`, and both remote assets are downloaded and compared against the same-run artifact after upload.
+
+### Current implementation commits
+
+- `main`: `3d5e305064c51bb85b8eee1045733daa54b3e393`
+- `feature-validation`: `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad` (unchanged)
+- `tests-and-docs`: `b433ce7dcf20fadbec1667e5b7c002ac827a3eb5` (includes workflow and documentation implementation)
+
+### Validation status
+
+- [x] Workflow files implemented and committed.
+- [x] Existing `tests.yml` retained unchanged.
+- [ ] Static YAML/Actions semantic validation complete.
+- [ ] Tests-only CI on the updated `tests-and-docs` head.
+- [ ] Manual ARM64 build on `feature-validation`, including inspection of artifact, manifest, archive, and checksum.
+- [ ] Release path validation without publishing a production release.
+- [ ] Separately approved test-release end-to-end publish validation, if needed.
+- [ ] Legacy duplicate workflow cleanup, only after replacement validation and explicit approval.
+
+No manual or production workflow dispatch has been run. No tag or Release was created or modified. v0.3.0 remains untouched. Do not claim package-build or release-publish success until corresponding run evidence is recorded.
+
+GitHub dispatch constraint: the manual entry point is on `main` because GitHub requires `workflow_dispatch` workflows to exist on the default branch. The selected source defaults to `feature-validation`; the main runtime is explicitly rejected by ancestry check.
