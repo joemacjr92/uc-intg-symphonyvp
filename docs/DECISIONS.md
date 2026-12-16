@@ -10,7 +10,7 @@
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production ARM64 release workflow |
 | `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Active runtime development; contains Dashboard overlay commands |
-| `tests-and-docs` | `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, docs and runtime mirror |
+| `tests-and-docs` | Current documentation branch HEAD (recheck live); validated runtime/test baseline: `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, docs and runtime mirror |
 
 All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`. Only `intg_symphonyvp/device.py` and `intg_symphonyvp/remote.py` differ between `feature-validation` and `main`; these differences are the intended Dashboard overlay feature. Branch histories are intentionally divergent. Do not merge/reset/rebase to force identical history.
 
