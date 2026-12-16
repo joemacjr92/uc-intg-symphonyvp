@@ -69,7 +69,7 @@ jobs:
       source_ref: ${{ needs.validate-release.outputs.source_ref }}
       release_tag: ${{ needs.validate-release.outputs.source_ref }}
       artifact_name: ${{ needs.validate-release.outputs.artifact_name }}
-      tests_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
+      tests_ref: tests-and-docs
       package_workflow_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
       reject_main_ancestry: false
 
