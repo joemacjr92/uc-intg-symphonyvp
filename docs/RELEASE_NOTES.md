@@ -1,7 +1,35 @@
+# Symphony VP Integration v0.3.0
+
+**Release date:** Pending publication  
+**Status:** Release preparation; not tagged or published.  
+**Release scope:** Native Symphony VP Dashboard overlay commands.
+
+## Highlights
+
+- Adds `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` to the existing first-class OSD Remote's simple-command inventory.
+- `DASHBOARD_OPEN` calls `POST /api/menu/open` with `{"page":"dashboard"}`; `DASHBOARD_CLOSE` calls `POST /api/menu/close`.
+- Commands can be invoked directly or assigned to Activities. They are not extra visible OSD page controls.
+- Reuses the existing OSD Remote and shared device/API layer; no new Remote entity, Button entity, or OSD state sensor.
+- Preserves the existing nine OSD commands, two-page layout, physical button mappings, and Activity behavior.
+- These commands control Symphony VP's native on-screen Dashboard overlay; they are distinct from the integration's embedded read-only Live Dashboard Web View.
+
+## Validation status before release
+
+- **Integration unit tests:** 111 tests passed on the previous `tests-and-docs` CI head. A fresh authoritative run is required after the v0.3.0 metadata/documentation changes.
+- **UC Simulator:** 60 tests passed for the two-Remote regression; the user confirmed both registered test devices exposed working Dashboard commands.
+- **Physical Remote/live Symphony VP:** `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` have not yet been recorded as physically validated.
+- **ARM64 package:** A package containing the v0.3.0 runtime has not yet been built or installed.
+- **Release:** No v0.3.0 tag or GitHub Release has been created.
+
+## Release gate
+
+Do not publish until the exact `main` promotion commit, authoritative CI result, package build, and agreed physical-validation decision are recorded. Tagging and GitHub Release publication require the user's explicit approval.
+
+---
 # Symphony VP Integration v0.2.0
 
 **Release date:** 15 December 2026  
-**Status:** Release candidate validated; GitHub Release publication pending.  
+**Status:** Published GitHub Release; ARM64 package and checksum assets attached.  
 **Source commit:** `ca7649dde979bbf155d84f3103afe02e88f8d3a4`  
 **Tag:** `v0.2.0`
 
@@ -46,9 +74,9 @@ All nine command bindings remain represented. The two-page layout and command bi
 
 Package checksum:
 
-`f83397bac7eef109b57877b6379c7c78f186ab8f839b68848f5ee7a311040540`
+`918862222aebdd42f13bba0f24512942d497972048f4d2ddb318b2c4656bdec4`
 
-The ARM64 package build and validation succeeded. Attaching the package and checksum to the published GitHub Release remains outstanding.
+The ARM64 package build and validation succeeded. The archive and `.sha256` sidecar were subsequently attached to the published GitHub Release. GitHub reports the archive asset SHA-256 digest shown above.
 
 ## Installation
 
