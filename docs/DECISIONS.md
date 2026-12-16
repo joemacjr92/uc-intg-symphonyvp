@@ -1,63 +1,59 @@
-# Project Decisions — historical engineering record
+# Project decisions and current release baseline
 
-> **Current status:** v0.1.1 is published. Decisions and checkpoint snapshots below are retained for chronology. Earlier release targets and branch heads are historical; the **Current repository baseline** section near the top is authoritative for the next development cycle.
+**Recorded:** 16 December 2026  
+**Published release:** v0.2.0  
+**Next release:** Dashboard overlay feature; version to be confirmed before metadata changes.
 
-This file records the current product, repository, and engineering decisions for the Symphony VP Unfolded Circle integration. Update it when a decision changes; do not silently reinterpret an existing decision.
-
-> The current repository state and operating policy are recorded in the authoritative section immediately below. All older dated branch heads and implementation checkpoints in this file are historical unless explicitly reconfirmed.
-
-## Current repository baseline — 15 December 2026
-
-This is the authoritative v0.2.0 preparation baseline. Historical branch heads and checkpoints below are retained as chronology only.
-
-### Live branch state at preparation start
+## Current repository state
 
 | Branch | HEAD | Purpose |
 |---|---|---|
-| `main` | `8f3d04d8ef84aa58d8f9b9bc3d657d3fba8f1263` | Release runtime and production ARM64 release workflow |
-| `feature-validation` | `7c167094eb4f839a3a217a54ee73f9bb07a0a2f8` | Active runtime implementation and validation |
-| `tests-and-docs` | `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049` | Sole authoritative tests/CI/docs and runtime mirror |
+| `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production ARM64 release workflow |
+| `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Active runtime development; contains Dashboard overlay commands |
+| `tests-and-docs` | `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, docs and runtime mirror |
 
-- The 17 files under `intg_symphonyvp/` were verified byte-identical between `feature-validation` and `tests-and-docs` at the preparation baseline.
-- Runtime changes belong on `feature-validation` and are mirrored byte-for-byte to `tests-and-docs`. Tests, test CI and engineering documentation belong only on `tests-and-docs`.
-- Never merge `tests-and-docs` wholesale into a runtime branch. Preserve `main` as release-only, including its production `release-arm64.yml` workflow; the feature branch's test-build workflow must not replace it.
-- Do not merge, rebase, reset, force-push, delete branches, tag, publish or manually dispatch workflows without separate explicit approval.
+All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`. Only `intg_symphonyvp/device.py` and `intg_symphonyvp/remote.py` differ between `feature-validation` and `main`; these differences are the intended Dashboard overlay feature. Branch histories are intentionally divergent. Do not merge/reset/rebase to force identical history.
 
-### Automated test baseline
+## Accepted Dashboard overlay decisions
 
-- The authoritative suite contains **10 test modules and 106 test methods**.
-- Tests workflow [#429](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49615428908) passed dependency installation, compilation and all 106 tests on exact code/test commit `7e0eaa3afb5445246c0f5b1deb9c09d72bf92049`.
-- This test run is distinct from simulator, physical Remote and ARM64 package validation. Recheck CI after release-preparation edits.
+Symphony VP v0.9.4 API:
+- `POST /api/menu/open` with `{"page":"dashboard"}` opens the native on-screen Dashboard overlay.
+- `POST /api/menu/close` closes it.
 
-### Release baseline
+Integration exposure:
+- Add exactly two explicit simple commands to the existing OSD Remote: `DASHBOARD_OPEN` and `DASHBOARD_CLOSE`.
+- Reuse the existing shared device/API layer and Remote entity.
+- Do not add a new Remote entity, Button entity, OSD state sensor, or separate Dashboard entity.
+- Do not add visible controls to the existing two-page OSD Remote UI; commands remain available as simple commands for Activity/command use.
+- Keep open and close separate; no toggle.
+- Preserve the existing nine OSD commands, physical mappings, Activities, and accepted two-page layout.
 
-- Published release: [v0.1.1](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.1.1), sourced from `main`.
-- Version 0.2.0 metadata and documentation are being prepared on `feature-validation` and `tests-and-docs`. No promotion, tag or publication has occurred.
-- Do not create a new tag or publish another release without separate explicit approval.
+Implementation is complete on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`. See [HANDOFF.md](HANDOFF.md) and [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
 
-### Development handoff
+## Validation evidence and boundaries
 
-- Native OSD Remote implementation and physical two-page UI validation are complete. See [NATIVE_OSD_MENU.md](NATIVE_OSD_MENU.md).
-- User confirmed the physical Remote commands work and visually accepted the two-page OSD/Menu Controls layout. Simulator command-path validation also passed.
-- Do not infer exhaustive API failure/edge-case coverage or physical Activity editor workflow validation from those results.
-- Preserve the distinction between automated tests, ARM64 test packaging, simulator validation, physical Remote validation, live Symphony VP observations and published release packaging.
+- Symphony integration Tests workflow #49859303879 passed on `tests-and-docs` HEAD `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b`: 111 tests, dependency install and compilation.
+- UC Simulator multi-Remote regression test is on `joemacjr92/uc-simulator` `tests-and-docs` at `1510f0cbddad5d73ae042090dc673d6fbfe5b0ba`; CI #49874674897 passed 60 tests and syntax validation.
+- User confirmed the Dashboard buttons appeared and worked in the simulator with two registered test devices.
+- This does not establish physical Remote/live-device validation or ARM64 package validation. Keep those evidence categories separate.
 
-### Agreed Native OSD Remote decisions — current implementation
+## Release decisions and guardrails
 
-- Exactly one first-class OSD Remote entity. No OSD state sensor, no separate menu Button entities and no second Remote.
-- Nine stable simple command IDs: `MENU_OPEN`, `MENU_CLOSE`, `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK`, `MENU`.
-- MENU is an integration-level guarded toggle: read fresh `GET /api/menu` state, validate it, then send explicit open/close. It is not the raw menu-key POST. Unknown state fails without acting; rapid toggles are serialized; ambiguous outcomes are not blindly retried.
-- Default physical mapping: Remote 3 dedicated `MENU` → MENU toggle; `BACK` → BACK; D-pad directions → navigation; `DPAD_MIDDLE` → OK. `HOME` is deliberately not mapped.
-- Activity-specific physical assignments remain configurable. Direct Remote UI and Activity command requests use the same command handler; do not claim physical Activity editor workflow validation unless separately tested.
-- Accepted Remote UI: two 4×6 pages. Page 1 is OSD navigation with BACK/MENU at the top and the D-pad/OK below. Page 2 is Menu Controls with large OPEN/CLOSE controls. All nine commands remain represented.
-- User confirmed physical Remote command operation and visually accepted the two-page UI. Simulator command-path validation passed. These are distinct from exhaustive API failure/edge-case tests.
-- Preserve the configured HTTP port, shared aiohttp session and independent `/api/live` telemetry path.
+- Current published production baseline is v0.2.0 on `main`; do not alter its tag or published release.
+- Next release version is not yet confirmed. A minor increment (likely v0.3.0) is a candidate because the Dashboard overlay commands add user-facing functionality; confirm before changing metadata.
+- Runtime changes belong on `feature-validation`, mirrored byte-for-byte to `tests-and-docs`.
+- Tests, CI and engineering documentation belong on `tests-and-docs`.
+- `main` remains the production release target and must retain `.github/workflows/release-arm64.yml`.
+- Promote runtime-only changes to `main` through the established PR/review process. Never merge `tests-and-docs` wholesale into `main`.
+- No merge, tag, publication, force-push, reset, rebase, branch deletion or manual ARM64 workflow dispatch without explicit user approval.
+- The production release workflow validates version metadata, checks out tests from `tests-and-docs`, runs tests, builds the ARM64 package and generates a SHA-256 checksum. A tag push uploads a workflow artifact; publishing the GitHub Release triggers a separate run to attach the archive and checksum assets. Verify both events and final assets.
 
-### Known unprioritized hardening candidates
+## Next task
 
-The decision record notes several possible future schema-cache/discovery hardening topics: consistent runtime `api_version` enforcement, deeper validation of restored schema-cache contents, cache age/revision metadata, and behavior when a refreshed schema changes already-registered entities. These are **candidates only**, not approved work or release blockers. Select and scope one explicitly before implementation.
+Prepare the next release from the Dashboard overlay implementation. Start with a fresh read-only audit of live branches, exact diffs, release metadata and workflow behavior; confirm the target version; then follow [HANDOFF.md](HANDOFF.md) and [TESTING.md](TESTING.md). Do not create the tag or publish the release until the user explicitly approves those actions.
 
 ---
+
 
 ## Next planned initiative — Native OSD Menu and Navigation
 
