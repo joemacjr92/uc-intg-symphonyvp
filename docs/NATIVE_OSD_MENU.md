@@ -744,3 +744,56 @@ The user approved the two-page design and the layout is now implemented.
 - Runtime was updated on `feature-validation` and mirrored byte-for-byte to `tests-and-docs`; both branches have the same runtime blob SHA `588ab85350e3e347c17249277caf8d61dc794e9d`.
 - A focused regression test asserts both 4×6 pages, item types, icons/text, exact coordinates, dimensions, and complete nine-command UI coverage.
 - Automated tests/CI, simulator command validation, and actual Remote 3 visual rendering remain separate evidence. The simulator's command support does not establish the rendered page appearance; confirm page swiping and visual proportions on the physical Remote 3.
+
+
+---
+
+## Symphony VP v0.9.4 — direct Dashboard overlay API (16 December 2026)
+
+The user identified the Symphony VP v0.9.4 release and asked whether its Dashboard can be launched directly through the API. The release source, API documentation, implementation, and tests were inspected.
+
+### Verified API contract
+
+The v0.9.4 API exposes direct open/close operations for the native on-screen Dashboard overlay:
+
+- `POST /api/menu/open` with JSON body `{"page":"dashboard"}` opens the box's Dashboard.
+- `POST /api/menu/close` closes the currently open overlay.
+- `GET /api/menu` can be used to inspect menu/overlay state.
+
+The Dashboard overlay displays the same general signal/readings/graph information as the Dashboard page, but it is rendered on-screen over the video. It is **not** the integration's existing browser-based Web View and does not launch a browser.
+
+### Source verification
+
+Inspected Symphony VP repository `alexscotti/symphonyvp`, tag `v0.9.4`:
+
+- `docs/api.md`, API section for menu open/close (around lines 454–456), explicitly documents `{"page":"dashboard"}` and states that the Dashboard does not use the normal Menu Timeout.
+- `src/vpapi/vpapi.py`, `Menus.open()` (around lines 2412–2415), handles the special case where `owner` is omitted and `page == "dashboard"`, then requests the OSD box Dashboard.
+- The route dispatcher maps `POST /api/menu/open` to that handler and `POST /api/menu/close` to the close handler.
+- `tests/test_menu.py`, `test_open_the_dashboard` (around lines 878–884), calls the endpoint with `{"page":"dashboard"}`, checks the successful response and menu-opened event, and verifies that it does not time out automatically. The test then closes it with Back.
+
+Reference links:
+- [Symphony VP v0.9.4 API documentation](https://github.com/alexscotti/symphonyvp/blob/v0.9.4/docs/api.md)
+- [Symphony VP v0.9.4 implementation](https://github.com/alexscotti/symphonyvp/blob/v0.9.4/src/vpapi/vpapi.py)
+- [Symphony VP v0.9.4 menu tests](https://github.com/alexscotti/symphonyvp/blob/v0.9.4/tests/test_menu.py)
+
+### Proposed integration scope
+
+Add two explicit commands to the existing first-class Symphony OSD Remote:
+
+- `DASHBOARD_OPEN` → `POST /api/menu/open`, body `{"page":"dashboard"}`.
+- `DASHBOARD_CLOSE` → `POST /api/menu/close`.
+
+These are proposed command IDs for implementation; they have not yet been added to runtime code or approved as a final UI layout.
+
+Keep them as separate deterministic open/close commands rather than a toggle. Do not create another Remote entity or an OSD state sensor. Preserve the existing nine menu commands, physical button mappings, Activity behavior, and two-page OSD layout unless a separate UI change is approved. The commands can be exposed as simple commands for Activities even if their eventual on-screen placement is decided separately.
+
+### Implementation and validation plan
+
+1. Implement the API calls in the shared Symphony VP device/API layer, following the existing menu API patterns and response/error handling.
+2. Add `DASHBOARD_OPEN` and `DASHBOARD_CLOSE` to the existing OSD Remote simple-command dispatch.
+3. Add unit tests for exact method, path, JSON body, successful responses, API failures, and command dispatch.
+4. Mirror every runtime change byte-for-byte from `feature-validation` to `tests-and-docs`; add tests and documentation only on `tests-and-docs`.
+5. Run the authoritative Tests workflow, then validate through the UC Simulator and on the physical Remote against Symphony VP v0.9.4.
+6. Keep CI, simulator, physical Remote, and live Symphony VP validation evidence separate.
+
+No integration runtime changes have been made for this feature yet.
