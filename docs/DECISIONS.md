@@ -726,3 +726,22 @@ The user approved a two-page 4×6 layout.
 - Use the confirmed common Remote icon identifiers recorded in the layout implementation; do not add unsupported item types.
 
 Implementation is limited to `UI_PAGES` in `intg_symphonyvp/remote.py`, with runtime changes on `feature-validation` and an exact runtime mirror on `tests-and-docs`. Focused test coverage belongs only on `tests-and-docs`. No change to `main`, releases, tags, or manual ARM64 workflow dispatch.
+
+
+---
+
+## Release workflow architecture — 16 December 2026
+
+**Decision:** maintain two distinct build paths: a manual development/test build and an automatic official release build. The manual path defaults to `feature-validation`, rejects `main`, and uploads only a GitHub Actions artifact for optional local installation. It must not create Releases, attach release assets, or publish Docker images. The official path triggers only on `release.published`, checks out the exact release tag on `main`, runs the authoritative `tests-and-docs` suite, builds the ARM64 package once, and attaches that same-run artifact plus checksum to the GitHub Release.
+
+**No tag-push trigger:** pushing a tag alone must not start an official release build. Pre-releases and normal releases both use the `published` event.
+
+**No manual binary transfer:** GitHub Actions handles official release attachment. The user downloads a manual build artifact only when they want to install/test it locally.
+
+**No silent overwrite:** official release publishing must fail safely if expected assets already exist; do not use `gh release upload --clobber`.
+
+**Docker scope:** the audited Symphony VP workflow does not currently publish a Docker image. Do not add image publishing until its intended registry/image contract is confirmed. Do not infer that another repository's Docker release process applies here.
+
+**Branch policy:** `main` remains production runtime/release only; `feature-validation` remains active runtime development and manual test-build source; `tests-and-docs` remains authoritative tests/docs plus byte-identical runtime mirror. Never merge `tests-and-docs` wholesale into `main`.
+
+See [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md) for the detailed workflow inventory, requirements, and staged implementation plan. This decision authorizes documentation and design, not workflow dispatch, release/tag creation, merges, or workflow deletion.
