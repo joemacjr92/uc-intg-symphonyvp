@@ -1,0 +1,261 @@
+name: Package Symphony VP ARM64
+
+on:
+  workflow_call:
+    inputs:
+      source_ref:
+        description: Branch, tag, or commit to package
+        required: true
+        type: string
+      artifact_name:
+        description: Unique artifact name for this workflow run
+        required: true
+        type: string
+      release_tag:
+        description: Expected release tag; empty for development builds
+        required: false
+        type: string
+        default: ""
+      reject_main_ancestry:
+        description: Reject source commits already contained in main
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VER: 3.11.12-0.3.0
+  TESTS_REF: tests-and-docs
+
+jobs:
+  package:
+    name: Test and build ARM64 install package
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      source_sha: ${{ steps.metadata.outputs.source_sha }}
+      tests_sha: ${{ steps.tests.outputs.tests_sha }}
+      archive: ${{ steps.metadata.outputs.archive }}
+    steps:
+      - name: Check out selected runtime source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+
+      - name: Validate source policy and version metadata
+        id: metadata
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          REJECT_MAIN_ANCESTRY: ${{ inputs.reject_main_ancestry }}
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git rev-parse HEAD)"
+
+          if [[ "$REJECT_MAIN_ANCESTRY" == "true" ]]; then
+            git fetch --no-tags origin main:refs/remotes/origin/main
+            if git merge-base --is-ancestor "$SOURCE_SHA" origin/main; then
+              echo "Refusing development build: selected commit is contained in main." >&2
+              exit 1
+            fi
+          fi
+
+          VERSION="$(python - <<'PY'
+          import json
+          import tomllib
+          from pathlib import Path
+
+          driver = json.loads(Path("driver.json").read_text(encoding="utf-8"))
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          driver_version = str(driver["version"])
+          project_version = str(project["project"]["version"])
+          if driver_version != project_version:
+              raise SystemExit(
+                  f"Version mismatch: driver.json={driver_version}, "
+                  f"pyproject.toml={project_version}"
+              )
+          print(driver_version)
+          PY
+          )"
+
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
+              echo "Unsupported release tag: $RELEASE_TAG" >&2
+              exit 1
+            }
+            [[ "${RELEASE_TAG#v}" == "$VERSION" ]] || {
+              echo "Release tag/version mismatch: ${RELEASE_TAG#v} != $VERSION" >&2
+              exit 1
+            }
+            TAG_SHA="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+            [[ "$TAG_SHA" == "$SOURCE_SHA" ]] || {
+              echo "Checked-out source does not match release tag commit." >&2
+              exit 1
+            }
+          fi
+
+          ARCHIVE="intg-symphonyvp-$VERSION-arm64.tar.gz"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Package source"
+            echo "- Requested ref: `$SOURCE_REF`"
+            echo "- Resolved source SHA: `$SOURCE_SHA`"
+            echo "- Version: `$VERSION`"
+            echo "- Builder image: `docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out authoritative test suite
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ env.TESTS_REF }}
+          path: tests-source
+
+      - name: Record authoritative test-suite revision
+        id: tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          TESTS_SHA="$(git -C tests-source rev-parse HEAD)"
+          echo "tests_sha=$TESTS_SHA" >> "$GITHUB_OUTPUT"
+          echo "- Authoritative test suite: `tests-and-docs@$TESTS_SHA`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install runtime dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile runtime and authoritative tests
+        run: python -m compileall -q intg_symphonyvp tests-source/tests
+
+      - name: Run authoritative unit tests
+        run: python -m unittest discover -s tests-source/tests -v
+
+      - name: Read driver metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          DRIVER_ID="$(jq -r .driver_id driver.json)"
+          VERSION="$(jq -r .version driver.json)"
+          [[ "$DRIVER_ID" != "null" && "$VERSION" != "null" ]]
+          echo "DRIVER_ID=$DRIVER_ID" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build ARM64 executable with Unfolded Circle PyInstaller image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --name builder \
+            --platform=linux/arm64 \
+            --user="$(id -u):$(id -g)" \
+            -e DRIVER_ID="$DRIVER_ID" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            "docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER" \
+            bash -c 'cd /workspace && \
+              python -m pip install -r requirements.txt && \
+              pyinstaller --clean --onedir --strip --name "intg-${DRIVER_ID}" \
+                --add-data driver.json:. \
+                --add-data intg_symphonyvp/web_control/static:intg_symphonyvp/web_control/static \
+                --collect-all zeroconf \
+                --collect-all aiohttp \
+                --collect-all ucapi \
+                --collect-all ucapi_framework \
+                --collect-submodules intg_symphonyvp \
+                intg_symphonyvp/__main__.py'
+
+      - name: Assemble and validate Remote install bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/bin
+          mv "dist/intg-$DRIVER_ID"/* artifacts/bin/
+          mv "artifacts/bin/intg-$DRIVER_ID" artifacts/bin/driver
+          cp driver.json artifacts/driver.json
+          test -x artifacts/bin/driver
+          test -s artifacts/driver.json
+          for asset in index.html app.js styles.css; do
+            test -s "artifacts/bin/_internal/intg_symphonyvp/web_control/static/$asset"
+          done
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          metadata = json.loads(Path("artifacts/driver.json").read_text(encoding="utf-8"))
+          assert metadata["driver_id"] == os.environ["DRIVER_ID"]
+          assert metadata["version"] == os.environ["VERSION"]
+          assert os.access("artifacts/bin/driver", os.X_OK)
+          PY
+          find artifacts -maxdepth 6 -type f -printf '%M %p\n' | sort | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Create archive, verify extraction, and generate checksum
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.metadata.outputs.archive }}
+        run: |
+          set -euo pipefail
+          tar czf "$ARCHIVE" -C "$GITHUB_WORKSPACE/artifacts" .
+          VERIFY_DIR="$(mktemp -d)"
+          tar xzf "$ARCHIVE" -C "$VERIFY_DIR"
+          test -x "$VERIFY_DIR/bin/driver"
+          test -s "$VERIFY_DIR/driver.json"
+          for asset in index.html app.js styles.css; do
+            test -s "$VERIFY_DIR/bin/_internal/intg_symphonyvp/web_control/static/$asset"
+          done
+          tar -tzvf "$ARCHIVE" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+          sha256sum --check "$ARCHIVE.sha256"
+
+      - name: Write build manifest
+        shell: bash
+        env:
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_SHA: ${{ steps.metadata.outputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+          TESTS_SHA: ${{ steps.tests.outputs.tests_sha }}
+          ARCHIVE: ${{ steps.metadata.outputs.archive }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          archive = Path(os.environ["ARCHIVE"])
+          manifest = {
+              "source_ref": os.environ["SOURCE_REF"],
+              "source_sha": os.environ["SOURCE_SHA"],
+              "release_tag": os.environ["RELEASE_TAG"] or None,
+              "version": os.environ["VERSION"],
+              "test_suite_ref": "tests-and-docs",
+              "test_suite_sha": os.environ["TESTS_SHA"],
+              "builder_image": "docker.io/unfoldedcircle/r2-pyinstaller:3.11.12-0.3.0",
+              "archive": archive.name,
+              "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+          }
+          Path("build-manifest.json").write_text(
+              json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+          cat build-manifest.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload validated package artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: |
+            ${{ steps.metadata.outputs.archive }}
+            ${{ steps.metadata.outputs.archive }}.sha256
+            build-manifest.json
+          if-no-files-found: error
+          retention-days: 30
