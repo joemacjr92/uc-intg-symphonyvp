@@ -12,7 +12,7 @@ See [HANDOFF.md](HANDOFF.md) for the complete release handoff and branch guardra
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow |
 | `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime branch containing Dashboard overlay commands |
-| `tests-and-docs` | `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests/CI/docs and runtime mirror |
+| `tests-and-docs` | Current documentation branch HEAD (recheck live); validated runtime/test baseline: `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests/CI/docs and runtime mirror |
 
 - All 17 runtime files are byte-identical between `feature-validation` and `tests-and-docs`.
 - Compared with `main`, only `device.py` and `remote.py` under `intg_symphonyvp/` differ, representing the intended Dashboard overlay commands.
