@@ -2,13 +2,6 @@ name: Package Symphony VP ARM64
 
 on:
   workflow_call:
-    secrets:
-      DOCKERHUB_USERNAME:
-        description: Docker Hub username for authenticated builder-image pulls
-        required: true
-      DOCKERHUB_TOKEN:
-        description: Docker Hub read-only access token for authenticated builder-image pulls
-        required: true
     inputs:
       source_ref:
         description: Branch, tag, or commit to package
@@ -187,23 +180,39 @@ jobs:
           echo "DRIVER_ID=$DRIVER_ID" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Authenticate to Docker Hub for builder image pull
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-          logout: true
+      - name: Pull ARM64 builder image with bounded retry and backoff
+        shell: bash
+        env:
+          BUILDER_IMAGE: docker.io/unfoldedcircle/r2-pyinstaller:${{ env.PYTHON_VER }}
+        run: |
+          set -euo pipefail
+          delays=(15 30 60 120)
+          for attempt in 1 2 3 4 5; do
+            echo "Pulling ${BUILDER_IMAGE} (attempt ${attempt}/5)"
+            if docker pull --platform=linux/arm64 "${BUILDER_IMAGE}"; then
+              exit 0
+            fi
+            if (( attempt < 5 )); then
+              delay="${delays[$((attempt - 1))]}"
+              echo "Builder image pull failed; retrying in ${delay}s." >&2
+              sleep "${delay}"
+            fi
+          done
+          echo "Unable to pull builder image after five attempts." >&2
+          exit 1
 
       - name: Build ARM64 executable with Unfolded Circle PyInstaller image
         shell: bash
+        env:
+          BUILDER_IMAGE: docker.io/unfoldedcircle/r2-pyinstaller:${{ env.PYTHON_VER }}
         run: |
           set -euo pipefail
-          docker run --rm --name builder \
+          docker run --pull=never --rm --name builder \
             --platform=linux/arm64 \
             --user="$(id -u):$(id -g)" \
             -e DRIVER_ID="$DRIVER_ID" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
-            "docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER" \
+            "$BUILDER_IMAGE" \
             bash -c 'cd /workspace && \
               python -m pip install -r requirements.txt && \
               pyinstaller --clean --onedir --strip --name "intg-${DRIVER_ID}" \
