@@ -17,7 +17,7 @@ on:
         type: string
         default: ""
       tests_ref:
-        description: Immutable commit containing the authoritative test suite
+        description: Must be tests-and-docs; the resolved commit SHA is recorded in the build manifest
         required: true
         type: string
       package_workflow_ref:
@@ -146,11 +146,22 @@ jobs:
           ref: ${{ inputs.tests_ref }}
           path: tests-source
 
-      - name: Record authoritative test-suite revision
+      - name: Validate and record authoritative test-suite revision
         id: tests
         shell: bash
+        env:
+          TESTS_REF: ${{ inputs.tests_ref }}
+          PACKAGE_WORKFLOW_REF: ${{ inputs.package_workflow_ref }}
         run: |
           set -euo pipefail
+          if [[ "$TESTS_REF" != "tests-and-docs" ]]; then
+            echo "Refusing package: tests_ref must be the authoritative tests-and-docs branch, not '$TESTS_REF'." >&2
+            exit 1
+          fi
+          if [[ "$TESTS_REF" == "$PACKAGE_WORKFLOW_REF" ]]; then
+            echo "Refusing package: the test-suite ref must not be the reusable workflow commit." >&2
+            exit 1
+          fi
           TESTS_SHA="$(git -C tests-source rev-parse HEAD)"
           echo "tests_sha=$TESTS_SHA" >> "$GITHUB_OUTPUT"
           echo "- Authoritative test suite: ${{ inputs.tests_ref }}@$TESTS_SHA" >> "$GITHUB_STEP_SUMMARY"
