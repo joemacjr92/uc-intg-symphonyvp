@@ -55,9 +55,9 @@ jobs:
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           {
             echo "## Official release validation"
-            echo "- Published release: `$RELEASE_TAG`"
-            echo "- Tag commit: `$TAG_SHA`"
-            echo "- Confirmed contained in `main`."
+            echo "- Published release: \`$RELEASE_TAG\`"
+            echo "- Tag commit: \`$TAG_SHA\`"
+            echo "- Confirmed contained in \`main\`."
             echo "- Release type: ${{ github.event.release.prerelease && 'pre-release' || 'normal release' }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -133,9 +133,9 @@ jobs:
 
           {
             echo "## Release assets verified"
-            echo "- Release: `$RELEASE_TAG`"
-            echo "- Archive: `$ARCHIVE`"
-            echo "- Checksum: `$CHECKSUM`"
+            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- Archive: \`$ARCHIVE\`"
+            echo "- Checksum: \`$CHECKSUM\`"
             echo "- Existing identical assets were preserved; missing assets were uploaded without clobbering."
             echo "- Downloaded release assets match the validated same-run package."
           } >> "$GITHUB_STEP_SUMMARY"
