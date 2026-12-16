@@ -1266,3 +1266,11 @@ Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/a
 The test run covers guarded Dashboard state interpretation, replacement of another OSD page, malformed/missing state, read failure, ambiguous 503/timeouts, serialization, UI placement, direct/Activity dispatch, explicit Dashboard OPEN/CLOSE regression, and the unchanged regular MENU toggle.
 
 Still pending: UC Simulator verification and physical Remote/live Symphony VP verification. No ARM64 build or release is needed for this validation.
+
+
+## Manual development build — authoritative test branch tracking (16 December 2026)
+
+The dispatcher on `main` now sets `tests_ref: tests-and-docs` rather than pinning a historical test-suite commit. This ensures future tests added to the authoritative branch are picked up automatically by subsequent manual ARM64 Development Build runs. The runtime source remains independently selected through `source_ref` (normally `feature-validation`).
+
+The reusable package workflow resolves the checked-out test branch to its actual commit SHA and records it in the job summary and `build-manifest.json` as `test_suite_sha`, alongside `test_suite_ref`. Review these values in every development artifact; the branch name identifies the moving source, while the SHA identifies the exact tests executed. The reusable package workflow itself remains pinned to its immutable commit. This dispatcher change has not yet been exercised by a new build; validate it during the next approved development build. The prior successful run #5 / ID `49931608488` used the former pinned test-suite SHA and does not validate branch tracking.
+
