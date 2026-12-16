@@ -1699,3 +1699,11 @@ CI status is pending until the Tests workflow runs on the updated tests-and-docs
 The Dashboard Toggle runtime and authoritative test suite are committed. Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) completed successfully on exact tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d: source compilation passed and all 120 unit tests passed.
 
 The 17 runtime files under intg_symphonyvp/ were compared by Git blob SHA between feature-validation and tests-and-docs; all 17 are byte-identical. Simulator and physical Remote/live Symphony VP validation remain separate and are awaiting user testing. No ARM64 build was dispatched. main and the published v0.3.1 release/tag/assets were not changed.
+
+
+## Development build test-suite tracking correction — 16 December 2026
+
+The manual ARM64 Development Build dispatcher on `main` now passes `tests_ref: tests-and-docs` instead of a fixed test-suite commit. Future additions to the authoritative test suite are therefore included automatically in the next development build; they no longer require manually advancing a pinned SHA. The reusable package workflow checks out the selected ref, resolves the actual commit with `git rev-parse HEAD`, writes that SHA to the job summary, and records both `test_suite_ref` and `test_suite_sha` in `build-manifest.json`. This preserves per-build traceability and reproducibility.
+
+The dispatcher change is commit `f9cafae2ddba17de73cda3c9d0f5c7395ee48144` on `main`. It changes no runtime files, release workflow, tags, or published assets. No build was dispatched for this workflow-only change; validate it during the next approved/manual development build. The prior successful development build #5 (run ID `49931608488`) used the previous fixed test-suite SHA `7ef4e05edff05298c622235f571447e57c79c8c7` and remains valid evidence for that exact run only.
+
