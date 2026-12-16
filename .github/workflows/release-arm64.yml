@@ -3,12 +3,18 @@ name: Official ARM64 Release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing published release tag to build and attach assets to
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: official-release-${{ github.event.release.tag_name }}
+  group: official-release-${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
@@ -22,14 +28,14 @@ jobs:
       - name: Check out published release tag
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           fetch-depth: 0
 
       - name: Verify tag identity and main ancestry
         id: verify
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
@@ -58,19 +64,19 @@ jobs:
             echo "- Published release: \`$RELEASE_TAG\`"
             echo "- Tag commit: \`$TAG_SHA\`"
             echo "- Confirmed contained in \`main\`."
-            echo "- Release type: ${{ github.event.release.prerelease && 'pre-release' || 'normal release' }}"
+            echo "- Trigger: ${{ github.event_name }}"
           } >> "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Build and validate release package
     needs: validate-release
-    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@a8b1b3a247e24dbd18713c9d7809f16113cf1273
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@d4e7d09e4c2eac49d42b79f24e8f5fa004b2c99a
     with:
       source_ref: ${{ needs.validate-release.outputs.source_ref }}
       release_tag: ${{ needs.validate-release.outputs.source_ref }}
       artifact_name: ${{ needs.validate-release.outputs.artifact_name }}
-      tests_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
-      package_workflow_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
+      tests_ref: tests-and-docs
+      package_workflow_ref: d4e7d09e4c2eac49d42b79f24e8f5fa004b2c99a
       reject_main_ancestry: false
 
   publish:
@@ -153,7 +159,7 @@ jobs:
       - name: Report failed stage and recovery guidance
         shell: bash
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.release_tag }}
           VALIDATION_RESULT: ${{ needs.validate-release.result }}
           PACKAGE_RESULT: ${{ needs.package.result }}
           PUBLISH_RESULT: ${{ needs.publish.result }}
