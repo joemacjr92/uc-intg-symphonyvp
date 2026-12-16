@@ -763,3 +763,8 @@ The manual dispatcher is on the default branch because GitHub requires `workflow
 The release publisher consumes the exact same-run package artifact, has the only `contents: write` permission, verifies the local checksum, never uses `--clobber`, preserves already-existing byte-identical assets, fails on conflicting assets, and downloads/verifies both final release assets. The build manifest is retained in the Actions artifact and is not attached to the public Release.
 
 No Docker publishing is added. v0.3.0, tags, and existing Release assets remain untouched. No workflow dispatch or production release run has been executed. Legacy duplicate packaging workflows remain until replacement validation and separate cleanup approval.
+
+
+## Decision — leave v0.3.1 published and close release-workflow work (16 December 2026)
+
+The user decided to leave v0.3.1 as published because it contains the same runtime code as v0.3.0. It remains the release-pipeline validation release; do not change its GitHub prerelease flag, tag, assets, or notes. The official release workflow [#49899909000](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49899909000) completed successfully, including tag validation, package/tests, and same-run asset publication. The archive and checksum sidecar are present on the Release; archive SHA-256 is `7f80c2c41e9ece45ff5633b4cb2c271cdeb41d61832ea53e1d67748f947da115`. Authoritative Tests [#49902606187](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49902606187) passed. No further build, tag, release, or dispatch is needed. Keep the branch policy and retain legacy packaging workflows unless separately approved for deletion.
