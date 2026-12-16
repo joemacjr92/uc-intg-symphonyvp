@@ -1576,3 +1576,6 @@ Run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs
 ### Guardrails
 
 Remote is authoritative. No force pushes, resets, rebases, history rewriting, merges, tags, releases, official release dispatches, manual ARM64 dispatches, Docker publishing, or workflow cleanup without explicit approval. Do not modify v0.3.0 or its assets. No unrelated runtime changes. Preserve the branch policy: `main` production runtime, `feature-validation` active runtime development, `tests-and-docs` authoritative tests/CI/docs and byte-identical runtime mirror.
+
+
+**Additional follow-up:** Before the first approved official release-publisher run, correct the six shell-interpreted backtick summary `echo` statements still present in `main/.github/workflows/release-arm64.yml` (three in validation summary, three in publisher summary). This is separate from the package workflow fix at `79c2f3f`; do not dispatch a release workflow solely to validate cosmetic summary formatting.
