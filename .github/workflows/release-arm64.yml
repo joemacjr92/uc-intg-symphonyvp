@@ -81,7 +81,7 @@ jobs:
       - name: Download exact package from this workflow run
         uses: actions/download-artifact@v7
         with:
-          name: ${{ needs.validate-release.outputs.artifact_name }}
+          name: ${{ needs.package.outputs.artifact_name }}
           path: dist
 
       - name: Verify and attach release assets without overwriting
