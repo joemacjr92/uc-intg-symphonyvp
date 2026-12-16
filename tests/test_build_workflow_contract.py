@@ -17,7 +17,7 @@ class BuildWorkflowContractTests(unittest.TestCase):
             'if [[ "$TESTS_REF" == "$PACKAGE_WORKFLOW_REF" ]]; then',
             source,
         )
-        self.assertIn("tests_ref: tests-and-docs", source)
+        self.assertIn("ref: ${{ inputs.tests_ref }}", source)
 
 if __name__ == "__main__":
     unittest.main()
