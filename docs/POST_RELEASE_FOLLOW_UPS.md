@@ -219,3 +219,16 @@ Current branch heads at the start of this documentation cleanup were:
 - `tests-and-docs`: `17e5c2b4041a64a98bdcc638d6017af554063cdb`.
 
 Recheck live heads after the documentation commit. Do not treat historical branch tables above as current. The updated cross-branch test checkout in the release workflow still needs validation by an authorized tag-triggered or Release-publication run; the published v0.1.1 assets and release tag are not changed by this documentation work.
+
+
+---
+
+## Release pipeline redesign — 16 December 2026
+
+The user approved a two-path release architecture. See [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md) for the full plan and existing workflow inventory.
+
+- Manual development build: default source `feature-validation`; reject `main`; validate and build ARM64; upload a GitHub Actions artifact only. No Release creation/update, release asset upload, or Docker publishing.
+- Official release: `release.published` only; exact tag on `main`; authoritative tests from `tests-and-docs`; build once; pass the same-run artifact to a publish job; automatically attach archive and checksum without clobbering existing assets.
+- Keep the test-only CI workflow. Retire duplicate ARM64 packaging workflows only after replacement validation and explicit approval.
+- Audit finding: the current Symphony VP release workflow has no Docker image publishing step. Confirm whether an image is actually required and its registry contract before adding any such behavior.
+- No workflow changes/deletions, tags, releases, or manual production dispatches were performed in this documentation pass. The existing v0.3.0 pre-release remains untouched.
