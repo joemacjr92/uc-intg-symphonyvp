@@ -1,7 +1,7 @@
 # Release workflow redesign — agreed architecture and implementation plan
 
 **Recorded:** 16 December 2026  
-**Status:** Architecture agreed; documentation baseline only. Workflow implementation has not started.
+**Status:** Architecture approved; first implementation committed on 16 December 2026. End-to-end validation is pending.
 
 ## Objective
 
@@ -104,7 +104,57 @@ Do not delete or disable any existing workflow until the replacement is implemen
 ## Guardrails and current state
 
 - This document records the approved direction; it does not authorize a release, tag, manual workflow dispatch, Docker publication, branch merge, force push, reset, rebase, or workflow deletion.
-- No workflow files have been changed as part of this documentation stage.
+- Initial workflow implementation is recorded in the implementation checkpoint below; end-to-end validation and legacy cleanup remain pending.
 - The existing v0.3.0 pre-release and its assets are not to be modified.
 - At the time of this documentation pass, `tests-and-docs` was at `20272f836fcdc250b271c8060cc4eeb9e6639dbe` before this documentation commit. Re-read live branch heads before implementation; never assume this SHA remains current.
 - Current main release workflow includes both `push.tags` and `release.published`, and its manual dispatch defaults to `main`; this is precisely the behavior to correct.
+
+
+---
+
+## Release workflow implementation checkpoint — 16 December 2026
+
+The approved release-first architecture has now been implemented in workflow files. This checkpoint supersedes the earlier statements in this document that implementation had not started or that the manual build was the first implementation priority.
+
+### Live branch heads after implementation
+
+| Branch | HEAD | Change |
+|---|---|---|
+| `main` | `3d5e305064c51bb85b8eee1045733daa54b3e393` | Production release workflow replaced; manual dispatcher added |
+| `feature-validation` | `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad` | Runtime source unchanged |
+| `tests-and-docs` | `0722a4256db49c3ff01e3894c3950bc27f809ae6` | Shared reusable ARM64 packaging workflow added |
+
+### Implemented workflow structure
+
+- `tests-and-docs/.github/workflows/package-arm64.yml`: shared `workflow_call` implementation. It checks out the selected runtime source, checks out and records the authoritative `tests-and-docs` revision, validates version metadata, compiles and runs the authoritative tests, builds the ARM64 executable, validates the install bundle and extracted archive, creates/verifies SHA-256, writes `build-manifest.json`, and uploads the package artifact.
+- `main/.github/workflows/release-arm64.yml`: official release workflow. Its only trigger is `release.published`, covering both pre-releases and normal releases. It verifies the exact release tag commit is contained in `main`, invokes the shared package workflow once, and passes that same-run artifact to the publisher. Only the publisher job has `contents: write`.
+- `main/.github/workflows/test-build-arm64.yml`: thin manual dispatcher, defaulting to `feature-validation`. It calls the same package workflow with main-ancestry rejection enabled and read-only permissions. It has no release upload or registry publishing behavior.
+
+**GitHub dispatch constraint:** GitHub requires a `workflow_dispatch` workflow file to exist on the repository's default branch. Therefore the manual entry point is a thin dispatcher on `main`; it does not build the `main` runtime. Its default and intended source remains `feature-validation`, and the shared workflow rejects any selected commit already contained in `main`.
+
+### Release publishing safety
+
+- Release assets are the ARM64 archive and its `.sha256` sidecar. The build manifest remains in the Actions artifact, not the public Release.
+- The publisher verifies the local checksum before upload.
+- If an asset already exists, it downloads and compares it byte-for-byte. Identical assets are preserved; differing assets cause a safe failure.
+- Missing assets are uploaded without `--clobber`.
+- Both assets are downloaded again after publication and compared with the same-run package; the checksum is re-verified.
+- The publisher never rebuilds the package.
+- No Docker publishing was added; no image/registry contract was established.
+
+### Not yet validated / not changed
+
+- No workflow dispatch or ARM64 package build has been run as part of this implementation.
+- No production release workflow has been dispatched or triggered; no tag or release was created or modified.
+- v0.3.0 and its assets were left untouched.
+- The legacy `feature-validation/.github/workflows/test-build-arm64.yml` and `tests-and-docs/.github/workflows/build-test-bundle.yml` remain in place pending replacement validation and separate cleanup approval. `tests-and-docs/.github/workflows/tests.yml` remains authoritative and unchanged.
+- Workflow behavior, runner compatibility, cross-branch reusable-workflow invocation, and publisher idempotency still require validation. Do not describe these as passed until run evidence exists.
+
+### Next steps
+
+1. Review the three new/replaced workflow files and validate their YAML/Actions semantics.
+2. Run the ordinary test-only CI on the updated `tests-and-docs` head; keep that evidence distinct from ARM64 packaging.
+3. After explicit approval, run the manual ARM64 development workflow against its default `feature-validation` source and inspect the artifact/manifest/checksum. This is the first end-to-end package validation and does not publish a Release.
+4. Fix any issues found and rerun the manual build as needed.
+5. Validate the production release path without publishing a real release where possible. A true end-to-end publish validation requires a separately approved test release/tag; do not use or modify v0.3.0 for testing.
+6. Only after replacement paths are proven, request approval to remove the two legacy duplicate packaging workflows.
