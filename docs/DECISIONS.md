@@ -798,3 +798,11 @@ Runtime implementation belongs on feature-validation; mirror runtime files byte-
 The guarded Dashboard Toggle policy and visible Menu Controls placement are implemented on feature-validation and mirrored byte-for-byte to tests-and-docs. The 17 runtime files under intg_symphonyvp/ have matching Git blob SHAs across those branches.
 
 Tests workflow [#49929294547](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49929294547) passed compilation and all 120 unit tests on exact tests-and-docs commit fbe33772ea320b9d4b5c60d04e2badb7486d2e6d. No release, tag, ARM64 build, or main-branch modification was made. Simulator and physical Remote/live-device validation remain separate.
+
+
+## Decision — follow the authoritative test-suite branch in manual development builds (16 December 2026)
+
+The manual ARM64 Development Build dispatcher on `main` must follow `tests-and-docs` for its test suite instead of pinning a fixed test-suite commit. This prevents future test additions from being silently omitted from development-build validation. The selected runtime source remains independently configurable, with `feature-validation` as the normal source.
+
+The dispatcher now supplies `tests_ref: tests-and-docs`. The reusable package workflow records the resolved checkout SHA in the job summary and build manifest (`test_suite_ref` and `test_suite_sha`), so each artifact still identifies the exact test code used. Keep the reusable package workflow itself pinned to an immutable commit. Validate the new moving-branch behavior in the next approved development build; no build was dispatched as part of this change.
+
