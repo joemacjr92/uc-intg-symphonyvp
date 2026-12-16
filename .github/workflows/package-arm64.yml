@@ -34,6 +34,9 @@ on:
       archive:
         description: Validated archive filename
         value: ${{ jobs.package.outputs.archive }}
+      artifact_name:
+        description: Final Actions artifact name including source ref and SHA
+        value: ${{ jobs.package.outputs.artifact_name }}
 
 permissions:
   contents: read
@@ -51,6 +54,7 @@ jobs:
       source_sha: ${{ steps.metadata.outputs.source_sha }}
       tests_sha: ${{ steps.tests.outputs.tests_sha }}
       archive: ${{ steps.metadata.outputs.archive }}
+      artifact_name: ${{ steps.metadata.outputs.artifact_name }}
     steps:
       - name: Check out selected runtime source
         uses: actions/checkout@v6
@@ -63,6 +67,7 @@ jobs:
         shell: bash
         env:
           SOURCE_REF: ${{ inputs.source_ref }}
+          ARTIFACT_PREFIX: ${{ inputs.artifact_name }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           REJECT_MAIN_ANCESTRY: ${{ inputs.reject_main_ancestry }}
         run: |
@@ -112,9 +117,12 @@ jobs:
           fi
 
           ARCHIVE="intg-symphonyvp-$VERSION-arm64.tar.gz"
+          SOURCE_SLUG="$(printf '%s' "$SOURCE_REF" | tr -cs 'A-Za-z0-9._-' '-' | cut -c1-40 | sed 's/^-*//;s/-*$//')"
+          ARTIFACT_NAME="${ARTIFACT_PREFIX}-${SOURCE_SLUG}-${SOURCE_SHA:0:8}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
           echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           {
             echo "## Package source"
             echo "- Requested ref: `$SOURCE_REF`"
@@ -265,7 +273,7 @@ jobs:
       - name: Upload validated package artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ inputs.artifact_name }}
+          name: ${{ steps.metadata.outputs.artifact_name }}
           path: |
             ${{ steps.metadata.outputs.archive }}
             ${{ steps.metadata.outputs.archive }}.sha256
