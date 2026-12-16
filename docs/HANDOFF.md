@@ -1428,3 +1428,14 @@ An initial run exposed a missing helper binding in the test-only fake device. Th
 - No merge, rebase, reset, force-push, or manual ARM64 workflow dispatch occurred.
 
 Next: validate the two new commands in the UC Simulator, then verify the Dashboard overlay against a live Symphony VP v0.9.4 instance. Keep those results separate from the passing unit-test evidence.
+
+
+---
+
+## Release workflow redesign handoff — 16 December 2026
+
+The user approved separating development test builds from official production releases. The complete architecture, audited workflow inventory, requirements, failure behavior, and implementation sequence are in [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md).
+
+**Next task:** perform the read-only implementation design, then implement the manual test-build path first. Manual builds default to `feature-validation`, reject `main`, and produce only a GitHub Actions artifact. They never create a Release, attach release assets, or publish a Docker image. The official release path is triggered only by `release.published`, builds from the exact tag on `main`, runs the authoritative tests, builds once, and automatically attaches the same-run archive/checksum to the Release.
+
+Important correction from the workflow audit: the current Symphony VP release workflow does not publish a Docker image. Do not add Docker publishing until the intended image/registry contract is established. No workflows were changed or deleted in this documentation stage. Preserve v0.3.0 and all existing branch/release guardrails.
