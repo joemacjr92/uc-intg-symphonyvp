@@ -81,7 +81,9 @@ The Remote has two 4×6 pages:
 - **OSD:** BACK and MENU controls at the top, with a directional pad and dedicated OK control below.
 - **Menu Controls:** large OPEN and CLOSE controls for explicit menu actions.
 
-The nine commands are **MENU_OPEN**, **MENU_CLOSE**, **UP**, **DOWN**, **LEFT**, **RIGHT**, **OK**, **BACK** and **MENU**. MENU performs a guarded toggle by reading the current menu state before issuing an explicit open or close. Navigation commands are sent directly and do not automatically open the menu.
+The nine OSD commands are **MENU_OPEN**, **MENU_CLOSE**, **UP**, **DOWN**, **LEFT**, **RIGHT**, **OK**, **BACK** and **MENU**. MENU performs a guarded toggle by reading the current menu state before issuing an explicit open or close. Navigation commands are sent directly and do not automatically open the menu.
+
+The OSD Remote also exposes two additional Activity-addressable simple commands: **DASHBOARD_OPEN** and **DASHBOARD_CLOSE**. They explicitly open Symphony VP's native on-screen Dashboard overlay and close it. These commands do not add visible controls to either OSD Remote page. They are separate from the embedded **Live Dashboard** Web View entity described below.
 
 The default Remote 3 physical mapping uses the dedicated **MENU** button for the menu toggle, **BACK** for BACK, the D-pad for navigation and D-pad center for OK. HOME is not remapped. Activity-specific physical assignments remain configurable, so existing Movie Activity/Kodi button assignments are not taken over.
 
