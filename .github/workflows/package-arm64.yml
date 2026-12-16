@@ -125,11 +125,11 @@ jobs:
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           {
             echo "## Package source"
-            echo "- Requested ref: `$SOURCE_REF`"
-            echo "- Resolved source SHA: `$SOURCE_SHA`"
-            echo "- Version: `$VERSION`"
-            echo "- Actions artifact: `$ARTIFACT_NAME`"
-            echo "- Builder image: `docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER`"
+            echo "- Requested ref: $SOURCE_REF"
+            echo "- Resolved source SHA: $SOURCE_SHA"
+            echo "- Version: $VERSION"
+            echo "- Actions artifact: $ARTIFACT_NAME"
+            echo "- Builder image: docker.io/unfoldedcircle/r2-pyinstaller:$PYTHON_VER"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check out authoritative test suite
@@ -146,7 +146,7 @@ jobs:
           set -euo pipefail
           TESTS_SHA="$(git -C tests-source rev-parse HEAD)"
           echo "tests_sha=$TESTS_SHA" >> "$GITHUB_OUTPUT"
-          echo "- Authoritative test suite: `tests-and-docs@$TESTS_SHA`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Authoritative test suite: tests-and-docs@$TESTS_SHA" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Python
         uses: actions/setup-python@v6
