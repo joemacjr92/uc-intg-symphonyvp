@@ -68,6 +68,16 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
             "POST", "/api/menu/open", {"page": "dashboard"}
         )
 
+    async def test_dashboard_close_api_failure_returns_false_without_retry(self):
+        device = self.make_device()
+        device._client.request.side_effect = SymphonyApiError(
+            "service unavailable", status_code=503
+        )
+        self.assertFalse(await device.close_dashboard())
+        device._client.request.assert_awaited_once_with(
+            "POST", "/api/menu/close", None
+        )
+
     async def test_dashboard_toggle_opens_when_dashboard_is_closed(self):
         device = self.make_device()
         self.assertTrue(await device.toggle_dashboard())
@@ -134,6 +144,12 @@ class MenuDeviceTests(unittest.IsolatedAsyncioTestCase):
             ({"open": False, "page": None},
              SymphonyApiError("service unavailable", status_code=503),
              "/api/menu/open"),
+            ({"open": False, "page": None},
+             SymphonyApiError("timed out"),
+             "/api/menu/open"),
+            ({"open": True, "page": "dashboard"},
+             SymphonyApiError("service unavailable", status_code=503),
+             "/api/menu/close"),
             ({"open": True, "page": "dashboard"},
              SymphonyApiError("timed out"),
              "/api/menu/close"),
