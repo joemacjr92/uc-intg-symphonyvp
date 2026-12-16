@@ -9,7 +9,7 @@
 |---|---|---|
 | `main` | `ca7649dde979bbf155d84f3103afe02e88f8d3a4` | Published v0.2.0 runtime and production release workflow; unchanged by Dashboard overlay work |
 | `feature-validation` | `dd6be423e18b1cdc9933602b06fb66a8f149d8d1` | Runtime development branch; contains the Dashboard overlay commands |
-| `tests-and-docs` | `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, documentation and byte-identical runtime mirror |
+| `tests-and-docs` | Current documentation branch HEAD (recheck live); validated runtime/test baseline: `f1fb2555be1eb5dcb6b6660ae537c8e1d19e5b6b` | Authoritative tests, CI, documentation and byte-identical runtime mirror |
 
 A live Git tree comparison confirms all **17 runtime files** under `intg_symphonyvp/` are byte-identical between `feature-validation` and `tests-and-docs`. Relative to `main`, only `intg_symphonyvp/device.py` and `intg_symphonyvp/remote.py` differ; these are the intended Dashboard overlay runtime changes. Do not synchronize branch histories or merge `tests-and-docs` wholesale.
 
