@@ -333,3 +333,10 @@ The complete workflow inventory, architecture, manual-dispatch instructions, tri
 
 
 **Additional workflow follow-up:** `release-arm64.yml` still contains six shell-interpreted backtick summary `echo` statements (three in release validation and three in publisher success summary). Correct them before the first approved release-publisher run; this is separate from the package summary fix at `79c2f3f`. Do not dispatch solely for this cosmetic check.
+
+
+## Release publisher summary quoting correction — 16 December 2026
+
+Completed: corrected all six shell-interpreted backtick substitutions in `main/.github/workflows/release-arm64.yml` (three release-validation summary lines and three publisher-success summary lines). Commit: [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The remote diff was verified and limited to those six lines. No release workflow dispatch, tag, release, or asset modification occurred.
+
+Remaining: review publisher failure/retry behavior; design separately approved end-to-end publisher validation without touching v0.3.0; and obtain separate approval before removing the two legacy package workflows. Do not dispatch solely to validate the cosmetic summary correction. Keep `tests.yml`.
