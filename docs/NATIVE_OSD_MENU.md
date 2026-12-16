@@ -797,3 +797,23 @@ Keep them as separate deterministic open/close commands rather than a toggle. Do
 6. Keep CI, simulator, physical Remote, and live Symphony VP validation evidence separate.
 
 No integration runtime changes have been made for this feature yet.
+
+
+---
+
+## Dashboard Toggle extension — 16 December 2026
+
+The Dashboard overlay now has a requested third command, DASHBOARD_TOGGLE, alongside the deterministic DASHBOARD_OPEN and DASHBOARD_CLOSE commands.
+
+The v0.9.4 GET /api/menu response identifies the Dashboard using open: true and page: "dashboard". Do not interpret open: true by itself as Dashboard state. A regular controller page reports its page name; the box's own first page can report page: null.
+
+Toggle policy:
+- Dashboard displayed: close with POST /api/menu/close.
+- Menu closed or another OSD page displayed: open Dashboard with POST /api/menu/open, body {"page":"dashboard"}.
+- Opening Dashboard from another OSD page replaces that page; closing Dashboard does not restore the previous page. The upstream vposd.Menu.open_dashboard() implementation sets Dashboard as the active page and clears the page stack.
+- Missing/malformed/inconsistent state or failed state reads must fail without acting.
+- The complete GET-then-POST operation is serialized under the existing menu lock. Do not retry ambiguous 503/timeouts.
+
+The visible Dashboard Toggle control is placed at the top of the existing Menu Controls Remote page. Deterministic OPEN/CLOSE remain below it. No additional Remote entity or OSD state sensor is introduced.
+
+See DECISIONS.md, HANDOFF.md, and TESTING.md for the implementation and validation record.
