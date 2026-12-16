@@ -351,3 +351,23 @@ The reusable ARM64 package workflow and authoritative test suite are now pinned 
 - Partial upload or final verification failure: inspect the publisher logs and retry the failed publisher job when the package job succeeded. Existing byte-identical assets are preserved; missing assets can be uploaded without clobbering.
 
 No release workflow was dispatched as part of this change. The existing `v0.3.0` pre-release and its assets remain untouched.
+
+## v0.3.1 publisher test release preparation — 16 December 2026
+
+Prepared the repository for an end-to-end official publisher test using a separate **v0.3.1 pre-release**. The release source is the current `main` commit:
+
+`1e78b563f863ff776b3f23416117965edb4814c9`
+
+Both release version sources on that commit agree:
+- `driver.json`: `0.3.1`
+- `pyproject.toml`: `0.3.1`
+
+The tag and GitHub Release `v0.3.1` were confirmed absent when preparation was completed. Create the tag against the exact source commit above, create a GitHub pre-release named **Symphony VP Integration v0.3.1**, and publish it to trigger the existing `release.published` workflow. The workflow intentionally handles pre-releases.
+
+Expected publisher assets:
+- `intg-symphonyvp-0.3.1-arm64.tar.gz`
+- `intg-symphonyvp-0.3.1-arm64.tar.gz.sha256`
+
+After publishing, verify tag validation, pinned package workflow and test suite, ARM64 executable and archive validation, asset upload, and final downloaded-asset byte comparison/checksum. Inspect the generated build manifest for source SHA, package workflow ref, test-suite ref/SHA, builder image, archive name, and SHA-256.
+
+The GitHub integration available during preparation is read-only for tag and release creation, so the tag/pre-release still needs to be created and published in GitHub. Do not point the tag at a later `main` commit; the version bump commit above is the prepared release source. No v0.3.0 asset or tag was modified.
