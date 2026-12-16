@@ -1597,3 +1597,14 @@ Remote is authoritative. No force pushes, resets, rebases, history rewriting, me
 The six shell-interpreted backtick substitutions in `main/.github/workflows/release-arm64.yml` are fixed in commit [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The exact remote diff was verified; only the six summary echo lines changed. No release workflow was dispatched and v0.3.0 remains untouched.
 
 **Next:** review the publisher's failure/retry semantics and plan a safe, separately approved end-to-end publisher validation that does not modify v0.3.0. Do not dispatch a release solely to validate summary formatting. Keep both legacy package workflows until replacement validation is sufficient and cleanup is separately approved; preserve `tests.yml`. Existing branch and release guardrails remain in force.
+
+
+## Release workflow retry hardening — 16 December 2026
+
+Completed the publisher retry-hardening changes:
+- The official release workflow now has a dedicated failure-summary job covering validation, package/tests, and publication outcomes, including skipped downstream jobs.
+- The official release workflow and manual development dispatcher both pin the reusable package workflow and authoritative test suite to immutable commit `8432697e161be1c1eb64b5474695ebf492ac8295`.
+- The package manifest records the pinned package workflow ref, pinned test-suite ref, and resolved test-suite SHA.
+- Recovery procedure is documented in `docs/RELEASE_WORKFLOW_REDESIGN.md` and `docs/TESTING.md`.
+
+Next: inspect the exact remote workflow diffs and run the test-only CI if appropriate. Do not dispatch a release, create a tag, modify `v0.3.0`, or remove legacy package workflows without separate explicit approval. Before changing the shared package workflow in future, commit it to `tests-and-docs` first and update both `main` callers to the new immutable SHA.
