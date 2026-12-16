@@ -340,3 +340,18 @@ The complete workflow inventory, architecture, manual-dispatch instructions, tri
 Completed: corrected all six shell-interpreted backtick substitutions in `main/.github/workflows/release-arm64.yml` (three release-validation summary lines and three publisher-success summary lines). Commit: [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The remote diff was verified and limited to those six lines. No release workflow dispatch, tag, release, or asset modification occurred.
 
 Remaining: review publisher failure/retry behavior; design separately approved end-to-end publisher validation without touching v0.3.0; and obtain separate approval before removing the two legacy package workflows. Do not dispatch solely to validate the cosmetic summary correction. Keep `tests.yml`.
+
+
+## Release workflow retry hardening — 16 December 2026
+
+- [x] Add a dedicated official-release failure summary covering validation, package/tests, and publisher failures, including cases where the publisher is skipped.
+- [x] Pin the reusable ARM64 package workflow and authoritative test suite to immutable `tests-and-docs` commit `8432697e161be1c1eb64b5474695ebf492ac8295` in both callers on `main`.
+- [x] Record package workflow and test-suite refs in the generated build manifest.
+- [x] Document retry handling: publisher-only failure uses **Re-run failed jobs**; validation/package failure uses **Re-run all jobs**; asset-content conflicts require manual investigation.
+
+Still outstanding:
+- End-to-end official release publisher validation, which requires a separately approved release/tag and must not use or modify `v0.3.0`.
+- Separate approval before removing either legacy ARM64 packaging workflow.
+- Confirm whether Docker image publishing is actually required and, if so, define its registry and tagging contract before adding it.
+
+No workflow dispatch, tag, release, or asset modification was performed for this hardening change.
