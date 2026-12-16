@@ -19,11 +19,11 @@ concurrency:
 jobs:
   package:
     name: Build development artifact only
-    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@a8b1b3a247e24dbd18713c9d7809f16113cf1273
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@d4e7d09e4c2eac49d42b79f24e8f5fa004b2c99a
     with:
       source_ref: ${{ inputs.source_ref }}
       artifact_name: symphonyvp-dev-${{ github.run_id }}-${{ github.run_attempt }}
       # Follow the authoritative suite branch; the reusable workflow records the resolved commit SHA in the manifest.
       tests_ref: tests-and-docs
-      package_workflow_ref: a8b1b3a247e24dbd18713c9d7809f16113cf1273
+      package_workflow_ref: d4e7d09e4c2eac49d42b79f24e8f5fa004b2c99a
       reject_main_ancestry: true
