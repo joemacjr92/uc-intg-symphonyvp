@@ -64,11 +64,13 @@ jobs:
   package:
     name: Build and validate release package
     needs: validate-release
-    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@tests-and-docs
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@8432697e161be1c1eb64b5474695ebf492ac8295
     with:
       source_ref: ${{ needs.validate-release.outputs.source_ref }}
       release_tag: ${{ needs.validate-release.outputs.source_ref }}
       artifact_name: ${{ needs.validate-release.outputs.artifact_name }}
+      tests_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
+      package_workflow_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
       reject_main_ancestry: false
 
   publish:
@@ -140,12 +142,31 @@ jobs:
             echo "- Downloaded release assets match the validated same-run package."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Explain failed publication
-        if: failure()
+  failure-summary:
+    name: Summarize release workflow failure
+    runs-on: ubuntu-24.04
+    needs: [validate-release, package, publish]
+    if: ${{ always() && (needs.validate-release.result == 'failure' || needs.package.result == 'failure' || needs.publish.result == 'failure') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Report failed stage and recovery guidance
         shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          VALIDATION_RESULT: ${{ needs.validate-release.result }}
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
         run: |
           {
-            echo "## Release publication failed"
-            echo "The GitHub Release remains published, but package attachment or verification did not complete."
-            echo "Inspect the failed step before retrying. Existing assets are never overwritten automatically."
+            echo "## Official release workflow failed"
+            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- Tag validation: $VALIDATION_RESULT"
+            echo "- Package and tests: $PACKAGE_RESULT"
+            echo "- Release publication: $PUBLISH_RESULT"
+            echo ""
+            echo "Inspect the first failed job and its logs. A skipped downstream job is expected when an upstream dependency fails."
+            echo "For a publisher-only failure, use Re-run failed jobs to reuse the successful package artifact."
+            echo "For a validation or package failure, correct the cause and use Re-run all jobs."
+            echo "Existing release assets are never overwritten automatically; investigate any asset-content conflict before retrying."
           } >> "$GITHUB_STEP_SUMMARY"
