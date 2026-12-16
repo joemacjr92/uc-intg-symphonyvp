@@ -64,14 +64,17 @@ jobs:
   package:
     name: Build and validate release package
     needs: validate-release
-    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@8432697e161be1c1eb64b5474695ebf492ac8295
+    uses: joemacjr92/uc-intg-symphonyvp/.github/workflows/package-arm64.yml@49e4cfc97307b869e533b4a002f05a5f450946b5
     with:
       source_ref: ${{ needs.validate-release.outputs.source_ref }}
       release_tag: ${{ needs.validate-release.outputs.source_ref }}
       artifact_name: ${{ needs.validate-release.outputs.artifact_name }}
-      tests_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
-      package_workflow_ref: 8432697e161be1c1eb64b5474695ebf492ac8295
+      tests_ref: 49e4cfc97307b869e533b4a002f05a5f450946b5
+      package_workflow_ref: 49e4cfc97307b869e533b4a002f05a5f450946b5
       reject_main_ancestry: false
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   publish:
     name: Attach validated package to GitHub Release
