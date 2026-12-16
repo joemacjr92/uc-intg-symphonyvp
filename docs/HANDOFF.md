@@ -1590,3 +1590,10 @@ Remote is authoritative. No force pushes, resets, rebases, history rewriting, me
 
 
 **Additional follow-up:** Before the first approved official release-publisher run, correct the six shell-interpreted backtick summary `echo` statements still present in `main/.github/workflows/release-arm64.yml` (three in validation summary, three in publisher summary). This is separate from the package workflow fix at `79c2f3f`; do not dispatch a release workflow solely to validate cosmetic summary formatting.
+
+
+## Handoff update — release workflow summary fix — 16 December 2026
+
+The six shell-interpreted backtick substitutions in `main/.github/workflows/release-arm64.yml` are fixed in commit [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The exact remote diff was verified; only the six summary echo lines changed. No release workflow was dispatched and v0.3.0 remains untouched.
+
+**Next:** review the publisher's failure/retry semantics and plan a safe, separately approved end-to-end publisher validation that does not modify v0.3.0. Do not dispatch a release solely to validate summary formatting. Keep both legacy package workflows until replacement validation is sufficient and cleanup is separately approved; preserve `tests.yml`. Existing branch and release guardrails remain in force.
