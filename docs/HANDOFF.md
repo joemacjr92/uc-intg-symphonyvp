@@ -1439,3 +1439,43 @@ The user approved separating development test builds from official production re
 **Next task:** perform the read-only implementation design, then implement the manual test-build path first. Manual builds default to `feature-validation`, reject `main`, and produce only a GitHub Actions artifact. They never create a Release, attach release assets, or publish a Docker image. The official release path is triggered only by `release.published`, builds from the exact tag on `main`, runs the authoritative tests, builds once, and automatically attaches the same-run archive/checksum to the Release.
 
 Important correction from the workflow audit: the current Symphony VP release workflow does not publish a Docker image. Do not add Docker publishing until the intended image/registry contract is established. No workflows were changed or deleted in this documentation stage. Preserve v0.3.0 and all existing branch/release guardrails.
+
+
+---
+
+# Current handoff — release workflow implementation (16 December 2026)
+
+The user approved the release-first workflow implementation. The official release path is the primary objective; the manual development build is secondary.
+
+## Branch heads
+
+- `main`: `3d5e305064c51bb85b8eee1045733daa54b3e393`
+- `feature-validation`: `4c1040bcf1d3ba6cad4ec38262dabcc3824963ad` (unchanged)
+- `tests-and-docs`: `b433ce7dcf20fadbec1667e5b7c002ac827a3eb5`
+
+## Current workflow layout
+
+- Shared package implementation: `tests-and-docs/.github/workflows/package-arm64.yml`.
+- Official release workflow: `main/.github/workflows/release-arm64.yml`, only `release.published`.
+- Manual development dispatcher: `main/.github/workflows/test-build-arm64.yml`, defaults to `feature-validation`.
+
+The manual dispatcher is on the default branch due to GitHub's `workflow_dispatch` requirement. It is only an entry point: package logic runs in the shared workflow against the selected non-main source. The shared workflow rejects commits already contained in `main`.
+
+The official release flow verifies the exact published tag is contained in `main`, calls the shared package workflow once, and attaches the same-run archive/checksum. The publisher alone has `contents: write`; it does not rebuild or clobber assets. Identical existing assets are preserved, conflicting assets fail, and uploaded assets are downloaded and verified. The build manifest remains in the Actions artifact.
+
+## Boundaries
+
+- No Docker publishing.
+- v0.3.0 and its assets remain untouched.
+- No tags, releases, production dispatches, or manual ARM64 builds have been run.
+- The old `feature-validation/.github/workflows/test-build-arm64.yml` and `tests-and-docs/.github/workflows/build-test-bundle.yml` remain pending replacement validation and explicit cleanup approval.
+- Keep `tests-and-docs/.github/workflows/tests.yml`.
+
+## Next actions
+
+1. Validate workflow YAML and Actions semantics.
+2. Run Tests CI on the current `tests-and-docs` head.
+3. With separate approval, dispatch the manual development build using its default `feature-validation` source; inspect the artifact, build manifest, archive, and checksum.
+4. Fix and rerun as needed.
+5. Validate release behavior without publishing a production release. Any actual release/tag/publish test requires separate approval; do not use v0.3.0.
+6. Request separate approval before removing legacy packaging workflows.
