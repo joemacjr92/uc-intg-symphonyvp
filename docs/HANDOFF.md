@@ -1376,3 +1376,66 @@ The user approved moving explicit OPEN/CLOSE controls to a secondary page. The t
 Page 1 is the BACK/MENU header plus the icon D-pad. Page 2 contains large OPEN/CLOSE text buttons. All nine commands remain represented. No command logic, physical mappings, Activity behavior, API behavior, entity count, or sensor scope changed. `main` was not modified.
 
 Next: verify the authoritative Tests workflow on the updated `tests-and-docs` head, then distinguish CI/simulator command-path evidence from actual Remote 3 visual rendering and page-swipe validation. Do not dispatch the manual ARM64 workflow or promote to `main` without separate approval.
+
+
+---
+
+## Native Dashboard overlay commands — 16 December 2026
+
+### Implementation
+
+Added direct commands for Symphony VP's native Dashboard overlay, distinct from the integration's browser-based Dashboard Web View.
+
+- DASHBOARD_OPEN calls POST /api/menu/open with JSON body {"page":"dashboard"}.
+- DASHBOARD_CLOSE calls POST /api/menu/close without a request body.
+- Both operations use the shared device/API layer and existing menu serialization lock.
+- API failures follow the existing explicit-action error handling. Ambiguous HTTP 503 outcomes are not retried.
+- Both commands are in the first-class OSD Remote's simple-command inventory and are accepted by direct command dispatch and Activity SEND_CMD / sequence dispatch.
+- The original nine OSD commands, physical button mappings, and two-page 4×6 UI layout are unchanged.
+- The two Dashboard commands are intentionally not displayed as UI items. They remain available to Activities/simple-command callers.
+- No additional Remote entity, OSD state sensor, or Web View changes were made.
+
+### Exact branch heads and commits
+
+| Branch | HEAD | Status |
+|---|---|---|
+| main | ca7649dde979bbf155d84f3103afe02e88f8d3a4 | Unchanged; no release activity |
+| feature-validation | dd6be423e18b1cdc9933602b06fb66a8f149d8d1 | Runtime implementation |
+| tests-and-docs | 9e8d5007a30f48ae9ae86745c934c15976f09e9c | Tests and byte-identical runtime mirror |
+
+Runtime implementation commits on feature-validation:
+- 9fa345d16936b35e282686f49ea533729e39ac58 — shared device Dashboard API actions.
+- dd6be423e18b1cdc9933602b06fb66a8f149d8d1 — Remote simple-command inventory and dispatch.
+
+Changed runtime blob SHAs, identical on feature-validation and tests-and-docs:
+- intg_symphonyvp/device.py: e7c854502aea616622f34c62a6b7f3c77c35a2b5
+- intg_symphonyvp/remote.py: 8f0b0889e5f968653b7732ea0a66c736d3addf9a
+
+A recursive tree comparison confirms all 17 runtime files are byte-identical between feature-validation and tests-and-docs. The other 15 unchanged runtime files also match main; only device.py and remote.py differ from main, which remains untouched.
+
+### Tests and authoritative CI
+
+Tests were added only on tests-and-docs:
+- tests/test_device.py: verifies actual HTTP method, endpoint, exact open JSON body, empty close body, successful responses, and API failure handling without retries.
+- tests/test_remote.py: verifies both device API calls and direct/Activity command dispatch; confirms the two commands do not alter the visible UI command bindings.
+
+Authoritative Tests workflow:
+- Tests #474 — https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49859052970
+- Exact tested commit: 9e8d5007a30f48ae9ae86745c934c15976f09e9c
+- Result: PASSED.
+- Compilation: passed.
+- Unit tests: 111 passed.
+
+An initial run exposed a missing helper binding in the test-only fake device. That fixture was corrected on tests-and-docs; workflow #474 is the successful authoritative result on the corrected commit.
+
+### Validation boundaries and guardrails
+
+- Automated compilation and unit tests: passed as above.
+- UC Simulator validation of the new Dashboard commands: pending.
+- Physical Remote validation: pending.
+- Live Symphony VP v0.9.4 Dashboard open/close validation: pending.
+- ARM64 package build: not run.
+- main, tags, releases, and the release/v0.2.0-runtime-promotion branch were not modified.
+- No merge, rebase, reset, force-push, or manual ARM64 workflow dispatch occurred.
+
+Next: validate the two new commands in the UC Simulator, then verify the Dashboard overlay against a live Symphony VP v0.9.4 instance. Keep those results separate from the passing unit-test evidence.
