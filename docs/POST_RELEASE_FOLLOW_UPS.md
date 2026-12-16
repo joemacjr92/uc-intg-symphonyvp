@@ -1,6 +1,6 @@
 # Post-release follow-ups
 
-## Current checkpoint — v0.2.0 published; next OSD capability investigation
+## Historical checkpoint — v0.2.0 published; next OSD capability investigation
 
 **Recorded:** 15 December 2026  
 **Release:** [Symphony VP Integration v0.2.0](https://github.com/joemacjr92/uc-intg-symphonyvp/releases/tag/v0.2.0)
