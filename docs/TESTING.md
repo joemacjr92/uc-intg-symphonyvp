@@ -1150,3 +1150,8 @@ This validates the new manual dispatcher and reusable package path, not the offi
 
 
 **Additional workflow-summary follow-up:** Static inspection found six analogous backtick substitutions in the official release workflow's validation and publisher summary `echo` statements. The reusable package workflow's six statements were corrected in `79c2f3f`; the separate release-workflow statements remain unchanged and should be corrected before the first approved release-publisher run. This is a job-summary presentation issue, not a package integrity issue. Do not dispatch solely to test it.
+
+
+## Release publisher summary formatting — 16 December 2026
+
+The six literal-backtick shell substitutions in `main/.github/workflows/release-arm64.yml` were corrected in commit [`b967f4633dff6ad55da13f219432814045204dc7`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/b967f4633dff6ad55da13f219432814045204dc7). The change affects only Markdown formatting in the validation and publisher-success job summaries. The remote file and exact six-line diff were re-verified. No release workflow was dispatched; validate the rendered summaries only during a separately approved, meaningful publisher run. Do not create a release solely for this cosmetic check.
