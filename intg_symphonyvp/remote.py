@@ -25,6 +25,7 @@ SIMPLE_COMMANDS = [
     "MENU",
     "DASHBOARD_OPEN",
     "DASHBOARD_CLOSE",
+    "DASHBOARD_TOGGLE",
 ]
 
 KEY_COMMANDS = {
@@ -73,10 +74,12 @@ UI_PAGES = [
         "name": "Menu Controls",
         "grid": {"width": 4, "height": 6},
         "items": [
+            {"type": "text", "text": "DASHBOARD", "command": {"cmd_id": "DASHBOARD_TOGGLE"},
+             "location": {"x": 0, "y": 0}, "size": {"width": 4, "height": 2}},
             {"type": "text", "text": "OPEN", "command": {"cmd_id": "MENU_OPEN"},
-             "location": {"x": 0, "y": 2}, "size": {"width": 2, "height": 2}},
+             "location": {"x": 0, "y": 3}, "size": {"width": 2, "height": 2}},
             {"type": "text", "text": "CLOSE", "command": {"cmd_id": "MENU_CLOSE"},
-             "location": {"x": 2, "y": 2}, "size": {"width": 2, "height": 2}},
+             "location": {"x": 2, "y": 3}, "size": {"width": 2, "height": 2}},
         ],
     },
 ]
@@ -123,6 +126,8 @@ class SymphonyVPRemote(RemoteEntity):
             success = await self._device.open_dashboard()
         elif command == "DASHBOARD_CLOSE":
             success = await self._device.close_dashboard()
+        elif command == "DASHBOARD_TOGGLE":
+            success = await self._device.toggle_dashboard()
         elif command in KEY_COMMANDS:
             success = await self._device.send_menu_key(KEY_COMMANDS[command])
         else:
