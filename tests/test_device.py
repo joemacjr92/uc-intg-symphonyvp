@@ -595,6 +595,9 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
         try:
             self.assertTrue(await device.connect())
             await wait_for(lambda: device.compare_active is False)
+            # Wait for the first SSE payload; the initial /api/status response
+            # intentionally has a different shape from the live stream.
+            await wait_for(lambda: device.status and "engine" in device.status)
 
             # The test server emits the same status payload every 100 ms.
             # Identical snapshots must still refresh the telemetry timestamp.
