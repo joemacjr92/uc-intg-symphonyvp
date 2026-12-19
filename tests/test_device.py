@@ -578,12 +578,37 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
                 return_value=True,
             ):
                 device._status = {"compare_s": 0}
-                device._last_status_at = 0.0
+                # A nonzero timestamp is still unsafe once it is older than
+                # the two-second freshness window.
+                device._last_status_at = time.monotonic() - 2.1
                 self.assertIsNone(device.compare_active)
                 self.assertFalse(await device.toggle_compare())
             self.assertEqual(calls, [])
         finally:
             await device.disconnect()
+
+    async def test_identical_live_snapshots_refresh_compare_freshness(self):
+        port = await self.start_server()
+        device = SymphonyVPDevice(SymphonyVPConfig(
+            "compare-freshness", "Compare Freshness", "127.0.0.1", port
+        ))
+        try:
+            self.assertTrue(await device.connect())
+            await wait_for(lambda: device.compare_active is False)
+
+            # The test server emits the same status payload every 100 ms.
+            # Identical snapshots must still refresh the telemetry timestamp.
+            initial_status = device.status.copy()
+            initial_timestamp = device._last_status_at
+            await wait_for(
+                lambda: device._last_status_at > initial_timestamp + 0.15
+            )
+            self.assertEqual(device.status, initial_status)
+            self.assertGreater(device._last_status_at, initial_timestamp)
+            self.assertIs(device.compare_active, False)
+        finally:
+            await device.disconnect()
+            await self.stop_server()
 
     async def test_compare_api_failure_preserves_last_known_state(self):
         port = await self.start_server()
