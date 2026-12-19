@@ -1,3 +1,11 @@
+# Current validation boundary — Native OSD (18 December 2026)
+
+The Native OSD Remote implementation and Dashboard overlay commands are existing integration functionality. They are **not part of the three runtime fixes being prepared for v0.3.3 promotion** (SSE reconnect backoff, tune numeric schema validation, and Web View fallback port).
+
+The user's decision to defer live SSE/Compare and physical Remote checks for the v0.3.3 fixes does not change the historical Native OSD validation record. Keep Native OSD UI rendering/page-swiping validation tracked separately; do not report it as newly validated by the 127-test CI run or by the v0.3.3 promotion work.
+
+---
+
 # Native OSD Menu and Navigation Support
 
 ## Investigation scope — additional menu/OSD capabilities
