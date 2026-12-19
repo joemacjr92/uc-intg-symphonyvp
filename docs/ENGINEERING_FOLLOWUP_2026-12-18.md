@@ -36,6 +36,13 @@ Invalid number definitions are skipped by the entity factory, while direct const
 
 The module-level `webview_base_url()` fallback previously referenced `self.port`, even though no `self` exists in that function. The fallback now uses the configured web-control server port. The ordinary call path already supplied a port explicitly; this fixes the latent fallback failure.
 
+### 4. Web View URL configuration clarification
+
+The setup form already exposed only the Dashboard HTTP Port; it did not expose a Web View URL field. The README now makes that explicit and no longer presents `UC_SYMPHONY_WEBVIEW_URL` as a normal user configuration option. Automatic host selection is documented in `docs/WEB_CONTROL.md`, including the existing interface, route-derived and loopback branches. The environment-only override remains available as an exceptional troubleshooting escape hatch, not a normal setup requirement.
+
+Regression tests now cover the automatic integration-interface and route-derived address paths. Existing tests continue to cover loopback and the environment-only override.
+
+
 ### 4. README alignment
 
 **File:** `README.md`
@@ -73,9 +80,9 @@ These items were reviewed but not changed because the evidence needed to make a 
 
 The `compare_active` freshness cutoff remains at 2 seconds. Before changing it, inspect the actual cadence and heartbeat behavior of Symphony VP's `/api/live` SSE stream on a running processor. The current behavior avoids issuing a toggle when Compare state is unknown; do not weaken that safeguard without evidence.
 
-### Web View URL selection on physical Remote
+### Physical Web View reachability
 
-The URL-selection behavior was left unchanged. The current implementation uses the integration environment and route-derived address logic, while the README describes the expected local-Remote versus external-host behavior. Verify the actual URL advertised to and opened by a physical Remote, including a local installation and (if applicable) a separately hosted integration. Only then decide whether detection logic or documentation needs adjustment.
+The user reports that the current Web View opens successfully on the Remote. The setup form has no URL field, and the user-facing README now describes automatic URL selection rather than asking users to configure a URL. The host-selection algorithm itself was not changed. The exact advertised URL has not been independently captured in this work; if a future network issue appears, verify the selected address and physical reachability before changing the heuristic.
 
 ### Other review observations
 
@@ -84,15 +91,16 @@ The URL-selection behavior was left unchanged. The current implementation uses t
 
 ## Recommended next evaluation sequence
 
-1. **Re-establish repository state.** Fetch the current remote heads for `main`, `feature-validation`, and `tests-and-docs`. Confirm the two commits above are present and that the runtime files remain byte-identical across the development and documentation branches. Treat the remote as authoritative.
-2. **Physical Web View validation.** Confirm the actual advertised URL, successful dashboard loading, and behavior after integration restart on the target Remote. Record the deployment topology and observed URL.
-3. **Live SSE / Compare validation.** Observe `/api/live` event and heartbeat cadence during active processing and idle periods. Determine whether the 2-second Compare freshness threshold is appropriate, then test loss/recovery behavior before proposing a change.
-4. **Review remaining low-priority findings.** Decide whether to fix the release workflow summary quoting and whether the dashboard's network exposure needs a documented security boundary or configuration change.
-5. **Only after evidence is collected, prepare a narrowly scoped next change.** Keep runtime changes on `feature-validation`, mirror runtime/tests/docs on `tests-and-docs`, and preserve `main` as release-ready only.
+1. **Re-establish repository state.** Fetch current remote heads and verify the runtime mirror before any edits.
+2. **Live SSE / Compare validation.** Observe Symphony VP `/api/live` event cadence and heartbeat semantics during idle and active processing. Establish whether the 2-second Compare freshness threshold is appropriate; do not change it until the upstream stream contract is understood.
+3. **Release workflow summary quoting.** Review the backtick/command-substitution issue in `main`'s ARM64 release workflow. Prepare a narrowly scoped fix, but do not modify `main` without explicit approval.
+4. **Dashboard exposure/security boundary.** Assess the default `0.0.0.0` bind and lack of authentication for the read-only dashboard. Decide whether documentation alone is sufficient or whether a configuration/security change is warranted; do not add write routes as part of this review.
+5. **Record physical validation separately.** The user reports that the current Web View works. If further URL debugging is needed, capture the actual advertised URL and test restart/reachability on the physical Remote.
+6. **Only after evidence is collected, prepare a narrowly scoped next change.** Keep runtime changes on `feature-validation`, mirror runtime/tests/docs on `tests-and-docs`, and preserve `main` as release-ready only.
 
 ## Branch and release guardrails
 
 - Do not merge into or otherwise modify `main` without explicit approval.
 - Do not create or move tags, publish releases, force-push, or manually dispatch ARM64 release workflows without explicit approval.
-- Do not change Compare freshness or Web View URL detection based only on assumptions; gather physical-device evidence first.
+- Do not change Compare freshness or Web View host detection based only on assumptions; gather upstream-stream or physical-device evidence first.
 - Keep the authoritative test suite and development documentation on `tests-and-docs`; keep its runtime mirror byte-identical to `feature-validation`.

@@ -274,6 +274,31 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(entities), 1)
 
+    def test_remote_runtime_prefers_configured_integration_interface(self):
+        with patch.dict(os.environ, {
+            "UC_CONFIG_HOME": "/config",
+            "UC_INTEGRATION_INTERFACE": "192.0.2.44",
+        }, clear=True):
+            self.assertEqual(
+                webview_base_url("192.0.2.20", port=9990),
+                "http://192.0.2.44:9990",
+            )
+
+    def test_remote_runtime_derives_route_address_without_integration_interface(self):
+        route = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock()
+        route.__enter__.return_value = route
+        route.getsockname.return_value = ("192.0.2.55", 0)
+
+        with patch.dict(os.environ, {"UC_CONFIG_HOME": "/config"}, clear=True):
+            with patch("intg_symphonyvp.web_control.socket.socket", return_value=route) as socket_factory:
+                self.assertEqual(
+                    webview_base_url("192.0.2.20", port=9990),
+                    "http://192.0.2.55:9990",
+                )
+
+        socket_factory.assert_called_once()
+        route.connect.assert_called_once_with(("192.0.2.20", 80))
+
     def test_listener_port_is_used_for_advertised_url(self):
         self.server.configure_port(8123)
         with patch.dict(os.environ, {"UC_CONFIG_HOME": "/tmp/custom"}):

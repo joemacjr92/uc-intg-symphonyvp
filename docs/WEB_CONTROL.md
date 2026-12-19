@@ -30,11 +30,12 @@ The two dashboard views are Compression Curve and Source vs. Screen. The page al
 |---|---:|---|
 | `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | HTTP port for the embedded dashboard |
 | `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Local bind address |
-| `UC_SYMPHONY_WEBVIEW_URL` | Automatic | Explicit base URL the Remote can reach |
+The server binds to all interfaces by default. The integration resolves the advertised Web View URL automatically from its runtime environment:
 
-The server binds to all interfaces by default. The integration resolves a URL for the Remote based on the deployment environment and route to the configured Symphony device. An explicit URL override is available for Docker port mappings, reverse proxies, VLAN routing, or other non-standard deployments.
+- If `UC_CONFIG_HOME` is unset or begins with `/config`, it prefers `UC_INTEGRATION_INTERFACE`; if that is unavailable, it derives the source address selected by the route to the configured Symphony VP host.
+- If `UC_CONFIG_HOME` is set to a non-empty path that does not begin with `/config`, it uses loopback (`127.0.0.1`).
 
-The URL override must be an HTTP(S) URL without embedded credentials. When using an external integration host, the Remote must be able to reach the selected host and port.
+This is internal host selection, not a user-facing URL setting. The setup form exposes the dashboard port but does not ask users to enter a Web View URL. The Remote must be able to reach the automatically selected address and port. The runtime retains `UC_SYMPHONY_WEBVIEW_URL` as an environment-only advanced override for exceptional deployments; it is not part of normal setup or the user-facing configuration instructions.
 
 ## Resilience and isolation
 
@@ -52,7 +53,10 @@ The URL override must be an HTTP(S) URL without embedded credentials. When using
 - Device-specific dashboard and static asset routing.
 - 404 behavior for unknown device IDs.
 - Initial bridge state and status snapshot on the dashboard SSE endpoint.
-- Explicit published URL override.
+- Automatic host selection through `UC_INTEGRATION_INTERFACE`.
+- Route-derived host fallback when no integration interface is supplied.
+- Loopback selection for a custom non-`/config` `UC_CONFIG_HOME`.
+- Environment-only explicit URL override (advanced fallback).
 
 The test suite does not replace Remote validation.
 
