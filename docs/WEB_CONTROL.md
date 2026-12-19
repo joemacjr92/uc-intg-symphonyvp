@@ -38,6 +38,16 @@ The server binds to all interfaces by default. The integration resolves the adve
 
 This is internal host selection, not a user-facing URL setting. The setup form exposes the dashboard port but does not ask users to enter a Web View URL. The Remote must be able to reach the automatically selected address and port. The runtime retains `UC_SYMPHONY_WEBVIEW_URL` as an environment-only advanced override for exceptional deployments; it is not part of normal setup or the user-facing configuration instructions.
 
+## Security and exposure
+
+The embedded dashboard is an unauthenticated, read-only HTTP service. Its device-specific URL is a routing identifier, not an access-control mechanism. Anyone who can reach the dashboard listener and obtain or discover a device URL can retrieve its page, assets and live status stream.
+
+The live stream exposes the complete status snapshot held by the integration, not only the subset rendered in the dashboard. Treat that data as processor telemetry that may reveal input/output signal details and tone-mapping measurements.
+
+The default bind address, `0.0.0.0`, listens on all IPv4 interfaces. Keep the dashboard on a trusted network and do not directly port-forward it or publish it to the internet. Where the Remote does not need to connect over a network interface, the existing `UC_SYMPHONY_WEBVIEW_BIND` setting can restrict the listener to a specific interface address. Binding to `127.0.0.1` limits access to the integration host itself and will prevent a separate Remote from reaching it unless a suitable local proxy is provided.
+
+The dashboard currently has no authentication or write endpoints. If write functionality or access from outside a trusted LAN is introduced, add an explicit authentication and network-access design before exposing it more broadly. TLS by itself does not provide access control.
+
 ## Resilience and isolation
 
 - Dashboard startup is optional. A bind/startup failure is logged and must not prevent native integration initialization.
