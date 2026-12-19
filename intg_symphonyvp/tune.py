@@ -147,8 +147,7 @@ class SymphonyTuneNumber(NumberEntity):
         if (
             any(isinstance(value, bool) or not isinstance(value, (int, float))
                 or not math.isfinite(value)
-                for value in (self._minimum, self._maximum, self._step)
-            )
+                for value in (self._minimum, self._maximum, self._step))
             or self._maximum <= self._minimum
             or self._step <= 0
         ):
