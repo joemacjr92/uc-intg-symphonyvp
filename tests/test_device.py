@@ -316,6 +316,28 @@ class DeviceTests(unittest.IsolatedAsyncioTestCase):
             await device.disconnect()
             await self.stop_server()
 
+    async def test_sse_failure_after_http_discovery_keeps_exponential_backoff(self):
+        device = SymphonyVPDevice(
+            SymphonyVPConfig("backoff", "Backoff VP", "127.0.0.1", 80)
+        )
+        device._live = True
+        device._status = {"api_version": 1}
+        device._retry_delay = 4.0
+        device.push_update = lambda: None
+
+        async def failed_live_status():
+            raise RuntimeError("simulated immediate SSE disconnect")
+            yield {}
+
+        device._client.live_status = failed_live_status
+        try:
+            await device.poll_device()
+            self.assertFalse(device._live)
+            self.assertEqual(device._retry_delay, 8.0)
+            self.assertGreater(device._next_retry_at, time.monotonic())
+        finally:
+            await device.disconnect()
+
     async def test_concurrent_connect_calls_start_only_one_live_stream(self):
         port = await self.start_server(status_delay=0.25)
         device = SymphonyVPDevice(SymphonyVPConfig("parallel", "Parallel VP", "127.0.0.1", port))

@@ -98,6 +98,20 @@ class TuneEntityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(display_peak.options[NumberOptions.DISPLAY_MODE], DisplayMode.STEPPER)
         self.assertEqual(display_peak.options[NumberOptions.UNIT], "nits")
 
+    def test_factory_skips_numeric_schema_entries_with_invalid_steps(self):
+        device = FakeDevice()
+        device.schema = {
+            "profile": [
+                {"key": "brightness", "label": "Brightness", "type": "number",
+                 "min": -2, "max": 2, "step": 0},
+            ],
+            "processor": [],
+        }
+        entities = create_tune_entities(self.config, device)
+        self.assertFalse(any(isinstance(entity, SymphonyTuneNumber) for entity in entities))
+        with self.assertRaisesRegex(ValueError, "Invalid numeric schema"):
+            SymphonyTuneNumber(self.config, device, device.schema["profile"][0])
+
     async def test_compare_button_uses_toggle_command(self):
         entities = create_tune_entities(self.config, self.device)
         compare = next(entity for entity in entities

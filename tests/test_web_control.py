@@ -284,6 +284,14 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
                 "http://127.0.0.1:8123",
             )
 
+    def test_webview_base_url_uses_server_port_when_port_is_omitted(self):
+        self.server.configure_port(8123)
+        with patch("intg_symphonyvp.web_control.web_control_server", self.server):
+            with patch.dict(os.environ, {"UC_CONFIG_HOME": "/tmp/custom"}):
+                os.environ.pop("UC_SYMPHONY_WEBVIEW_URL", None)
+                os.environ.pop("UC_SYMPHONY_WEBVIEW_PORT", None)
+                self.assertEqual(webview_base_url("192.0.2.20"), "http://127.0.0.1:8123")
+
     async def test_start_uses_configured_port_for_listener(self):
         runner = Mock()
         runner.setup = AsyncMock()
