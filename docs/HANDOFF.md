@@ -1,3 +1,47 @@
+# Current authoritative handoff — v0.3.3 promotion candidate (18 December 2026)
+
+This section supersedes the older release handoffs below.
+
+## Live branch and release state
+
+| Branch | Current HEAD | Purpose |
+|---|---|---|
+| main | e4aa902715b456c0e6e8e9e2a422ac352887bc5f | Release-ready runtime and production release workflow |
+| feature-validation | c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd | Active runtime; 0.3.3 metadata |
+| tests-and-docs | 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and byte-identical runtime mirror |
+
+Latest published release is **v0.3.2**. The feature-validation metadata files driver.json and pyproject.toml are both **0.3.3**.
+
+## Candidate runtime scope
+
+The candidate contains only three fixes from [af7f514](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/af7f514b7c3cf4248b6ed1d0f47c6215235f5edd):
+1. Delay SSE reconnect-backoff reset until the live stream has remained active for at least 30 seconds.
+2. Reject invalid numeric schema values, including non-finite values and non-positive steps, before constructing tune number entities.
+3. Correct the Web View base-URL fallback to use web_control_server.port instead of undefined self.port.
+
+The promotion candidate must be based on main and contain exactly those three runtime files plus driver.json and pyproject.toml set to 0.3.3. Do not merge either divergent development branch wholesale. Do not include README, Remote/OSD, tests, docs, or workflow changes in the runtime promotion PR.
+
+## Validation and deferred items
+
+- Tests workflow [#50420681078](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50420681078) passed compilation and **127 tests** on tests-and-docs commit 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3.
+- Runtime parity between feature-validation and tests-and-docs was verified for all 17 runtime files.
+- Live Symphony VP SSE cadence/heartbeat and Compare freshness checks are **deferred at the user's direction**.
+- Physical Remote smoke validation of these fixes is **deferred / not validated**.
+- Native OSD visual validation is separate and remains tracked in NATIVE_OSD_MENU.md.
+- No ARM64 package for this candidate has been built or installed.
+
+## Next steps and approval boundaries
+
+1. Prepare and inspect the narrowly scoped promotion branch/PR from current main.
+2. Confirm its exact five-file diff and successful CI.
+3. Present the PR for user review.
+4. Wait for separate explicit approval before merging.
+5. Wait for separate explicit approval before any ARM64 workflow dispatch, tag creation, or release publication.
+
+No merge, tag, release, workflow dispatch, or modification of main is authorized by this handoff.
+
+---
+
 # Historical handoff — v0.3.0 release preparation
 
 ## Current authoritative handoff — v0.3.1 release workflow closed (16 December 2026)
