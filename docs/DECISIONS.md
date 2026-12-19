@@ -1,3 +1,33 @@
+# Current decision checkpoint — v0.3.3 promotion (18 December 2026)
+
+This checkpoint supersedes the earlier release baseline and next-version statements below.
+
+## Version and branch baseline
+
+- Latest published release: **v0.3.2**.
+- main: e4aa902715b456c0e6e8e9e2a422ac352887bc5f.
+- feature-validation: c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd.
+- tests-and-docs: 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3.
+- The user approved setting driver.json and pyproject.toml to **0.3.3** on feature-validation; both are verified at that version.
+- The three fixes under consideration are documented in Engineering Follow-up and commit [af7f514](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/af7f514b7c3cf4248b6ed1d0f47c6215235f5edd).
+
+## Validation decision
+
+The user has chosen to defer live Symphony VP SSE cadence/heartbeat checks, Compare freshness checks, and physical Remote smoke testing for these fixes. These are explicitly **not validated**, not passed. Automated Tests workflow [#50420681078](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50420681078) passed compilation and 127 tests on tests-and-docs commit 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3. This CI result is not a substitute for the deferred live/physical checks.
+
+## Promotion decision and guardrails
+
+Prepare a separate promotion candidate based on main, carrying exactly:
+- intg_symphonyvp/device.py
+- intg_symphonyvp/tune.py
+- intg_symphonyvp/web_control/__init__.py
+- driver.json = 0.3.3
+- pyproject.toml = 0.3.3
+
+Do not merge divergent branches or include tests/docs/README/OSD/workflow changes. Preserve the production release workflow on main. A PR may be prepared for review, but merging, ARM64 workflow dispatch, tagging, and publishing each require explicit approval. Native OSD visual validation remains a separate validation item.
+
+---
+
 # Project decisions and current release baseline
 
 **Recorded:** 16 December 2026  
