@@ -8,7 +8,7 @@ This section supersedes the older version and test-count summaries below where t
 |---|---|---|
 | main | e4aa902715b456c0e6e8e9e2a422ac352887bc5f | Production runtime/release workflow |
 | feature-validation | c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd | Runtime development; version 0.3.3 |
-| tests-and-docs | 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and runtime mirror |
+| tests-and-docs | Documentation-only checkpoint updates after validated baseline 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and runtime mirror |
 
 Tests workflow [#50420681078](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50420681078) completed successfully on the exact tests-and-docs HEAD. Source compilation passed and the job log reports **Ran 127 tests**. The runtime files were verified byte-identical between feature-validation and tests-and-docs (17/17).
 
@@ -31,7 +31,7 @@ Do not mark these as passed or as CI coverage. No ARM64 package for this candida
 
 ## Release/promotion status
 
-The latest published release is v0.3.2. A v0.3.3 promotion candidate is being prepared from main with only the three runtime files and the two version metadata files. No merge, ARM64 build dispatch, tag, or release publication has been performed or authorized by this checkpoint.
+The latest published release is v0.3.2. Draft promotion review [PR #14](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/14) is open from release/v0.3.3-runtime-promotion with exactly the three runtime files and two version metadata files. No PR workflow run or status checks were returned. No merge, ARM64 build dispatch, tag, or release publication has been performed or authorized by this checkpoint.
 
 ---
 
