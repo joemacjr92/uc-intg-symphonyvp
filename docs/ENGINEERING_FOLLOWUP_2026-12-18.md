@@ -43,7 +43,7 @@ The setup form already exposed only the Dashboard HTTP Port; it did not expose a
 Regression tests now cover the automatic integration-interface and route-derived address paths. Existing tests continue to cover loopback and the environment-only override.
 
 
-### 4. README alignment
+### 5. README alignment
 
 **File:** `README.md`
 

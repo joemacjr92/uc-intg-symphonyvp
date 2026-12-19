@@ -2,7 +2,7 @@
 import asyncio
 import os
 import unittest
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
@@ -285,7 +285,7 @@ class WebControlTests(unittest.IsolatedAsyncioTestCase):
             )
 
     def test_remote_runtime_derives_route_address_without_integration_interface(self):
-        route = __import__("unittest.mock", fromlist=["MagicMock"]).MagicMock()
+        route = MagicMock()
         route.__enter__.return_value = route
         route.getsockname.return_value = ("192.0.2.55", 0)
 

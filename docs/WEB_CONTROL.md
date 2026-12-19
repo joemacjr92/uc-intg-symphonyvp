@@ -30,6 +30,7 @@ The two dashboard views are Compression Curve and Source vs. Screen. The page al
 |---|---:|---|
 | `UC_SYMPHONY_WEBVIEW_PORT` | `9990` | HTTP port for the embedded dashboard |
 | `UC_SYMPHONY_WEBVIEW_BIND` | `0.0.0.0` | Local bind address |
+
 The server binds to all interfaces by default. The integration resolves the advertised Web View URL automatically from its runtime environment:
 
 - If `UC_CONFIG_HOME` is unset or begins with `/config`, it prefers `UC_INTEGRATION_INTERFACE`; if that is unavailable, it derives the source address selected by the route to the configured Symphony VP host.
