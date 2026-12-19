@@ -14,6 +14,7 @@ from intg_symphonyvp.web_control import web_control_server
 _LOG = logging.getLogger(__name__)
 _INITIAL_RETRY_DELAY = 1.0
 _MAX_RETRY_DELAY = 30.0
+_STABLE_STREAM_INTERVAL = 30.0
 _SETTINGS_REFRESH_INTERVAL = 5.0
 _NATIVE_UPDATE_INTERVAL = 1.0
 
@@ -253,7 +254,6 @@ class SymphonyVPDevice(PollingDevice):
             self._last_status_at = time.monotonic()
             self._live = True
             self._start_settings_refresh()
-            self._retry_delay = _INITIAL_RETRY_DELAY
             self._next_retry_at = 0.0
             _LOG.info(
                 "[%s] Connected to Symphony VP API %s; loaded %d profiles and %d tune entries",
@@ -587,6 +587,7 @@ class SymphonyVPDevice(PollingDevice):
             # A later successful discovery may unlock schema-derived entities.
             self.events.emit(DeviceEvents.CONNECTED, self.identifier)
 
+        stream_started_at = time.monotonic()
         try:
             async for payload in self._client.live_status():
                 self._last_status_at = time.monotonic()
@@ -602,6 +603,8 @@ class SymphonyVPDevice(PollingDevice):
                     self._publish_telemetry_update(previous_status)
         except Exception:
             await self._mark_offline()
+            if time.monotonic() - stream_started_at >= _STABLE_STREAM_INTERVAL:
+                self._retry_delay = _INITIAL_RETRY_DELAY
             self._schedule_retry()
             _LOG.warning("[%s] Symphony VP live feed failed; retry scheduled", self.name,
                          exc_info=True)
@@ -609,6 +612,8 @@ class SymphonyVPDevice(PollingDevice):
 
         # The server can also end the stream cleanly.
         await self._mark_offline()
+        if time.monotonic() - stream_started_at >= _STABLE_STREAM_INTERVAL:
+            self._retry_delay = _INITIAL_RETRY_DELAY
         self._schedule_retry()
 
     async def disconnect(self) -> None:

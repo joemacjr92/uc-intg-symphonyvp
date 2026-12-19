@@ -24,7 +24,7 @@ def webview_base_url(remote_address: str, port: int | None = None) -> str:
             raise ValueError("UC_SYMPHONY_WEBVIEW_URL must be an HTTP(S) URL without credentials")
         return override.rstrip("/")
     if port is None:
-        port = self.port
+        port = web_control_server.port
     host = "127.0.0.1"
     config_home = os.getenv("UC_CONFIG_HOME", "")
     if not config_home or config_home.startswith("/config"):
