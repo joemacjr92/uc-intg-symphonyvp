@@ -8,7 +8,7 @@ This section supersedes the older release handoffs below.
 |---|---|---|
 | main | e4aa902715b456c0e6e8e9e2a422ac352887bc5f | Release-ready runtime and production release workflow |
 | feature-validation | c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd | Active runtime; 0.3.3 metadata |
-| tests-and-docs | 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and byte-identical runtime mirror |
+| tests-and-docs | Documentation-only checkpoint updates after validated baseline 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and byte-identical runtime mirror |
 
 Latest published release is **v0.3.2**. The feature-validation metadata files driver.json and pyproject.toml are both **0.3.3**.
 
@@ -19,7 +19,7 @@ The candidate contains only three fixes from [af7f514](https://github.com/joemac
 2. Reject invalid numeric schema values, including non-finite values and non-positive steps, before constructing tune number entities.
 3. Correct the Web View base-URL fallback to use web_control_server.port instead of undefined self.port.
 
-The promotion candidate must be based on main and contain exactly those three runtime files plus driver.json and pyproject.toml set to 0.3.3. Do not merge either divergent development branch wholesale. Do not include README, Remote/OSD, tests, docs, or workflow changes in the runtime promotion PR.
+The promotion candidate is open as draft [PR #14](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/14), branch release/v0.3.3-runtime-promotion, head d69de1bf4185d9cf403cfff61005eb92a764e099. Its diff was inspected and contains exactly those three runtime files plus driver.json and pyproject.toml set to 0.3.3. No PR workflow run or status checks were returned. Do not merge either divergent development branch wholesale. Do not include README, Remote/OSD, tests, docs, or workflow changes in the runtime promotion PR.
 
 ## Validation and deferred items
 
