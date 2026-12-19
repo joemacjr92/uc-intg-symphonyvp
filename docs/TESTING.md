@@ -1,3 +1,40 @@
+# Current validation checkpoint — v0.3.3 candidate (18 December 2026)
+
+This section supersedes the older version and test-count summaries below where they conflict.
+
+## Authoritative current state
+
+| Branch | HEAD | Role |
+|---|---|---|
+| main | e4aa902715b456c0e6e8e9e2a422ac352887bc5f | Production runtime/release workflow |
+| feature-validation | c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd | Runtime development; version 0.3.3 |
+| tests-and-docs | 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3 | Authoritative tests/docs and runtime mirror |
+
+Tests workflow [#50420681078](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50420681078) completed successfully on the exact tests-and-docs HEAD. Source compilation passed and the job log reports **Ran 127 tests**. The runtime files were verified byte-identical between feature-validation and tests-and-docs (17/17).
+
+## Candidate fixes covered by the test baseline
+
+- SSE reconnect backoff is reset only after a stream has remained active for at least 30 seconds.
+- Numeric tune schema validation rejects booleans, non-finite values, invalid ranges, and non-positive steps.
+- Web View fallback URL construction uses the configured server port.
+
+The latest CI run establishes automated coverage only. It does not establish live processor behavior or physical Remote behavior.
+
+## Explicitly deferred / not validated
+
+At the user's direction, the following will not be performed now:
+- Live Symphony VP /api/live cadence/heartbeat observation during idle and active processing.
+- Live Compare freshness threshold behavior checks.
+- Physical Remote smoke testing of the three candidate fixes.
+
+Do not mark these as passed or as CI coverage. No ARM64 package for this candidate has been built/installed. Native OSD page visual validation is a separate item tracked in NATIVE_OSD_MENU.md.
+
+## Release/promotion status
+
+The latest published release is v0.3.2. A v0.3.3 promotion candidate is being prepared from main with only the three runtime files and the two version metadata files. No merge, ARM64 build dispatch, tag, or release publication has been performed or authorized by this checkpoint.
+
+---
+
 # Validation and release guide — Symphony VP integration
 
 **Current workflow checkpoint:** The redesigned manual ARM64 development path passed run [#49890471466](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/49890471466). Official release-publisher end-to-end validation remains outstanding. The v0.3.0 tag, pre-release, and assets are not to be modified. Historical feature-validation records below are retained for engineering context; the current workflow status is summarized at the end of this document and fully detailed in [RELEASE_WORKFLOW_REDESIGN.md](RELEASE_WORKFLOW_REDESIGN.md).
