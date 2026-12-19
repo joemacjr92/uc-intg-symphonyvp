@@ -76,6 +76,9 @@ jobs:
               echo "- Trigger: manual rebuild of an existing release."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Selected release: \`$RELEASE_TAG\`" "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Tag commit: \`$TAG_SHA\`" "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Confirmed contained in \`main\`." "$GITHUB_STEP_SUMMARY"
 
   package:
     name: Build and validate release package
@@ -157,6 +160,9 @@ jobs:
             echo "- Existing identical assets were preserved; missing assets were uploaded without clobbering."
             echo "- Downloaded release assets match the validated same-run package."
           } >> "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Release: \`$RELEASE_TAG\`" "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Archive: \`$ARCHIVE\`" "$GITHUB_STEP_SUMMARY"
+          grep -Fq -- "- Checksum: \`$CHECKSUM\`" "$GITHUB_STEP_SUMMARY"
 
   failure-summary:
     name: Summarize release workflow failure
