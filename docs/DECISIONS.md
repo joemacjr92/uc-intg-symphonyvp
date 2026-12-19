@@ -7,7 +7,7 @@ This checkpoint supersedes the earlier release baseline and next-version stateme
 - Latest published release: **v0.3.2**.
 - main: e4aa902715b456c0e6e8e9e2a422ac352887bc5f.
 - feature-validation: c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd.
-- tests-and-docs: 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3.
+- tests-and-docs: documentation-only checkpoint updates follow validated runtime/test baseline 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3.
 - The user approved setting driver.json and pyproject.toml to **0.3.3** on feature-validation; both are verified at that version.
 - The three fixes under consideration are documented in Engineering Follow-up and commit [af7f514](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/af7f514b7c3cf4248b6ed1d0f47c6215235f5edd).
 
@@ -24,7 +24,7 @@ Prepare a separate promotion candidate based on main, carrying exactly:
 - driver.json = 0.3.3
 - pyproject.toml = 0.3.3
 
-Do not merge divergent branches or include tests/docs/README/OSD/workflow changes. Preserve the production release workflow on main. A PR may be prepared for review, but merging, ARM64 workflow dispatch, tagging, and publishing each require explicit approval. Native OSD visual validation remains a separate validation item.
+Do not merge divergent branches or include tests/docs/README/OSD/workflow changes. Preserve the production release workflow on main. Draft promotion review [PR #14](https://github.com/joemacjr92/uc-intg-symphonyvp/pull/14) is open from release/v0.3.3-runtime-promotion; its five-file diff is verified. No PR workflow run or status checks were returned. Merging, ARM64 workflow dispatch, tagging, and publishing each require explicit approval. Native OSD visual validation remains a separate validation item.
 
 ---
 
