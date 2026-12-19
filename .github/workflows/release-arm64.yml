@@ -66,9 +66,9 @@ jobs:
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           {
             echo "## Official release validation"
-            echo "- Selected release: `$RELEASE_TAG`"
-            echo "- Tag commit: `$TAG_SHA`"
-            echo "- Confirmed contained in `main`."
+            echo "- Selected release: \`$RELEASE_TAG\`"
+            echo "- Tag commit: \`$TAG_SHA\`"
+            echo "- Confirmed contained in \`main\`."
             echo "- Confirmed the GitHub Release already exists; this workflow will not create a tag or release."
             if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
               echo "- Trigger: automatic published-release event."
@@ -151,9 +151,9 @@ jobs:
 
           {
             echo "## Release assets verified"
-            echo "- Release: `$RELEASE_TAG`"
-            echo "- Archive: `$ARCHIVE`"
-            echo "- Checksum: `$CHECKSUM`"
+            echo "- Release: \`$RELEASE_TAG\`"
+            echo "- Archive: \`$ARCHIVE\`"
+            echo "- Checksum: \`$CHECKSUM\`"
             echo "- Existing identical assets were preserved; missing assets were uploaded without clobbering."
             echo "- Downloaded release assets match the validated same-run package."
           } >> "$GITHUB_STEP_SUMMARY"
