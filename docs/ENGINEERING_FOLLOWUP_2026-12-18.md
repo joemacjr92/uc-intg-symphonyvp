@@ -1,0 +1,98 @@
+# Engineering Follow-up: Reliability and Web View Fixes
+
+**Date:** 2026-12-18  
+**Repository:** `joemacjr92/uc-intg-symphonyvp`
+
+## Scope
+
+This follow-up records the fixes completed after the integration code review. The work was deliberately limited to the development and documentation branches. No changes were made to `main`, and no release, tag, merge, force-push, or manual ARM64 workflow dispatch was performed.
+
+## Completed changes
+
+### 1. SSE reconnect backoff lifecycle
+
+**File:** `intg_symphonyvp/device.py`
+
+Previously, the reconnect delay was reset as soon as HTTP discovery succeeded. That meant an integration could repeatedly establish HTTP connectivity, fail almost immediately while opening or maintaining the SSE live stream, and retry at the shortest delay.
+
+The reset now happens only after the SSE stream has remained active for at least 30 seconds. A short-lived stream failure therefore preserves the accumulated exponential backoff. This makes repeated SSE failures less aggressive while allowing a genuinely stable stream to restore the normal retry cadence.
+
+### 2. Numeric schema-step validation
+
+**File:** `intg_symphonyvp/tune.py`
+
+Numeric tune schema values are now checked before a number entity is constructed:
+
+- Minimum, maximum and step must be numeric, finite values.
+- Boolean values are not accepted as numbers.
+- Maximum must be greater than minimum.
+- Step must be greater than zero.
+
+Invalid number definitions are skipped by the entity factory, while direct construction rejects invalid schema data with `ValueError`. This prevents invalid step values (including zero) from reaching slider/step calculations.
+
+### 3. Web View base-URL fallback
+
+**File:** `intg_symphonyvp/web_control/__init__.py`
+
+The module-level `webview_base_url()` fallback previously referenced `self.port`, even though no `self` exists in that function. The fallback now uses the configured web-control server port. The ordinary call path already supplied a port explicitly; this fixes the latent fallback failure.
+
+### 4. README alignment
+
+**File:** `README.md`
+
+The `feature-validation` README's Native OSD Remote section was brought into line with the implementation and the existing documentation on `main`. It documents the OSD Remote entity, menu navigation/toggle behavior, Dashboard open/close/toggle commands, and the intended separation from Activity-specific physical button assignments.
+
+The existing behavior was documented; this work did not introduce a new OSD entity or change the OSD command implementation.
+
+## Tests added
+
+The authoritative test suite on `tests-and-docs` now includes regression coverage for:
+
+- An SSE stream that fails immediately after HTTP discovery does not reset the reconnect backoff.
+- Invalid numeric schema steps are skipped by the factory and rejected by direct number-entity construction.
+- `webview_base_url()` uses the configured server port when no explicit port is passed.
+
+The runtime files on `tests-and-docs` were mirrored byte-for-byte from `feature-validation`.
+
+## Commits and CI
+
+| Branch | Commit | Summary |
+|---|---|---|
+| `feature-validation` | [`af7f514b7c3cf4248b6ed1d0f47c6215235f5edd`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/af7f514b7c3cf4248b6ed1d0f47c6215235f5edd) | Runtime fixes, README alignment |
+| `tests-and-docs` | [`e4e8ca6a41014fad7041b74416c327710c0d88d6`](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/e4e8ca6a41014fad7041b74416c327710c0d88d6) | Mirrored runtime, regression tests, README alignment |
+
+The GitHub Actions run [50418063869](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50418063869) completed successfully, including source compilation and the test suite.
+
+CI success confirms the automated checks for this change set. It does not replace validation against a physical Symphony VP processor and Unfolded Circle Remote.
+
+## Deliberately deferred
+
+These items were reviewed but not changed because the evidence needed to make a safe decision is not yet available.
+
+### Compare freshness threshold
+
+The `compare_active` freshness cutoff remains at 2 seconds. Before changing it, inspect the actual cadence and heartbeat behavior of Symphony VP's `/api/live` SSE stream on a running processor. The current behavior avoids issuing a toggle when Compare state is unknown; do not weaken that safeguard without evidence.
+
+### Web View URL selection on physical Remote
+
+The URL-selection behavior was left unchanged. The current implementation uses the integration environment and route-derived address logic, while the README describes the expected local-Remote versus external-host behavior. Verify the actual URL advertised to and opened by a physical Remote, including a local installation and (if applicable) a separately hosted integration. Only then decide whether detection logic or documentation needs adjustment.
+
+### Other review observations
+
+- The release workflow's cosmetic step-summary quoting issue was not changed.
+- The dashboard server's default `0.0.0.0` bind and lack of authentication remain unchanged. The dashboard is currently read-only; revisit exposure/security if write actions are added or the deployment threat model changes.
+
+## Recommended next evaluation sequence
+
+1. **Re-establish repository state.** Fetch the current remote heads for `main`, `feature-validation`, and `tests-and-docs`. Confirm the two commits above are present and that the runtime files remain byte-identical across the development and documentation branches. Treat the remote as authoritative.
+2. **Physical Web View validation.** Confirm the actual advertised URL, successful dashboard loading, and behavior after integration restart on the target Remote. Record the deployment topology and observed URL.
+3. **Live SSE / Compare validation.** Observe `/api/live` event and heartbeat cadence during active processing and idle periods. Determine whether the 2-second Compare freshness threshold is appropriate, then test loss/recovery behavior before proposing a change.
+4. **Review remaining low-priority findings.** Decide whether to fix the release workflow summary quoting and whether the dashboard's network exposure needs a documented security boundary or configuration change.
+5. **Only after evidence is collected, prepare a narrowly scoped next change.** Keep runtime changes on `feature-validation`, mirror runtime/tests/docs on `tests-and-docs`, and preserve `main` as release-ready only.
+
+## Branch and release guardrails
+
+- Do not merge into or otherwise modify `main` without explicit approval.
+- Do not create or move tags, publish releases, force-push, or manually dispatch ARM64 release workflows without explicit approval.
+- Do not change Compare freshness or Web View URL detection based only on assumptions; gather physical-device evidence first.
+- Keep the authoritative test suite and development documentation on `tests-and-docs`; keep its runtime mirror byte-identical to `feature-validation`.
