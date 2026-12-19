@@ -144,6 +144,15 @@ class SymphonyTuneNumber(NumberEntity):
         self._device, self._entry = device, entry
         self._minimum, self._maximum = entry["min"], entry["max"]
         self._step = entry.get("step", 1)
+        if (
+            any(isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                for value in (self._minimum, self._maximum, self._step)
+            )
+            or self._maximum <= self._minimum
+            or self._step <= 0
+        ):
+            raise ValueError(f"Invalid numeric schema range or step for {entry.get('key')!r}")
         self._decimals = max(_decimal_places(self._minimum), _decimal_places(self._maximum),
                              _decimal_places(self._step))
         key = entry["key"]
@@ -297,10 +306,17 @@ def create_tune_entities(config: SymphonyVPConfig, device: SymphonyVPDevice) -> 
             continue
         if entry.get("type") == "choice" and isinstance(entry.get("choices"), list):
             entities.append(SymphonyTuneSelect(config, device, entry))
-        elif (entry.get("type") == "number"
-              and all(isinstance(entry.get(k), (int, float)) and not isinstance(entry.get(k), bool)
-                      for k in ("min", "max"))
-              and entry["max"] > entry["min"]):
+        elif (
+            entry.get("type") == "number"
+            and all(
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and math.isfinite(value)
+                for value in (entry.get("min"), entry.get("max"), entry.get("step", 1))
+            )
+            and entry["max"] > entry["min"]
+            and entry.get("step", 1) > 0
+        ):
             entities.append(SymphonyTuneNumber(config, device, entry))
     remote_processor_keys = {"processing", "lookahead_unit", "lookahead_ms", "lookahead"}
     for entry in device.schema.get("processor", []):
