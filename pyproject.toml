@@ -1,6 +1,6 @@
 [project]
 name = "uc-intg-symphonyvp"
-version = "0.3.2"
+version = "0.3.3"
 description = "Symphony VP integration for Unfolded Circle Remote"
 readme = "README.md"
 license = { text = "MPL-2.0" }
