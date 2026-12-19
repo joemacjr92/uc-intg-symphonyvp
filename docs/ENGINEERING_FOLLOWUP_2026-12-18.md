@@ -1,3 +1,38 @@
+# Current checkpoint — v0.3.3 promotion preparation (18 December 2026)
+
+This checkpoint supersedes the earlier recommended sequence below where it calls for live SSE/Compare validation before promotion.
+
+## Agreed scope and current state
+
+- Latest published release: **v0.3.2**.
+- main: e4aa902715b456c0e6e8e9e2a422ac352887bc5f.
+- feature-validation: c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd; driver.json and pyproject.toml both identify **0.3.3**.
+- tests-and-docs: 7b16d8c810b80272383a564bcb03c2d4e1a6d5c3.
+- The three runtime fixes are the exact changes recorded in [af7f514](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/af7f514b7c3cf4248b6ed1d0f47c6215235f5edd): SSE retry backoff resets only after a stable 30-second stream; numeric tune schema ranges/steps are validated; Web View module-level port fallback uses the server configured port.
+- The feature branch 0.3.3 metadata bump is [c2aacb7](https://github.com/joemacjr92/uc-intg-symphonyvp/commit/c2aacb7936a22aa10af5a6b21fe2f9adc2c0d4fd).
+- Tests workflow [#50420681078](https://github.com/joemacjr92/uc-intg-symphonyvp/actions/runs/50420681078) passed compilation and **127 tests** on the exact tests-and-docs head above. This is automated CI evidence only.
+
+## Explicitly deferred validation
+
+The user has decided not to perform live Symphony VP SSE cadence/heartbeat checks, Compare freshness behavior checks, or a physical Remote smoke test for these three fixes at this time. Record these as **deferred / not validated**, never as passed. This does not block preparing the narrowly scoped promotion candidate.
+
+Native OSD page visual validation remains a separate item in NATIVE_OSD_MENU.md; it is not part of these three fixes.
+
+## Promotion boundaries
+
+Prepare the promotion candidate from the current main commit, not by merging divergent branches. Its only intended changes are:
+- intg_symphonyvp/device.py
+- intg_symphonyvp/tune.py
+- intg_symphonyvp/web_control/__init__.py
+- driver.json (0.3.3)
+- pyproject.toml (0.3.3)
+
+Do not include remote.py, README changes, tests, documentation, or workflow changes in the runtime promotion PR. The authoritative docs/tests remain on tests-and-docs; runtime files remain byte-identical between feature-validation and tests-and-docs.
+
+No ARM64 build has been run for this candidate. Do not dispatch the development or official release workflow, merge, tag, or publish without separate explicit approval.
+
+---
+
 # Engineering Follow-up: Reliability and Web View Fixes
 
 **Date:** 2026-12-18  
